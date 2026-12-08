@@ -1,0 +1,297 @@
+// Prisma Schema for Travel Agency Platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User Model
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          UserRole
+  status        UserStatus @default(ACTIVE)
+  createdAt     DateTime  @default(now())
+  lastLoginAt   DateTime?
+  
+  leads         Lead[]
+  activities    LeadActivity[]
+  packages      TravelPackage[]
+  blogPosts     BlogPost[]
+  sequences     DripSequence[]
+  
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  DELETED
+}
+
+// Lead Model
+model Lead {
+  id                  String      @id @default(cuid())
+  name                String
+  phone               String
+  email               String
+  destination         String?
+  travelDates         String?
+  numTravelers        Int?
+  additionalDetails   String?
+  source              LeadSource
+  status              LeadStatus  @default(NEW)
+  assignedToUserId    String?
+  nextFollowupDate    DateTime?
+  isOptedOut          Boolean     @default(false)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  
+  assignedTo          User?       @relation(fields: [assignedToUserId], references: [id])
+  activities          LeadActivity[]
+  whatsappMessages    WhatsAppMessage[]
+  enrollments         SequenceEnrollment[]
+  
+  @@map("leads")
+}
+
+enum LeadSource {
+  WEB_FORM
+  PHONE_CALL
+  WALK_IN
+  REFERRAL
+  SOCIAL_MEDIA
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  FOLLOW_UP
+  INTERESTED
+  CONVERTED
+  LOST
+}
+
+// Lead Activity Model
+model LeadActivity {
+  id            String          @id @default(cuid())
+  leadId        String
+  userId        String?
+  activityType  ActivityType
+  description   String
+  metadata      Json?
+  createdAt     DateTime        @default(now())
+  
+  lead          Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user          User?           @relation(fields: [userId], references: [id])
+  
+  @@map("lead_activities")
+}
+
+enum ActivityType {
+  CREATED
+  STATUS_CHANGED
+  NOTE_ADDED
+  WHATSAPP_SENT
+  ASSIGNED
+  FOLLOWUP_SET
+  DRIP_ENROLLED
+  DRIP_STOPPED
+  EDITED
+}
+
+// Travel Package Model
+model TravelPackage {
+  id                String    @id @default(cuid())
+  title             String
+  slug              String    @unique
+  category          String?
+  destination       String?
+  durationDays      Int?
+  startingPrice     Float?
+  currency          String    @default("INR")
+  shortDescription  String?
+  fullDescription   String?
+  itinerary         Json?
+  inclusions        String?
+  exclusions        String?
+  featuredImage     String?
+  galleryImages     Json?
+  isFeatured        Boolean   @default(false)
+  metaTitle         String?
+  metaDescription   String?
+  metaKeywords      String?
+  canonicalUrl      String?
+  ogTitle           String?
+  ogDescription     String?
+  ogImage           String?
+  status            ContentStatus @default(DRAFT)
+  createdByUserId   String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  publishDate       DateTime?
+  
+  createdBy         User      @relation(fields: [createdByUserId], references: [id])
+  
+  @@map("travel_packages")
+}
+
+// Blog Post Model
+model BlogPost {
+  id                String    @id @default(cuid())
+  title             String
+  slug              String    @unique
+  category          String?
+  authorName        String?
+  featuredImage     String?
+  featuredImageAlt  String?
+  excerpt           String?
+  content           String?
+  tags              String?
+  metaTitle         String?
+  metaDescription   String?
+  metaKeywords      String?
+  canonicalUrl      String?
+  ogTitle           String?
+  ogDescription     String?
+  ogImage           String?
+  status            ContentStatus @default(DRAFT)
+  createdByUserId   String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  publishDate       DateTime?
+  
+  createdBy         User      @relation(fields: [createdByUserId], references: [id])
+  
+  @@map("blog_posts")
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// WhatsApp Message Model
+model WhatsAppMessage {
+  id                  String          @id @default(cuid())
+  leadId              String
+  templateName        String
+  messageContent      String
+  externalMessageId   String?
+  deliveryStatus      MessageStatus   @default(SENT)
+  failureReason       String?
+  sentByUserId        String?
+  sentAt              DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  
+  lead                Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  
+  @@map("whatsapp_messages")
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+// Drip Sequence Model
+model DripSequence {
+  id                String          @id @default(cuid())
+  name              String
+  description       String?
+  trigger           SequenceTrigger
+  status            SequenceStatus  @default(ENABLED)
+  createdByUserId   String
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  
+  createdBy         User            @relation(fields: [createdByUserId], references: [id])
+  steps             DripStep[]
+  enrollments       SequenceEnrollment[]
+  
+  @@map("drip_sequences")
+}
+
+enum SequenceTrigger {
+  MANUAL
+  WEB_FORM
+  STATUS_CHANGE
+}
+
+enum SequenceStatus {
+  ENABLED
+  DISABLED
+}
+
+// Drip Step Model
+model DripStep {
+  id                String        @id @default(cuid())
+  sequenceId        String
+  stepNumber        Int
+  stepName          String?
+  delayValue        Int
+  delayUnit         DelayUnit
+  templateName      String
+  stopIfConverted   Boolean       @default(false)
+  stopIfLost        Boolean       @default(false)
+  stopIfOptedOut    Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  sequence          DripSequence  @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  
+  @@map("drip_steps")
+}
+
+enum DelayUnit {
+  MINUTES
+  HOURS
+  DAYS
+}
+
+// Sequence Enrollment Model
+model SequenceEnrollment {
+  id              String              @id @default(cuid())
+  leadId          String
+  sequenceId      String
+  enrollmentDate  DateTime            @default(now())
+  currentStep     Int                 @default(0)
+  nextRunTime     DateTime?
+  status          EnrollmentStatus    @default(ACTIVE)
+  stopReason      StopReason?
+  stoppedAt       DateTime?
+  
+  lead            Lead                @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  sequence        DripSequence        @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  
+  @@map("sequence_enrollments")
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  STOPPED
+  COMPLETED
+}
+
+enum StopReason {
+  MANUAL
+  CONVERTED
+  LOST
+  OPT_OUT
+  SEND_FAILURE
+  COMPLETED
+}
