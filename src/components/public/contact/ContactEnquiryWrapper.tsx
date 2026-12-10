@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { PACKAGES_PAGE_DATA } from "@/data/packages";
 import { CONTACT_PAGE_DATA } from "@/data/contact";
-import { PackageEnquiryForm } from "@/components/public/PackageEnquiryForm";
+import { PackageEnquiryForm } from "@/components/public/shared/PackageEnquiryForm";
 
 export function ContactEnquiryWrapper({ submitLabel }: { submitLabel?: string }) {
   const searchParams = useSearchParams();

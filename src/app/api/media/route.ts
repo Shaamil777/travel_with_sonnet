@@ -93,3 +93,37 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ item: newItem, media: store.media }, { status: 201 });
 }
+
+export async function DELETE(req: Request) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return auth.response;
+
+  const body = await req.json().catch(() => null);
+  const ids: string[] = Array.isArray(body?.ids)
+    ? body.ids.filter((x: unknown): x is string => typeof x === "string" && x.length > 0)
+    : [];
+
+  if (ids.length === 0) {
+    return NextResponse.json({ error: "Provide at least one media id to delete" }, { status: 400 });
+  }
+
+  const store = await readCmsStore();
+  const idSet = new Set(ids);
+  const targets = store.media.filter((m) => idSet.has(m.id));
+
+  for (const target of targets) {
+    if (target.url.startsWith("/uploads/")) {
+      const filePath = path.join(process.cwd(), "public", target.url);
+      await fs.unlink(filePath).catch(() => {});
+    }
+  }
+
+  store.media = store.media.filter((m) => !idSet.has(m.id));
+  appendActivity(store, "Bulk Deleted Media", `${targets.length} file(s)`, auth.user.name);
+  await writeCmsStore(store);
+
+  revalidatePath("/cms");
+  revalidatePath("/cms/media");
+
+  return NextResponse.json({ deletedCount: targets.length, media: store.media });
+}

@@ -8,7 +8,7 @@ import {
   getPublicBlogPosts,
   getPublicPackages,
 } from "@/lib/cmsStore";
-import { FinalCtaSection } from "@/components/public/FinalCtaSection";
+import { FinalCtaSection } from "@/components/public/shared/FinalCtaSection";
 
 export const instant = false;
 

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PACKAGE_DETAILS_PAGE_COPY } from "@/data/package-details";
 import { SITE_DATA } from "@/data/site";
 import { getPublicPackageBySlug, getPublicPackages } from "@/lib/cmsStore";
-import { PackageEnquiryForm } from "@/components/public/PackageEnquiryForm";
+import { PackageEnquiryForm } from "@/components/public/shared/PackageEnquiryForm";
 
 export const instant = false;
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ABOUT_PAGE_DATA } from "@/data/about";
 import { SITE_DATA } from "@/data/site";
 import { getCmsPage } from "@/lib/cmsStore";
-import { FinalCtaSection } from "@/components/public/FinalCtaSection";
+import { FinalCtaSection } from "@/components/public/shared/FinalCtaSection";
 
 export const instant = false;
 

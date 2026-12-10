@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { readCmsStore } from "@/lib/cmsStore";
 import { CmsMediaLibrary } from "@/components/cms/CmsMediaLibrary";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Media Library | CMS — Travel with Sonnet",
 };

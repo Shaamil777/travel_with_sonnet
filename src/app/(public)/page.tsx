@@ -6,18 +6,18 @@ import {
   getPublicBlogPosts,
   getPublicPackages,
 } from "@/lib/cmsStore";
-import { HeroSection } from "@/components/public/HeroSection";
-import { IntroductionSection } from "@/components/public/IntroductionSection";
-import { FeaturedJourneysSection } from "@/components/public/FeaturedJourneysSection";
-import { TravelExperiencesSection } from "@/components/public/TravelExperiencesSection";
-import { StrangersCampsSection } from "@/components/public/StrangersCampsSection";
-import { MeetSonnetSection } from "@/components/public/MeetSonnetSection";
-import { WhyTravelWithUsSection } from "@/components/public/WhyTravelWithUsSection";
-import { DestinationsSection } from "@/components/public/DestinationsSection";
-import { TestimonialsSection } from "@/components/public/TestimonialsSection";
-import { TravelMomentsSection } from "@/components/public/TravelMomentsSection";
-import { BlogHighlightsSection } from "@/components/public/BlogHighlightsSection";
-import { FinalCtaSection } from "@/components/public/FinalCtaSection";
+import { HeroSection } from "@/components/public/home/HeroSection";
+import { IntroductionSection } from "@/components/public/home/IntroductionSection";
+import { FeaturedJourneysSection } from "@/components/public/home/FeaturedJourneysSection";
+import { TravelExperiencesSection } from "@/components/public/home/TravelExperiencesSection";
+import { StrangersCampsSection } from "@/components/public/home/StrangersCampsSection";
+import { MeetSonnetSection } from "@/components/public/home/MeetSonnetSection";
+import { WhyTravelWithUsSection } from "@/components/public/home/WhyTravelWithUsSection";
+import { DestinationsSection } from "@/components/public/home/DestinationsSection";
+import { TestimonialsSection } from "@/components/public/home/TestimonialsSection";
+import { TravelMomentsSection } from "@/components/public/home/TravelMomentsSection";
+import { BlogHighlightsSection } from "@/components/public/home/BlogHighlightsSection";
+import { FinalCtaSection } from "@/components/public/shared/FinalCtaSection";
 
 export const instant = false;
 

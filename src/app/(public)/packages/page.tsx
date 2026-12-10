@@ -2,14 +2,14 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PACKAGES_PAGE_DATA } from "@/data/packages";
 import { getPublicPackages } from "@/lib/cmsStore";
-import { PackagesIntroSection } from "@/components/public/PackagesIntroSection";
-import { PackagesFeaturedSection } from "@/components/public/PackagesFeaturedSection";
-import { PackagesCategoriesSection } from "@/components/public/PackagesCategoriesSection";
-import { PackagesDestinationsSection } from "@/components/public/PackagesDestinationsSection";
-import { PackagesFilterGrid } from "@/components/public/PackagesFilterGrid";
-import { CustomisedTripEnquirySection } from "@/components/public/CustomisedTripEnquirySection";
-import { PackagesFaqSection } from "@/components/public/PackagesFaqSection";
-import { FinalCtaSection } from "@/components/public/FinalCtaSection";
+import { PackagesIntroSection } from "@/components/public/packages/PackagesIntroSection";
+import { PackagesFeaturedSection } from "@/components/public/packages/PackagesFeaturedSection";
+import { PackagesCategoriesSection } from "@/components/public/packages/PackagesCategoriesSection";
+import { PackagesDestinationsSection } from "@/components/public/packages/PackagesDestinationsSection";
+import { PackagesFilterGrid } from "@/components/public/packages/PackagesFilterGrid";
+import { CustomisedTripEnquirySection } from "@/components/public/packages/CustomisedTripEnquirySection";
+import { PackagesFaqSection } from "@/components/public/packages/PackagesFaqSection";
+import { FinalCtaSection } from "@/components/public/shared/FinalCtaSection";
 
 export const instant = false;
 

@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BLOG_PAGE_DATA } from "@/data/blog";
 import { getPublicBlogPosts } from "@/lib/cmsStore";
-import { BlogFilterGrid } from "@/components/public/BlogFilterGrid";
-import { FinalCtaSection } from "@/components/public/FinalCtaSection";
+import { BlogFilterGrid } from "@/components/public/blog/BlogFilterGrid";
+import { FinalCtaSection } from "@/components/public/shared/FinalCtaSection";
 
 export const instant = false;
 

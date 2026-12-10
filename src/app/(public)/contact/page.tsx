@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { CONTACT_PAGE_DATA } from "@/data/contact";
 import { SITE_DATA } from "@/data/site";
 import { getCmsPage } from "@/lib/cmsStore";
-import { ContactEnquiryWrapper } from "@/components/public/ContactEnquiryWrapper";
+import { ContactEnquiryWrapper } from "@/components/public/contact/ContactEnquiryWrapper";
 
 export const instant = false;
 
