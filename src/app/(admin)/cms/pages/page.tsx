@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { readCmsStore } from "@/lib/cmsStore";
 import { CmsPagesList } from "@/components/cms/CmsPagesList";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Page Management | CMS — Travel with Sonnet",
 };

@@ -19,6 +19,8 @@ import { TravelMomentsSection } from "@/components/public/TravelMomentsSection";
 import { BlogHighlightsSection } from "@/components/public/BlogHighlightsSection";
 import { FinalCtaSection } from "@/components/public/FinalCtaSection";
 
+export const instant = false;
+
 export async function generateMetadata(): Promise<Metadata> {
   const homePage = await getCmsPage("home");
   return {
@@ -46,7 +48,7 @@ export default async function HomePage() {
       <StrangersCampsSection data={hc?.strangersCamps} />
       <MeetSonnetSection data={hc?.meetSonnet} />
       <WhyTravelWithUsSection data={hc?.whyTravelWithUs} />
-      <DestinationsSection />
+      <DestinationsSection data={hc?.destinations} />
       <TestimonialsSection data={hc?.testimonials} />
       <TravelMomentsSection data={hc?.travelMoments} />
       <BlogHighlightsSection posts={posts} />

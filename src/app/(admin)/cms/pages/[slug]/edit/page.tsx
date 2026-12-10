@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { readCmsStore } from "@/lib/cmsStore";
 import { PageEditorForm } from "@/components/cms/PageEditorForm";
 
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: {

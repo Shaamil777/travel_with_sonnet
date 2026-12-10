@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { StoredPage } from "@/lib/cmsStore";
@@ -39,6 +39,8 @@ export function PageEditorForm({ page }: { page: StoredPage }) {
   const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const lastSubmitAtRef = useRef(0);
   const [notice, setNotice] = useState<string | null>(null);
 
   const deriveSummaryFields = () => {
@@ -161,6 +163,8 @@ export function PageEditorForm({ page }: { page: StoredPage }) {
   };
 
   const submitWithStatus = async (nextStatus: "Draft" | "Published") => {
+    const now = Date.now();
+    if (savingRef.current || now - lastSubmitAtRef.current < 500) return;
     setErrors({});
     setNotice(null);
 
@@ -175,6 +179,8 @@ export function PageEditorForm({ page }: { page: StoredPage }) {
       return;
     }
 
+    lastSubmitAtRef.current = now;
+    savingRef.current = true;
     setSaving(true);
     try {
       const res = await fetch(`/api/pages/${page.slug}`, {
@@ -204,6 +210,7 @@ export function PageEditorForm({ page }: { page: StoredPage }) {
     } catch {
       setNotice("Network error while saving page.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -221,6 +228,7 @@ export function PageEditorForm({ page }: { page: StoredPage }) {
   };
 
   const handleRestoreVersion = async (version: PageVersionSnapshot) => {
+    if (savingRef.current) return;
     if (
       !window.confirm(
         `Restore "${page.title}" to Version v${version.versionNumber} (${version.savedAt})?`,
@@ -228,6 +236,7 @@ export function PageEditorForm({ page }: { page: StoredPage }) {
     ) {
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     setNotice(null);
     try {
@@ -257,6 +266,7 @@ export function PageEditorForm({ page }: { page: StoredPage }) {
     } catch {
       setNotice("Network error while restoring version.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -279,7 +289,12 @@ export function PageEditorForm({ page }: { page: StoredPage }) {
 
       {/* Validation Error Summary */}
       {errorEntries.length > 0 && (
-        <div role="alert" className="border border-black p-4 text-xs">
+        <div
+          role="alert"
+          data-testid="validation-errors"
+          aria-label="Validation errors"
+          className="border border-black p-4 text-xs"
+        >
           <p className="font-bold uppercase">Validation Errors ({errorEntries.length})</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {errorEntries.slice(0, 8).map(([key, msg]) => (

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { readCmsStore } from "@/lib/cmsStore";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "CMS Dashboard | Travel with Sonnet",
   description: "Admin content management dashboard for Travel with Sonnet.",

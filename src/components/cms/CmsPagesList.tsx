@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { StoredPage } from "@/lib/cmsStore";
@@ -11,6 +11,7 @@ export function CmsPagesList({ initialPages }: { initialPages: StoredPage[] }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | "Published" | "Draft">("All");
   const [busySlug, setBusySlug] = useState<string | null>(null);
+  const busyRef = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
@@ -28,6 +29,8 @@ export function CmsPagesList({ initialPages }: { initialPages: StoredPage[] }) {
   }, [pages, search, statusFilter]);
 
   const toggleStatus = async (page: StoredPage) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     const nextStatus = page.status === "Published" ? "Draft" : "Published";
     setBusySlug(page.slug);
     setNotice(null);
@@ -48,6 +51,7 @@ export function CmsPagesList({ initialPages }: { initialPages: StoredPage[] }) {
     } catch {
       setNotice("Network error while updating status.");
     } finally {
+      busyRef.current = false;
       setBusySlug(null);
     }
   };

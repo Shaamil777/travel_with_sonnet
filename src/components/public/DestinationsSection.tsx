@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { HOME_PAGE_DATA } from "@/data/home";
+import type { HomePageContent } from "@/types/cmsPage";
 
-export function DestinationsSection() {
-  const { destinations } = HOME_PAGE_DATA;
+export function DestinationsSection({ data }: { data?: HomePageContent["destinations"] }) {
+  const fallback = HOME_PAGE_DATA.destinations;
+  const heading = data?.heading || fallback.heading;
+  const ctaLabel = data?.ctaLabel || fallback.cta.label;
+  const ctaHref = data?.ctaHref || fallback.cta.href;
+  const groups = data?.groups ?? fallback.groups;
 
   return (
     <section
@@ -12,21 +17,18 @@ export function DestinationsSection() {
       <div className="mx-auto max-w-6xl px-6 py-16">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-2 text-xs uppercase tracking-wider">{destinations.sectionLabel}</p>
+            <p className="mb-2 text-xs uppercase tracking-wider">{fallback.sectionLabel}</p>
             <h2 id="destinations-heading" className="text-3xl font-bold">
-              {destinations.heading}
+              {heading}
             </h2>
           </div>
-          <Link
-            href={destinations.cta.href}
-            className="border border-black px-4 py-2 text-sm font-medium"
-          >
-            {destinations.cta.label}
+          <Link href={ctaHref} className="border border-black px-4 py-2 text-sm font-medium">
+            {ctaLabel}
           </Link>
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-          {destinations.groups.map((group) => (
+          {groups.map((group) => (
             <article key={group.region} className="border border-black p-6">
               <h3 className="text-xl font-bold">
                 <Link

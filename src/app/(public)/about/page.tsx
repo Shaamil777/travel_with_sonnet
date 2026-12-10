@@ -5,6 +5,8 @@ import { SITE_DATA } from "@/data/site";
 import { getCmsPage } from "@/lib/cmsStore";
 import { FinalCtaSection } from "@/components/public/FinalCtaSection";
 
+export const instant = false;
+
 export async function generateMetadata(): Promise<Metadata> {
   const cmsPage = await getCmsPage("about");
   return {

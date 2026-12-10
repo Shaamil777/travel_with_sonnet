@@ -348,6 +348,56 @@ export function HomeSectionsEditor({
             + Add Step
           </button>
         </div>
+        <div className="grid gap-4 border-t border-black pt-4 md:grid-cols-4">
+          <input
+            type="text"
+            value={value.strangersCamps.primaryCtaLabel}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                strangersCamps: { ...value.strangersCamps, primaryCtaLabel: e.target.value },
+              })
+            }
+            placeholder="Primary CTA label"
+            className="border border-black bg-white px-3 py-2 text-sm text-black"
+          />
+          <input
+            type="text"
+            value={value.strangersCamps.primaryCtaHref}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                strangersCamps: { ...value.strangersCamps, primaryCtaHref: e.target.value },
+              })
+            }
+            placeholder="Primary CTA link"
+            className="border border-black bg-white px-3 py-2 text-sm text-black"
+          />
+          <input
+            type="text"
+            value={value.strangersCamps.secondaryCtaLabel}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                strangersCamps: { ...value.strangersCamps, secondaryCtaLabel: e.target.value },
+              })
+            }
+            placeholder="Secondary CTA label"
+            className="border border-black bg-white px-3 py-2 text-sm text-black"
+          />
+          <input
+            type="text"
+            value={value.strangersCamps.secondaryCtaHref}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                strangersCamps: { ...value.strangersCamps, secondaryCtaHref: e.target.value },
+              })
+            }
+            placeholder="Secondary CTA link"
+            className="border border-black bg-white px-3 py-2 text-sm text-black"
+          />
+        </div>
       </fieldset>
 
       {/* 07 Meet Sonnet */}
@@ -464,6 +514,36 @@ export function HomeSectionsEditor({
           />
           {uploading && <p className="mt-1">Uploading portrait...</p>}
         </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase">CTA Label *</label>
+            <input
+              type="text"
+              value={value.meetSonnet.ctaLabel}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  meetSonnet: { ...value.meetSonnet, ctaLabel: e.target.value },
+                })
+              }
+              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase">CTA Link *</label>
+            <input
+              type="text"
+              value={value.meetSonnet.ctaHref}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  meetSonnet: { ...value.meetSonnet, ctaHref: e.target.value },
+                })
+              }
+              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            />
+          </div>
+        </div>
       </fieldset>
 
       {/* 08 Why Travel With Us */}
@@ -553,6 +633,234 @@ export function HomeSectionsEditor({
           className="border border-black px-3 py-1.5 text-xs font-bold"
         >
           + Add Reason
+        </button>
+      </fieldset>
+
+      {/* 09 Destinations */}
+      <fieldset className="space-y-4 border border-black p-5">
+        <legend className="px-2 text-xs font-bold uppercase tracking-wider">
+          09 / Destinations Across India ({value.destinations.groups.length} Regions)
+        </legend>
+        <div className="grid gap-4 md:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase">Section Heading *</label>
+            <input
+              type="text"
+              value={value.destinations.heading}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  destinations: { ...value.destinations, heading: e.target.value },
+                })
+              }
+              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase">CTA Label *</label>
+            <input
+              type="text"
+              value={value.destinations.ctaLabel}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  destinations: { ...value.destinations, ctaLabel: e.target.value },
+                })
+              }
+              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase">CTA Link *</label>
+            <input
+              type="text"
+              value={value.destinations.ctaHref}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  destinations: { ...value.destinations, ctaHref: e.target.value },
+                })
+              }
+              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {value.destinations.groups.map((group, gIdx) => (
+            <div key={gIdx} className="space-y-3 border border-black p-4">
+              <div className="flex items-center justify-between text-xs">
+                <strong>Region #{gIdx + 1}</strong>
+                {value.destinations.groups.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...value,
+                        destinations: {
+                          ...value.destinations,
+                          groups: value.destinations.groups.filter((_, i) => i !== gIdx),
+                        },
+                      })
+                    }
+                    className="border border-black px-2 py-0.5"
+                  >
+                    Remove Region
+                  </button>
+                )}
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <input
+                  type="text"
+                  value={group.region}
+                  onChange={(e) =>
+                    onChange({
+                      ...value,
+                      destinations: {
+                        ...value.destinations,
+                        groups: value.destinations.groups.map((g, i) =>
+                          i === gIdx ? { ...g, region: e.target.value } : g,
+                        ),
+                      },
+                    })
+                  }
+                  placeholder="Region name *"
+                  className="border border-black bg-white px-3 py-1.5 text-sm text-black"
+                />
+                <input
+                  type="text"
+                  value={group.description}
+                  onChange={(e) =>
+                    onChange({
+                      ...value,
+                      destinations: {
+                        ...value.destinations,
+                        groups: value.destinations.groups.map((g, i) =>
+                          i === gIdx ? { ...g, description: e.target.value } : g,
+                        ),
+                      },
+                    })
+                  }
+                  placeholder="Region description *"
+                  className="border border-black bg-white px-3 py-1.5 text-sm text-black"
+                />
+              </div>
+
+              <div className="space-y-2 border-t border-black pt-3">
+                <p className="text-xs font-bold uppercase">Places ({group.places.length})</p>
+                {group.places.map((place, pIdx) => (
+                  <div key={pIdx} className="grid gap-2 md:grid-cols-3">
+                    <input
+                      type="text"
+                      value={place.name}
+                      onChange={(e) =>
+                        onChange({
+                          ...value,
+                          destinations: {
+                            ...value.destinations,
+                            groups: value.destinations.groups.map((g, i) =>
+                              i === gIdx
+                                ? {
+                                    ...g,
+                                    places: g.places.map((p, j) =>
+                                      j === pIdx ? { ...p, name: e.target.value } : p,
+                                    ),
+                                  }
+                                : g,
+                            ),
+                          },
+                        })
+                      }
+                      placeholder="Place name *"
+                      className="border border-black bg-white px-2 py-1 text-xs text-black"
+                    />
+                    <input
+                      type="text"
+                      value={place.highlight}
+                      onChange={(e) =>
+                        onChange({
+                          ...value,
+                          destinations: {
+                            ...value.destinations,
+                            groups: value.destinations.groups.map((g, i) =>
+                              i === gIdx
+                                ? {
+                                    ...g,
+                                    places: g.places.map((p, j) =>
+                                      j === pIdx ? { ...p, highlight: e.target.value } : p,
+                                    ),
+                                  }
+                                : g,
+                            ),
+                          },
+                        })
+                      }
+                      placeholder="Highlight text *"
+                      className="border border-black bg-white px-2 py-1 text-xs text-black"
+                    />
+                    <button
+                      type="button"
+                      disabled={group.places.length <= 1}
+                      onClick={() =>
+                        onChange({
+                          ...value,
+                          destinations: {
+                            ...value.destinations,
+                            groups: value.destinations.groups.map((g, i) =>
+                              i === gIdx
+                                ? { ...g, places: g.places.filter((_, j) => j !== pIdx) }
+                                : g,
+                            ),
+                          },
+                        })
+                      }
+                      className="border border-black px-2 py-1 text-xs disabled:opacity-40"
+                    >
+                      Remove Place
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...value,
+                      destinations: {
+                        ...value.destinations,
+                        groups: value.destinations.groups.map((g, i) =>
+                          i === gIdx
+                            ? { ...g, places: [...g.places, { name: "", highlight: "" }] }
+                            : g,
+                        ),
+                      },
+                    })
+                  }
+                  className="border border-black px-2 py-1 text-xs font-bold"
+                >
+                  + Add Place
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            onChange({
+              ...value,
+              destinations: {
+                ...value.destinations,
+                groups: [
+                  ...value.destinations.groups,
+                  { region: "", description: "", places: [{ name: "", highlight: "" }] },
+                ],
+              },
+            })
+          }
+          className="border border-black px-3 py-1.5 text-xs font-bold"
+        >
+          + Add Region
         </button>
       </fieldset>
 
@@ -818,7 +1126,7 @@ export function HomeSectionsEditor({
             className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
           />
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           <input
             type="text"
             value={value.finalCta.primaryCtaLabel}
@@ -829,6 +1137,18 @@ export function HomeSectionsEditor({
               })
             }
             placeholder="Primary CTA label"
+            className="border border-black bg-white px-3 py-2 text-sm text-black"
+          />
+          <input
+            type="text"
+            value={value.finalCta.primaryCtaHref}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                finalCta: { ...value.finalCta, primaryCtaHref: e.target.value },
+              })
+            }
+            placeholder="Primary CTA link"
             className="border border-black bg-white px-3 py-2 text-sm text-black"
           />
           <input
@@ -845,6 +1165,18 @@ export function HomeSectionsEditor({
           />
           <input
             type="text"
+            value={value.finalCta.secondaryCtaHref}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                finalCta: { ...value.finalCta, secondaryCtaHref: e.target.value },
+              })
+            }
+            placeholder="Secondary CTA link"
+            className="border border-black bg-white px-3 py-2 text-sm text-black"
+          />
+          <input
+            type="text"
             value={value.finalCta.whatsappCtaLabel}
             onChange={(e) =>
               onChange({
@@ -853,6 +1185,18 @@ export function HomeSectionsEditor({
               })
             }
             placeholder="WhatsApp CTA label"
+            className="border border-black bg-white px-3 py-2 text-sm text-black"
+          />
+          <input
+            type="text"
+            value={value.finalCta.whatsappCtaHref}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                finalCta: { ...value.finalCta, whatsappCtaHref: e.target.value },
+              })
+            }
+            placeholder="WhatsApp CTA link"
             className="border border-black bg-white px-3 py-2 text-sm text-black"
           />
         </div>

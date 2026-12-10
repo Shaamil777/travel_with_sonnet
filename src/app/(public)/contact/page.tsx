@@ -5,6 +5,8 @@ import { SITE_DATA } from "@/data/site";
 import { getCmsPage } from "@/lib/cmsStore";
 import { ContactEnquiryWrapper } from "@/components/public/ContactEnquiryWrapper";
 
+export const instant = false;
+
 export async function generateMetadata(): Promise<Metadata> {
   const cmsPage = await getCmsPage("contact");
   return {

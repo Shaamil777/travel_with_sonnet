@@ -95,8 +95,7 @@ export function Footer() {
 
         <div className="mt-10 border-t border-black pt-4 text-xs">
           <p>
-            © {new Date().getFullYear()} {SITE_DATA.brandName} ({SITE_DATA.domain}). All rights
-            reserved.
+            © 2026 {SITE_DATA.brandName} ({SITE_DATA.domain}). All rights reserved.
           </p>
         </div>
       </div>
