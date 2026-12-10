@@ -6,6 +6,8 @@ import { SITE_DATA } from "@/data/site";
 import { getPublicPackageBySlug, getPublicPackages } from "@/lib/cmsStore";
 import { PackageEnquiryForm } from "@/components/public/PackageEnquiryForm";
 
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: {

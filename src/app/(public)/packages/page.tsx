@@ -11,6 +11,8 @@ import { CustomisedTripEnquirySection } from "@/components/public/CustomisedTrip
 import { PackagesFaqSection } from "@/components/public/PackagesFaqSection";
 import { FinalCtaSection } from "@/components/public/FinalCtaSection";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: PACKAGES_PAGE_DATA.metadata.title,
   description: PACKAGES_PAGE_DATA.metadata.description,

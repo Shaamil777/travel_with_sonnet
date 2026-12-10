@@ -3,6 +3,8 @@ import Link from "next/link";
 import { readCmsStore } from "@/lib/cmsStore";
 import { CmsPackageList } from "@/components/cms/CmsPackageList";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Travel Packages | CMS — Travel with Sonnet",
 };

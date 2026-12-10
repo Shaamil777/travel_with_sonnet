@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PackageEditorForm } from "@/components/cms/PackageEditorForm";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "New Travel Package | CMS — Travel with Sonnet",
 };

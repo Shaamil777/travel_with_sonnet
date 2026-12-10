@@ -347,6 +347,20 @@ export const packageInputSchema = z.object({
       }),
     )
     .default([]),
+  faqs: z
+    .array(
+      z.object({
+        question: z.string().trim().min(3, "FAQ question is required").max(240),
+        answer: z.string().trim().min(5, "FAQ answer is required").max(1000),
+      }),
+    )
+    .default([]),
+  publishDate: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Publish date must be YYYY-MM-DD")
+    .optional()
+    .default(""),
   seo: seoSchema,
 });
 

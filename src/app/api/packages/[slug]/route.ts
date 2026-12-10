@@ -91,6 +91,8 @@ export async function PUT(
     importantInfo: parsed.data.importantInfo,
     featuredImage: parsed.data.featuredImage,
     featuredImageAlt: parsed.data.featuredImageAlt,
+    faqs: parsed.data.faqs,
+    publishDate: parsed.data.publishDate || undefined,
     seo: parsed.data.seo,
     updatedAt: new Date().toISOString().slice(0, 10),
   };

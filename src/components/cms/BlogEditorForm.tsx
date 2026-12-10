@@ -150,6 +150,18 @@ export function BlogEditorForm({ initial, availablePackages = [] }: BlogEditorFo
       }
       setStatus(nextStatus);
       setNotice(`Saved blog post "${data.post.title}" as ${data.post.status}.`);
+      if (!initial) {
+        setTitle("");
+        setSlug("");
+        setExcerpt("");
+        setContent("");
+        setPracticalTips("");
+        setTags("");
+        setFeaturedImage("");
+        setFeaturedImageAlt("");
+        setRelatedPackageSlugs([]);
+        setErrors({});
+      }
       router.refresh();
       if (!initial || data.post.slug !== initial.slug) {
         router.push(`/cms/blog/${data.post.slug}/edit`);
@@ -167,7 +179,7 @@ export function BlogEditorForm({ initial, availablePackages = [] }: BlogEditorFo
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-6">
       {notice && (
         <div role="status" className="border border-black p-4 text-sm">
           <strong>Status:</strong> {notice}

@@ -80,6 +80,7 @@ export interface StoredPackage {
   featuredImageAlt: string;
   tripLeader: { name: string; role: string; description: string };
   faqs: { question: string; answer: string }[];
+  publishDate?: string;
   seo: StoredSeo;
   updatedAt: string;
 }

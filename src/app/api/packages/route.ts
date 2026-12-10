@@ -79,7 +79,8 @@ export async function POST(req: Request) {
     featuredImage: parsed.data.featuredImage,
     featuredImageAlt: parsed.data.featuredImageAlt,
     tripLeader: defaults.tripLeader,
-    faqs: defaults.faqs,
+    faqs: parsed.data.faqs.length > 0 ? parsed.data.faqs : defaults.faqs,
+    publishDate: parsed.data.publishDate || undefined,
     seo: parsed.data.seo,
     updatedAt: new Date().toISOString().slice(0, 10),
   };
