@@ -3,6 +3,8 @@ import Link from "next/link";
 import { readCmsStore } from "@/lib/cmsStore";
 import { CmsBlogList } from "@/components/cms/CmsBlogList";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Blog Management | CMS — Travel with Sonnet",
 };

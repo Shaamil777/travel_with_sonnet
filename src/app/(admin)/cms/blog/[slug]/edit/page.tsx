@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { readCmsStore } from "@/lib/cmsStore";
 import { BlogEditorForm } from "@/components/cms/BlogEditorForm";
 
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: {

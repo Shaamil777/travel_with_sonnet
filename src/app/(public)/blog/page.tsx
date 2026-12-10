@@ -5,6 +5,8 @@ import { getPublicBlogPosts } from "@/lib/cmsStore";
 import { BlogFilterGrid } from "@/components/public/BlogFilterGrid";
 import { FinalCtaSection } from "@/components/public/FinalCtaSection";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: BLOG_PAGE_DATA.metadata.title,
   description: BLOG_PAGE_DATA.metadata.description,

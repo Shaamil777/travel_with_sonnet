@@ -10,6 +10,8 @@ import {
 } from "@/lib/cmsStore";
 import { FinalCtaSection } from "@/components/public/FinalCtaSection";
 
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: {

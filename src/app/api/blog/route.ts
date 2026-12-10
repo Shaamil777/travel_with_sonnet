@@ -79,7 +79,7 @@ export async function POST(req: Request) {
 }
 
 const blogBulkSchema = z.object({
-  action: z.enum(["setStatus", "delete", "toggleStatus"]),
+  action: z.enum(["setStatus", "delete", "toggleStatus", "duplicate"]),
   slugs: z.array(z.string().min(1)).min(1),
   status: z.enum(["Draft", "Published"]).optional(),
 });
@@ -99,6 +99,7 @@ export async function PATCH(req: Request) {
 
   const store = await readCmsStore();
   const { action, slugs, status } = parsed.data;
+  let duplicatedPost: StoredBlogPost | undefined;
 
   if (action === "delete") {
     store.blogPosts = store.blogPosts.filter((p) => !slugs.includes(p.slug));
@@ -121,14 +122,46 @@ export async function PATCH(req: Request) {
         : p,
     );
     appendActivity(store, "Toggled Blog Post Status", slugs.join(", "), auth.user.name);
+  } else if (action === "duplicate") {
+    const source = store.blogPosts.find((p) => p.slug === slugs[0]);
+    if (!source) {
+      return NextResponse.json({ error: "Blog post not found" }, { status: 404 });
+    }
+    let copySlug = `${source.slug}-copy`;
+    let counter = 2;
+    while (store.blogPosts.some((p) => p.slug === copySlug)) {
+      copySlug = `${source.slug}-copy-${counter}`;
+      counter += 1;
+    }
+    duplicatedPost = {
+      ...source,
+      slug: copySlug,
+      title: `${source.title} (Copy)`,
+      status: "Draft",
+      seo: {
+        ...source.seo,
+        canonicalUrl: source.seo.canonicalUrl
+          ? source.seo.canonicalUrl.replace(source.slug, copySlug)
+          : "",
+      },
+      updatedAt: new Date().toISOString().slice(0, 10),
+    };
+    store.blogPosts = [duplicatedPost, ...store.blogPosts];
+    appendActivity(store, "Duplicated Blog Post (Draft)", duplicatedPost.title, auth.user.name);
   }
 
   await writeCmsStore(store);
   revalidatePath("/");
   revalidatePath("/blog");
+  for (const s of slugs) {
+    revalidatePath(`/blog/${s}`);
+  }
+  if (duplicatedPost) {
+    revalidatePath(`/blog/${duplicatedPost.slug}`);
+  }
   revalidatePath("/cms");
   revalidatePath("/cms/blog");
   revalidatePath("/sitemap.xml");
 
-  return NextResponse.json({ posts: store.blogPosts });
+  return NextResponse.json({ posts: store.blogPosts, duplicated: duplicatedPost });
 }
