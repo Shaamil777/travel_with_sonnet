@@ -5,9 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PACKAGES_PAGE_DATA } from "@/data/packages";
 import { HOME_PAGE_DATA } from "@/data/home";
+import type { StoredPackage } from "@/lib/cmsStore";
 
-export function PackagesFilterGrid() {
-  const { grid, packages } = PACKAGES_PAGE_DATA;
+export function PackagesFilterGrid({ initialPackages }: { initialPackages?: StoredPackage[] }) {
+  const { grid } = PACKAGES_PAGE_DATA;
+  const packages = initialPackages ?? PACKAGES_PAGE_DATA.packages;
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -166,8 +168,17 @@ export function PackagesFilterGrid() {
                 className="flex flex-col justify-between border border-black p-6"
               >
                 <div>
-                  <div className="mb-4 flex h-44 items-center justify-center border border-black text-xs">
-                    [Cover Image Placeholder: {pkg.destination}]
+                  <div className="mb-4 flex h-44 items-center justify-center overflow-hidden border border-black text-xs">
+                    {"featuredImage" in pkg && pkg.featuredImage?.startsWith("/uploads/") ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={pkg.featuredImage}
+                        alt={pkg.featuredImageAlt}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>[Cover Image Placeholder: {pkg.destination}]</span>
+                    )}
                   </div>
 
                   <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">

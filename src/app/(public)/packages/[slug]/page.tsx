@@ -1,17 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PACKAGES_PAGE_DATA } from "@/data/packages";
-import {
-  PACKAGE_DETAILS_PAGE_COPY,
-  getPackageDetailBySlug,
-} from "@/data/package-details";
+import { PACKAGE_DETAILS_PAGE_COPY } from "@/data/package-details";
 import { SITE_DATA } from "@/data/site";
+import { getPublicPackageBySlug, getPublicPackages } from "@/lib/cmsStore";
 import { PackageEnquiryForm } from "@/components/public/PackageEnquiryForm";
-
-export function generateStaticParams() {
-  return PACKAGES_PAGE_DATA.packages.map((pkg) => ({ slug: pkg.slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -19,15 +12,15 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const pkg = getPackageDetailBySlug(slug);
+  const pkg = await getPublicPackageBySlug(slug);
 
   if (!pkg) {
     return { title: PACKAGE_DETAILS_PAGE_COPY.notFoundTitle };
   }
 
   return {
-    title: `${pkg.title} | ${SITE_DATA.brandName}`,
-    description: pkg.summary,
+    title: pkg.seo.metaTitle || `${pkg.title} | ${SITE_DATA.brandName}`,
+    description: pkg.seo.metaDescription || pkg.summary,
   };
 }
 
@@ -37,18 +30,21 @@ export default async function PackageDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const pkg = getPackageDetailBySlug(slug);
+  const [pkg, allPackages] = await Promise.all([
+    getPublicPackageBySlug(slug),
+    getPublicPackages(),
+  ]);
 
   if (!pkg) {
     notFound();
   }
 
   const { sections } = PACKAGE_DETAILS_PAGE_COPY;
-  const currentIndex = PACKAGES_PAGE_DATA.packages.findIndex((item) => item.slug === pkg.slug);
-  const prevPkg = currentIndex > 0 ? PACKAGES_PAGE_DATA.packages[currentIndex - 1] : null;
+  const currentIndex = allPackages.findIndex((item) => item.slug === pkg.slug);
+  const prevPkg = currentIndex > 0 ? allPackages[currentIndex - 1] : null;
   const nextPkg =
-    currentIndex >= 0 && currentIndex < PACKAGES_PAGE_DATA.packages.length - 1
-      ? PACKAGES_PAGE_DATA.packages[currentIndex + 1]
+    currentIndex >= 0 && currentIndex < allPackages.length - 1
+      ? allPackages[currentIndex + 1]
       : null;
   const whatsappPkgHref = `${SITE_DATA.whatsappHref}?text=${encodeURIComponent(
     `Hi Sonnet, I'm interested in ${pkg.title} (${pkg.destination}).`,
@@ -97,8 +93,17 @@ export default async function PackageDetailPage({
               </div>
             </div>
 
-            <div className="flex min-h-72 items-center justify-center border border-black p-6 text-center text-sm">
-              [Destination Hero Imagery Placeholder: {pkg.destination}]
+            <div className="flex min-h-72 items-center justify-center overflow-hidden border border-black p-6 text-center text-sm">
+              {pkg.featuredImage?.startsWith("/uploads/") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={pkg.featuredImage}
+                  alt={pkg.featuredImageAlt}
+                  className="max-h-72 w-full object-cover"
+                />
+              ) : (
+                <span>[Destination Hero Imagery Placeholder: {pkg.destination}]</span>
+              )}
             </div>
           </div>
         </div>
@@ -178,8 +183,17 @@ export default async function PackageDetailPage({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {pkg.gallery.map((photo) => (
               <figure key={photo.id} className="border border-black p-3">
-                <div className="flex h-40 items-center justify-center border border-black text-center text-xs">
-                  [Photo Placeholder]
+                <div className="flex h-40 items-center justify-center overflow-hidden border border-black text-center text-xs">
+                  {photo.url?.startsWith("/uploads/") ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photo.url}
+                      alt={photo.caption}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>[Photo Placeholder]</span>
+                  )}
                 </div>
                 <figcaption className="mt-2 text-xs">{photo.caption}</figcaption>
               </figure>

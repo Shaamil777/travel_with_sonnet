@@ -4,9 +4,11 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BLOG_CATEGORIES, BLOG_PAGE_DATA } from "@/data/blog";
+import type { StoredBlogPost } from "@/lib/cmsStore";
 
-export function BlogFilterGrid() {
-  const { grid, articles } = BLOG_PAGE_DATA;
+export function BlogFilterGrid({ initialPosts }: { initialPosts?: StoredBlogPost[] }) {
+  const { grid } = BLOG_PAGE_DATA;
+  const articles = initialPosts ?? BLOG_PAGE_DATA.articles;
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -99,14 +101,33 @@ export function BlogFilterGrid() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {filteredArticles.map((article) => (
+            {filteredArticles.map((article) => {
+              const imgSrc =
+                "featuredImage" in article && typeof article.featuredImage === "string"
+                  ? article.featuredImage
+                  : "";
+              const imgAlt =
+                "featuredImageAlt" in article && typeof article.featuredImageAlt === "string"
+                  ? article.featuredImageAlt
+                  : article.featuredImageCaption;
+
+              return (
               <article
                 key={article.slug}
                 className="flex flex-col justify-between border border-black p-6"
               >
                 <div>
-                  <div className="mb-4 flex h-40 items-center justify-center border border-black text-center text-xs">
-                    [Featured Image Placeholder: {article.featuredImageCaption}]
+                  <div className="mb-4 flex h-40 items-center justify-center overflow-hidden border border-black text-center text-xs">
+                    {imgSrc.startsWith("/uploads/") ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={imgSrc}
+                        alt={imgAlt}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span>[Featured Image Placeholder: {article.featuredImageCaption}]</span>
+                    )}
                   </div>
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="border border-black px-2 py-0.5">{article.category}</span>
@@ -128,7 +149,8 @@ export function BlogFilterGrid() {
                   </Link>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

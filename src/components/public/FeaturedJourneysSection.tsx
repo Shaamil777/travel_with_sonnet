@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { HOME_PAGE_DATA } from "@/data/home";
+import type { StoredPackage } from "@/lib/cmsStore";
 
-export function FeaturedJourneysSection() {
+export function FeaturedJourneysSection({ packages }: { packages?: StoredPackage[] }) {
   const { featuredJourneys } = HOME_PAGE_DATA;
+  const items = packages
+    ? packages.filter((p) => p.isFeatured).slice(0, 4)
+    : featuredJourneys.items;
 
   return (
     <section
@@ -26,11 +30,20 @@ export function FeaturedJourneysSection() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
-          {featuredJourneys.items.map((pkg) => (
+          {items.map((pkg) => (
             <article key={pkg.slug} className="flex flex-col justify-between border border-black p-6">
               <div>
-                <div className="mb-4 flex h-44 items-center justify-center border border-black text-xs">
-                  [Cover Image Placeholder: {pkg.destination}]
+                <div className="mb-4 flex h-44 items-center justify-center overflow-hidden border border-black text-xs">
+                  {"featuredImage" in pkg && pkg.featuredImage?.startsWith("/uploads/") ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={pkg.featuredImage}
+                      alt={pkg.featuredImageAlt}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>[Cover Image Placeholder: {pkg.destination}]</span>
+                  )}
                 </div>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="border border-black px-2 py-0.5">{pkg.category}</span>

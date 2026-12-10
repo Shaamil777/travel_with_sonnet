@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BLOG_PAGE_DATA } from "@/data/blog";
+import { getPublicBlogPosts } from "@/lib/cmsStore";
 import { BlogFilterGrid } from "@/components/public/BlogFilterGrid";
 import { FinalCtaSection } from "@/components/public/FinalCtaSection";
 
@@ -9,8 +10,9 @@ export const metadata: Metadata = {
   description: BLOG_PAGE_DATA.metadata.description,
 };
 
-export default function BlogListingPage() {
+export default async function BlogListingPage() {
   const { intro, finalCtaSectionLabel } = BLOG_PAGE_DATA;
+  const posts = await getPublicBlogPosts();
 
   return (
     <div className="bg-white text-black">
@@ -33,7 +35,7 @@ export default function BlogListingPage() {
           </section>
         }
       >
-        <BlogFilterGrid />
+        <BlogFilterGrid initialPosts={posts} />
       </Suspense>
 
       {/* 03 / Final Enquiry CTA */}

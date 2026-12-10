@@ -5,7 +5,7 @@ import { PACKAGES_PAGE_DATA } from "@/data/packages";
 import { CONTACT_PAGE_DATA } from "@/data/contact";
 import { PackageEnquiryForm } from "@/components/public/PackageEnquiryForm";
 
-export function ContactEnquiryWrapper() {
+export function ContactEnquiryWrapper({ submitLabel }: { submitLabel?: string }) {
   const searchParams = useSearchParams();
   const packageSlug = searchParams.get("package");
   const matched = packageSlug
@@ -19,7 +19,7 @@ export function ContactEnquiryWrapper() {
     <PackageEnquiryForm
       key={defaultDestination}
       defaultDestination={defaultDestination}
-      submitLabel={CONTACT_PAGE_DATA.formSection.submitLabel}
+      submitLabel={submitLabel || CONTACT_PAGE_DATA.formSection.submitLabel}
     />
   );
 }

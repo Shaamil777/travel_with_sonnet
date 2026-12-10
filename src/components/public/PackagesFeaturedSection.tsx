@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { PACKAGES_PAGE_DATA } from "@/data/packages";
+import type { StoredPackage } from "@/lib/cmsStore";
 
-export function PackagesFeaturedSection() {
-  const { featured, packages } = PACKAGES_PAGE_DATA;
-  const upcoming = packages.filter((p) => p.status === "Upcoming" || p.isFeatured).slice(0, 3);
+export function PackagesFeaturedSection({ packages }: { packages?: StoredPackage[] }) {
+  const { featured } = PACKAGES_PAGE_DATA;
+  const source = packages ?? PACKAGES_PAGE_DATA.packages;
+  const upcoming = source.filter((p) => p.status === "Upcoming" || p.isFeatured).slice(0, 3);
 
   return (
     <section
@@ -23,8 +25,17 @@ export function PackagesFeaturedSection() {
               className="flex flex-col justify-between border border-black p-5"
             >
               <div>
-                <div className="mb-3 flex h-36 items-center justify-center border border-black text-xs">
-                  [Cover Image: {pkg.destination}]
+                <div className="mb-3 flex h-36 items-center justify-center overflow-hidden border border-black text-xs">
+                  {"featuredImage" in pkg && pkg.featuredImage?.startsWith("/uploads/") ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={pkg.featuredImage}
+                      alt={pkg.featuredImageAlt}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>[Cover Image: {pkg.destination}]</span>
+                  )}
                 </div>
                 <p className="text-xs uppercase">
                   {pkg.category} · {pkg.status}

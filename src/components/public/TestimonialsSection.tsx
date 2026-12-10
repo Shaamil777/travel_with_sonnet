@@ -1,8 +1,11 @@
 import { HOME_PAGE_DATA } from "@/data/home";
 import { SITE_DATA } from "@/data/site";
+import type { HomePageContent } from "@/types/cmsPage";
 
-export function TestimonialsSection() {
-  const { testimonials } = HOME_PAGE_DATA;
+export function TestimonialsSection({ data }: { data?: HomePageContent["testimonials"] }) {
+  const fallback = HOME_PAGE_DATA.testimonials;
+  const heading = data?.heading || fallback.heading;
+  const items = data?.items ?? SITE_DATA.testimonials;
 
   return (
     <section
@@ -10,13 +13,13 @@ export function TestimonialsSection() {
       className="border-b border-black bg-white text-black"
     >
       <div className="mx-auto max-w-6xl px-6 py-16">
-        <p className="mb-2 text-xs uppercase tracking-wider">{testimonials.sectionLabel}</p>
+        <p className="mb-2 text-xs uppercase tracking-wider">{fallback.sectionLabel}</p>
         <h2 id="testimonials-heading" className="mb-8 text-3xl font-bold">
-          {testimonials.heading}
+          {heading}
         </h2>
 
         <div className="grid gap-6 md:grid-cols-3">
-          {SITE_DATA.testimonials.map((item) => (
+          {items.map((item) => (
             <article key={item.id} className="flex flex-col justify-between border border-black p-6">
               <p className="text-sm leading-relaxed">&ldquo;{item.review}&rdquo;</p>
               <div className="mt-6 border-t border-black pt-4 text-xs">

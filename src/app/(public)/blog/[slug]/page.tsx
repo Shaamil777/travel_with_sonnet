@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BLOG_PAGE_DATA } from "@/data/blog";
-import { BLOG_ARTICLE_PAGE_COPY, getBlogArticleBySlug } from "@/data/blog-article";
-import { PACKAGES_PAGE_DATA } from "@/data/packages";
+import { BLOG_ARTICLE_PAGE_COPY } from "@/data/blog-article";
 import { SITE_DATA } from "@/data/site";
+import {
+  getPublicBlogBySlug,
+  getPublicBlogPosts,
+  getPublicPackages,
+} from "@/lib/cmsStore";
 import { FinalCtaSection } from "@/components/public/FinalCtaSection";
-
-export function generateStaticParams() {
-  return BLOG_PAGE_DATA.articles.map((article) => ({ slug: article.slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -17,15 +16,15 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = getBlogArticleBySlug(slug);
+  const article = await getPublicBlogBySlug(slug);
 
   if (!article) {
     return { title: BLOG_ARTICLE_PAGE_COPY.notFoundTitle };
   }
 
   return {
-    title: `${article.title} | ${SITE_DATA.brandName} Blog`,
-    description: article.excerpt,
+    title: article.seo.metaTitle || `${article.title} | ${SITE_DATA.brandName} Blog`,
+    description: article.seo.metaDescription || article.excerpt,
   };
 }
 
@@ -35,25 +34,27 @@ export default async function BlogArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = getBlogArticleBySlug(slug);
+  const [article, allArticles, allPackages] = await Promise.all([
+    getPublicBlogBySlug(slug),
+    getPublicBlogPosts(),
+    getPublicPackages(),
+  ]);
 
   if (!article) {
     notFound();
   }
 
   const { sections } = BLOG_ARTICLE_PAGE_COPY;
-  const currentIndex = BLOG_PAGE_DATA.articles.findIndex((a) => a.slug === article.slug);
-  const prevArticle = currentIndex > 0 ? BLOG_PAGE_DATA.articles[currentIndex - 1] : null;
+  const currentIndex = allArticles.findIndex((a) => a.slug === article.slug);
+  const prevArticle = currentIndex > 0 ? allArticles[currentIndex - 1] : null;
   const nextArticle =
-    currentIndex >= 0 && currentIndex < BLOG_PAGE_DATA.articles.length - 1
-      ? BLOG_PAGE_DATA.articles[currentIndex + 1]
+    currentIndex >= 0 && currentIndex < allArticles.length - 1
+      ? allArticles[currentIndex + 1]
       : null;
-  const relatedPackages = PACKAGES_PAGE_DATA.packages.filter((pkg) =>
+  const relatedPackages = allPackages.filter((pkg) =>
     article.relatedPackageSlugs.includes(pkg.slug),
   );
-  const relatedArticles = BLOG_PAGE_DATA.articles
-    .filter((a) => a.slug !== article.slug)
-    .slice(0, 3);
+  const relatedArticles = allArticles.filter((a) => a.slug !== article.slug).slice(0, 3);
 
   return (
     <article className="bg-white text-black">
@@ -94,8 +95,17 @@ export default async function BlogArticlePage({
         <div className="mx-auto max-w-4xl px-6 py-10">
           <p className="mb-2 text-xs uppercase tracking-wider">{sections.featuredImage.label}</p>
           <figure className="border border-black p-4">
-            <div className="flex h-64 items-center justify-center border border-black text-center text-sm">
-              [Featured Image Placeholder: {article.featuredImageCaption}]
+            <div className="flex h-64 items-center justify-center overflow-hidden border border-black text-center text-sm">
+              {article.featuredImage?.startsWith("/uploads/") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={article.featuredImage}
+                  alt={article.featuredImageAlt}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>[Featured Image Placeholder: {article.featuredImageCaption}]</span>
+              )}
             </div>
             <figcaption className="mt-2 text-xs">{article.featuredImageCaption}</figcaption>
           </figure>

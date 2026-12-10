@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PACKAGES_PAGE_DATA } from "@/data/packages";
+import { getPublicPackages } from "@/lib/cmsStore";
 import { PackagesIntroSection } from "@/components/public/PackagesIntroSection";
 import { PackagesFeaturedSection } from "@/components/public/PackagesFeaturedSection";
 import { PackagesCategoriesSection } from "@/components/public/PackagesCategoriesSection";
@@ -15,11 +16,13 @@ export const metadata: Metadata = {
   description: PACKAGES_PAGE_DATA.metadata.description,
 };
 
-export default function PackagesPage() {
+export default async function PackagesPage() {
+  const packages = await getPublicPackages();
+
   return (
     <>
       <PackagesIntroSection />
-      <PackagesFeaturedSection />
+      <PackagesFeaturedSection packages={packages} />
       <PackagesCategoriesSection />
       <PackagesDestinationsSection />
       <Suspense
@@ -29,7 +32,7 @@ export default function PackagesPage() {
           </section>
         }
       >
-        <PackagesFilterGrid />
+        <PackagesFilterGrid initialPackages={packages} />
       </Suspense>
       <CustomisedTripEnquirySection />
       <PackagesFaqSection />

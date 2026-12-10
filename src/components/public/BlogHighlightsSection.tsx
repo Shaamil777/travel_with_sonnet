@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { HOME_PAGE_DATA } from "@/data/home";
+import type { StoredBlogPost } from "@/lib/cmsStore";
 
-export function BlogHighlightsSection() {
+export function BlogHighlightsSection({ posts }: { posts?: StoredBlogPost[] }) {
   const { blogHighlights } = HOME_PAGE_DATA;
+  const items = posts ? posts.slice(0, 4) : blogHighlights.items;
 
   return (
     <section
@@ -26,11 +28,30 @@ export function BlogHighlightsSection() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
-          {blogHighlights.items.map((post) => (
+          {items.map((post) => {
+            const imgSrc =
+              "featuredImage" in post && typeof post.featuredImage === "string"
+                ? post.featuredImage
+                : "";
+            const imgAlt =
+              "featuredImageAlt" in post && typeof post.featuredImageAlt === "string"
+                ? post.featuredImageAlt
+                : post.title;
+
+            return (
             <article key={post.slug} className="flex flex-col justify-between border border-black p-6">
               <div>
-                <div className="mb-4 flex h-36 items-center justify-center border border-black text-xs">
-                  [Featured Image Placeholder: {post.title}]
+                <div className="mb-4 flex h-36 items-center justify-center overflow-hidden border border-black text-xs">
+                  {imgSrc.startsWith("/uploads/") ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={imgSrc}
+                      alt={imgAlt}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>[Featured Image Placeholder: {post.title}]</span>
+                  )}
                 </div>
                 <div className="mb-2 flex items-center justify-between text-xs">
                   <Link
@@ -53,7 +74,8 @@ export function BlogHighlightsSection() {
                 </Link>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
