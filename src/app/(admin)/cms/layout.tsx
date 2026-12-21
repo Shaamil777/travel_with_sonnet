@@ -1,35 +1,55 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getCurrentCrmUser } from "@/lib/crmAuth";
 import { CmsSidebar } from "@/components/cms/CmsSidebar";
+import { CmsHeader } from "@/components/cms/CmsHeader";
 
-export default function CmsLayout({ children }: { children: ReactNode }) {
+async function AuthenticatedCmsShell({ children }: { children: ReactNode }) {
+  const user = await getCurrentCrmUser();
+  if (!user) {
+    redirect("/login?next=/cms");
+  }
+
+  if (user.role !== "ADMIN") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-white px-4 py-12 text-black">
+        <div className="max-w-md space-y-4 border border-black p-6">
+          <p className="text-xs font-bold uppercase">403 — Restricted Access</p>
+          <h1 className="text-xl font-bold">Admin Access Required</h1>
+          <p className="text-sm">
+            CMS content management is restricted to Admin accounts. Staff members can access their
+            assigned leads in the CRM.
+          </p>
+          <Link href="/crm" className="inline-block border border-black px-4 py-2 text-xs font-bold">
+            ← Back to CRM Dashboard
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-white text-black md:flex-row">
-      <Suspense
-        fallback={
-          <aside className="w-full border-b border-black bg-white p-5 text-xs text-black md:w-64 md:shrink-0 md:border-b-0 md:border-r">
-            Loading navigation...
-          </aside>
-        }
-      >
-        <CmsSidebar />
-      </Suspense>
+      <CmsSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-black px-6 py-4">
-          <div className="text-sm">
-            <span className="font-bold">CMS Workspace</span> · Simple Wireframe Mode
-          </div>
-          <div className="flex flex-wrap gap-3 text-xs">
-            <Link href="/cms/packages/new" className="border border-black px-3 py-1.5 font-bold">
-              + Add Package
-            </Link>
-            <Link href="/cms/blog/new" className="border border-black px-3 py-1.5 font-bold">
-              + Add Blog Post
-            </Link>
-          </div>
-        </header>
+        <CmsHeader userName={user.name} role={user.role} />
         <main className="flex-1 p-6">{children}</main>
       </div>
     </div>
+  );
+}
+
+export default function CmsLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-white text-sm text-black">
+          Loading CMS workspace...
+        </div>
+      }
+    >
+      <AuthenticatedCmsShell>{children}</AuthenticatedCmsShell>
+    </Suspense>
   );
 }

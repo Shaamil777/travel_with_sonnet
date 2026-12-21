@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireCrmAdmin } from "@/lib/crmAuth";
 
 export interface AdminUser {
   id: string;
@@ -12,19 +13,21 @@ export type AdminAuthResult =
   | { authorized: false; response: NextResponse };
 
 /**
- * Auth guard stub for CMS API routes.
- * Keeps /cms open during local development while the CRM developer builds NextAuth.
- * Replace the body with `getServerSession(authOptions)` and role === "ADMIN" check
- * once NextAuth is wired up.
+ * Shared Admin guard for all CMS API routes.
+ * Enforces the unified PostgreSQL + signed-cookie session with role === "ADMIN".
  */
 export async function requireAdmin(): Promise<AdminAuthResult> {
+  const auth = await requireCrmAdmin();
+  if (!auth.authorized) {
+    return auth;
+  }
   return {
     authorized: true,
     user: {
-      id: "admin-dev",
-      name: "Admin (Sonnet)",
-      email: "admin@travelsonnet.com",
-      role: "ADMIN",
+      id: auth.user.id,
+      name: auth.user.name,
+      email: auth.user.email,
+      role: auth.user.role,
     },
   };
 }

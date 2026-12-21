@@ -63,6 +63,10 @@ model Lead {
   whatsappMessages    WhatsAppMessage[]
   enrollments         SequenceEnrollment[]
   
+  @@index([assignedToUserId])
+  @@index([status])
+  @@index([nextFollowupDate])
+  @@index([createdAt])
   @@map("leads")
 }
 
@@ -97,6 +101,7 @@ model LeadActivity {
   lead          Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
   user          User?           @relation(fields: [userId], references: [id])
   
+  @@index([leadId, createdAt])
   @@map("lead_activities")
 }
 
@@ -198,6 +203,7 @@ model WhatsAppMessage {
   
   lead                Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
   
+  @@index([leadId, sentAt])
   @@map("whatsapp_messages")
 }
 
@@ -278,6 +284,8 @@ model SequenceEnrollment {
   lead            Lead                @relation(fields: [leadId], references: [id], onDelete: Cascade)
   sequence        DripSequence        @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
   
+  @@index([status, nextRunTime])
+  @@index([leadId])
   @@map("sequence_enrollments")
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 interface PackageEnquiryFormProps {
   defaultDestination?: string;
@@ -18,20 +18,79 @@ export function PackageEnquiryForm({
   const [travelDates, setTravelDates] = useState("");
   const [travellers, setTravellers] = useState("");
   const [details, setDetails] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submittedName, setSubmittedName] = useState("");
+  const [submittedDestination, setSubmittedDestination] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const busyRef = useRef(false);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitted(true);
+    if (busyRef.current) return;
+    setError(null);
+
+    const parsedGroup = travellers.trim().match(/\d+/);
+    const numTravelers = parsedGroup ? Number(parsedGroup[0]) : null;
+
+    busyRef.current = true;
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/leads/public", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          destination: destination.trim(),
+          travelDates: travelDates.trim(),
+          numTravelers,
+          additionalDetails: details.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const firstFieldErr = data.fieldErrors
+          ? Object.values(data.fieldErrors as Record<string, string>)[0]
+          : null;
+        setError(firstFieldErr || data.error || "Unable to submit enquiry. Please check your details.");
+        return;
+      }
+
+      // Trigger GA4 form_submission event if configured
+      if (typeof window !== "undefined") {
+        const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+        w.gtag?.("event", "form_submission", {
+          destination: destination.trim() || "General",
+        });
+      }
+
+      setSubmittedName(name.trim());
+      setSubmittedDestination(destination.trim());
+      setSubmitted(true);
+      setName("");
+      setPhone("");
+      setEmail("");
+      setDestination(defaultDestination);
+      setTravelDates("");
+      setTravellers("");
+      setDetails("");
+    } catch {
+      setError("Network error while submitting enquiry. Please try again.");
+    } finally {
+      busyRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
     return (
-      <div className="border border-black p-6 text-sm">
-        <p className="font-bold">Enquiry received (wireframe preview)</p>
+      <div role="status" className="border border-black p-6 text-sm">
+        <p className="font-bold">Thank you — your travel enquiry has been received!</p>
         <p className="mt-2">
-          Thank you, {name}. Your enquiry for <strong>{destination || "your trip"}</strong> will be
-          connected to the CRM lead API (<code>/api/leads</code>) in the backend phase.
+          Thank you, {submittedName}. Our team has logged your enquiry for{" "}
+          <strong>{submittedDestination || "your trip"}</strong> and will connect with you shortly.
         </p>
         <button
           type="button"
@@ -45,7 +104,13 @@ export function PackageEnquiryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 border border-black p-6">
+    <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 border border-black p-6">
+      {error && (
+        <div role="alert" className="border border-black p-3 text-xs font-bold">
+          Error: {error}
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <label htmlFor="enq-name" className="mb-1 block text-xs font-bold uppercase">
@@ -150,8 +215,12 @@ export function PackageEnquiryForm({
         />
       </div>
 
-      <button type="submit" className="border border-black bg-white px-6 py-3 text-sm font-bold">
-        {submitLabel}
+      <button
+        type="submit"
+        disabled={submitting}
+        className="border border-black bg-white px-6 py-3 text-sm font-bold disabled:opacity-40"
+      >
+        {submitting ? "Submitting..." : submitLabel}
       </button>
     </form>
   );
