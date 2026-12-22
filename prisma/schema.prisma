@@ -11,21 +11,21 @@ datasource db {
 
 // User Model
 model User {
-  id            String    @id @default(cuid())
-  name          String
-  email         String    @unique
-  passwordHash  String
-  role          UserRole
-  status        UserStatus @default(ACTIVE)
-  createdAt     DateTime  @default(now())
-  lastLoginAt   DateTime?
-  
-  leads         Lead[]
-  activities    LeadActivity[]
-  packages      TravelPackage[]
-  blogPosts     BlogPost[]
-  sequences     DripSequence[]
-  
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         UserRole
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  lastLoginAt  DateTime?
+
+  leads      Lead[]
+  activities LeadActivity[]
+  packages   TravelPackage[]
+  blogPosts  BlogPost[]
+  sequences  DripSequence[]
+
   @@map("users")
 }
 
@@ -42,27 +42,28 @@ enum UserStatus {
 
 // Lead Model
 model Lead {
-  id                  String      @id @default(cuid())
-  name                String
-  phone               String
-  email               String
-  destination         String?
-  travelDates         String?
-  numTravelers        Int?
-  additionalDetails   String?
-  source              LeadSource
-  status              LeadStatus  @default(NEW)
-  assignedToUserId    String?
-  nextFollowupDate    DateTime?
-  isOptedOut          Boolean     @default(false)
-  createdAt           DateTime    @default(now())
-  updatedAt           DateTime    @updatedAt
-  
-  assignedTo          User?       @relation(fields: [assignedToUserId], references: [id])
-  activities          LeadActivity[]
-  whatsappMessages    WhatsAppMessage[]
-  enrollments         SequenceEnrollment[]
-  
+  aiAutoReplyPaused Boolean    @default(false)
+  id                String     @id @default(cuid())
+  name              String
+  phone             String
+  email             String
+  destination       String?
+  travelDates       String?
+  numTravelers      Int?
+  additionalDetails String?
+  source            LeadSource
+  status            LeadStatus @default(NEW)
+  assignedToUserId  String?
+  nextFollowupDate  DateTime?
+  isOptedOut        Boolean    @default(false)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  assignedTo       User?                @relation(fields: [assignedToUserId], references: [id])
+  activities       LeadActivity[]
+  whatsappMessages WhatsAppMessage[]
+  enrollments      SequenceEnrollment[]
+
   @@index([assignedToUserId])
   @@index([status])
   @@index([nextFollowupDate])
@@ -90,17 +91,17 @@ enum LeadStatus {
 
 // Lead Activity Model
 model LeadActivity {
-  id            String          @id @default(cuid())
-  leadId        String
-  userId        String?
-  activityType  ActivityType
-  description   String
-  metadata      Json?
-  createdAt     DateTime        @default(now())
-  
-  lead          Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  user          User?           @relation(fields: [userId], references: [id])
-  
+  id           String       @id @default(cuid())
+  leadId       String
+  userId       String?
+  activityType ActivityType
+  description  String
+  metadata     Json?
+  createdAt    DateTime     @default(now())
+
+  lead Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id])
+
   @@index([leadId, createdAt])
   @@map("lead_activities")
 }
@@ -119,67 +120,67 @@ enum ActivityType {
 
 // Travel Package Model
 model TravelPackage {
-  id                String    @id @default(cuid())
-  title             String
-  slug              String    @unique
-  category          String?
-  destination       String?
-  durationDays      Int?
-  startingPrice     Float?
-  currency          String    @default("INR")
-  shortDescription  String?
-  fullDescription   String?
-  itinerary         Json?
-  inclusions        String?
-  exclusions        String?
-  featuredImage     String?
-  galleryImages     Json?
-  isFeatured        Boolean   @default(false)
-  metaTitle         String?
-  metaDescription   String?
-  metaKeywords      String?
-  canonicalUrl      String?
-  ogTitle           String?
-  ogDescription     String?
-  ogImage           String?
-  status            ContentStatus @default(DRAFT)
-  createdByUserId   String
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  publishDate       DateTime?
-  
-  createdBy         User      @relation(fields: [createdByUserId], references: [id])
-  
+  id               String        @id @default(cuid())
+  title            String
+  slug             String        @unique
+  category         String?
+  destination      String?
+  durationDays     Int?
+  startingPrice    Float?
+  currency         String        @default("INR")
+  shortDescription String?
+  fullDescription  String?
+  itinerary        Json?
+  inclusions       String?
+  exclusions       String?
+  featuredImage    String?
+  galleryImages    Json?
+  isFeatured       Boolean       @default(false)
+  metaTitle        String?
+  metaDescription  String?
+  metaKeywords     String?
+  canonicalUrl     String?
+  ogTitle          String?
+  ogDescription    String?
+  ogImage          String?
+  status           ContentStatus @default(DRAFT)
+  createdByUserId  String
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  publishDate      DateTime?
+
+  createdBy User @relation(fields: [createdByUserId], references: [id])
+
   @@map("travel_packages")
 }
 
 // Blog Post Model
 model BlogPost {
-  id                String    @id @default(cuid())
-  title             String
-  slug              String    @unique
-  category          String?
-  authorName        String?
-  featuredImage     String?
-  featuredImageAlt  String?
-  excerpt           String?
-  content           String?
-  tags              String?
-  metaTitle         String?
-  metaDescription   String?
-  metaKeywords      String?
-  canonicalUrl      String?
-  ogTitle           String?
-  ogDescription     String?
-  ogImage           String?
-  status            ContentStatus @default(DRAFT)
-  createdByUserId   String
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  publishDate       DateTime?
-  
-  createdBy         User      @relation(fields: [createdByUserId], references: [id])
-  
+  id               String        @id @default(cuid())
+  title            String
+  slug             String        @unique
+  category         String?
+  authorName       String?
+  featuredImage    String?
+  featuredImageAlt String?
+  excerpt          String?
+  content          String?
+  tags             String?
+  metaTitle        String?
+  metaDescription  String?
+  metaKeywords     String?
+  canonicalUrl     String?
+  ogTitle          String?
+  ogDescription    String?
+  ogImage          String?
+  status           ContentStatus @default(DRAFT)
+  createdByUserId  String
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  publishDate      DateTime?
+
+  createdBy User @relation(fields: [createdByUserId], references: [id])
+
   @@map("blog_posts")
 }
 
@@ -190,19 +191,19 @@ enum ContentStatus {
 
 // WhatsApp Message Model
 model WhatsAppMessage {
-  id                  String          @id @default(cuid())
-  leadId              String
-  templateName        String
-  messageContent      String
-  externalMessageId   String?
-  deliveryStatus      MessageStatus   @default(SENT)
-  failureReason       String?
-  sentByUserId        String?
-  sentAt              DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-  
-  lead                Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  
+  id                String        @id @default(cuid())
+  leadId            String
+  templateName      String
+  messageContent    String
+  externalMessageId String?
+  deliveryStatus    MessageStatus @default(SENT)
+  failureReason     String?
+  sentByUserId      String?
+  sentAt            DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
   @@index([leadId, sentAt])
   @@map("whatsapp_messages")
 }
@@ -216,19 +217,19 @@ enum MessageStatus {
 
 // Drip Sequence Model
 model DripSequence {
-  id                String          @id @default(cuid())
-  name              String
-  description       String?
-  trigger           SequenceTrigger
-  status            SequenceStatus  @default(ENABLED)
-  createdByUserId   String
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  
-  createdBy         User            @relation(fields: [createdByUserId], references: [id])
-  steps             DripStep[]
-  enrollments       SequenceEnrollment[]
-  
+  id              String          @id @default(cuid())
+  name            String
+  description     String?
+  trigger         SequenceTrigger
+  status          SequenceStatus  @default(ENABLED)
+  createdByUserId String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  createdBy   User                 @relation(fields: [createdByUserId], references: [id])
+  steps       DripStep[]
+  enrollments SequenceEnrollment[]
+
   @@map("drip_sequences")
 }
 
@@ -245,21 +246,21 @@ enum SequenceStatus {
 
 // Drip Step Model
 model DripStep {
-  id                String        @id @default(cuid())
-  sequenceId        String
-  stepNumber        Int
-  stepName          String?
-  delayValue        Int
-  delayUnit         DelayUnit
-  templateName      String
-  stopIfConverted   Boolean       @default(false)
-  stopIfLost        Boolean       @default(false)
-  stopIfOptedOut    Boolean       @default(true)
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-  
-  sequence          DripSequence  @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
-  
+  id              String    @id @default(cuid())
+  sequenceId      String
+  stepNumber      Int
+  stepName        String?
+  delayValue      Int
+  delayUnit       DelayUnit
+  templateName    String
+  stopIfConverted Boolean   @default(false)
+  stopIfLost      Boolean   @default(false)
+  stopIfOptedOut  Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  sequence DripSequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+
   @@map("drip_steps")
 }
 
@@ -271,19 +272,19 @@ enum DelayUnit {
 
 // Sequence Enrollment Model
 model SequenceEnrollment {
-  id              String              @id @default(cuid())
-  leadId          String
-  sequenceId      String
-  enrollmentDate  DateTime            @default(now())
-  currentStep     Int                 @default(0)
-  nextRunTime     DateTime?
-  status          EnrollmentStatus    @default(ACTIVE)
-  stopReason      StopReason?
-  stoppedAt       DateTime?
-  
-  lead            Lead                @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  sequence        DripSequence        @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
-  
+  id             String           @id @default(cuid())
+  leadId         String
+  sequenceId     String
+  enrollmentDate DateTime         @default(now())
+  currentStep    Int              @default(0)
+  nextRunTime    DateTime?
+  status         EnrollmentStatus @default(ACTIVE)
+  stopReason     StopReason?
+  stoppedAt      DateTime?
+
+  lead     Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  sequence DripSequence @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+
   @@index([status, nextRunTime])
   @@index([leadId])
   @@map("sequence_enrollments")
@@ -302,4 +303,55 @@ enum StopReason {
   OPT_OUT
   SEND_FAILURE
   COMPLETED
+}
+
+model LeadImportBatch {
+  id              String   @id @default(cuid())
+  sourceType      String
+  sourceLabel     String
+  totalRows       Int
+  importedCount   Int
+  updatedCount    Int
+  skippedCount    Int
+  failedCount     Int
+  duplicatePolicy String
+  createdByUserId String
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("lead_import_batches")
+}
+
+model WhatsAppAiConfig {
+  id                      String   @id @default("default")
+  isEnabled               Boolean  @default(false)
+  openRouterApiKey        String?
+  modelId                 String   @default("google/gemini-3.1-flash-lite")
+  masterPrompt            String   @db.Text
+  useDatabasePackages     Boolean  @default(true)
+  autoCaptureLeads        Boolean  @default(true)
+  pauseOnHumanReply       Boolean  @default(true)
+  maxRepliesPerLeadPerDay Int      @default(15)
+  temperature             Float    @default(0.4)
+  fallbackMessage         String   @default("Thank you for messaging Travel with Sonnet! Our travel advisor will get back to you shortly.")
+  updatedByUserId         String?
+  updatedAt               DateTime @updatedAt
+
+  @@map("whatsapp_ai_config")
+}
+
+model WhatsAppChatMessage {
+  id                String   @id @default(cuid())
+  leadId            String?
+  phone             String
+  direction         String
+  senderType        String
+  messageText       String   @db.Text
+  externalMessageId String?
+  modelUsed         String?
+  createdAt         DateTime @default(now())
+
+  @@index([phone, createdAt])
+  @@index([leadId, createdAt])
+  @@map("whatsapp_chat_messages")
 }
