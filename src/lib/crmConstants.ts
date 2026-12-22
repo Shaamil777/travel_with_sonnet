@@ -53,6 +53,8 @@ export const CRM_NAV_ITEMS: CrmNavItem[] = [
   { href: "/crm/leads", code: "02", label: "Leads & Pipeline" },
   { href: "/crm/sequences", code: "03", label: "Drip Sequences", adminOnly: true },
   { href: "/crm/users", code: "04", label: "Staff & Users", adminOnly: true },
+  { href: "/crm/leads/import", code: "05", label: "Bulk Import", adminOnly: true },
+  { href: "/crm/whatsapp-ai", code: "06", label: "WhatsApp AI", adminOnly: true },
 ];
 
 export const LEAD_STAGES: { value: LeadStageValue; label: string; description: string }[] = [
