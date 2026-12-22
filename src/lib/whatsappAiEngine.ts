@@ -583,7 +583,7 @@ export async function generateAiReply({
     systemPrompt,
     messages,
     temperature: config.temperature,
-    maxTokens: 800,
+    maxTokens: 2000,
   });
 
   if (!completion.ok) {
