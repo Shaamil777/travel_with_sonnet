@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import { getCurrentCrmUser } from "@/lib/crmAuth";
-import { CRM_DEMO_ENROLLMENTS, CRM_DEMO_SEQUENCES } from "@/data/crm";
+import { getWhatsAppMode } from "@/lib/whatsapp";
+import { serializeEnrollment, serializeSequence } from "@/lib/crmSerializers";
 import { SequencesManager } from "@/components/crm/sequences/SequencesManager";
 
 export const instant = false;
@@ -12,9 +15,11 @@ export const metadata: Metadata = {
 
 export default async function CrmSequencesPage() {
   const user = await getCurrentCrmUser();
-  if (!user || user.role !== "ADMIN") {
+  if (!user) redirect("/login?next=/crm/sequences");
+
+  if (user.role !== "ADMIN") {
     return (
-      <div className="space-y-4 border border-black p-6 bg-white text-black">
+      <div className="space-y-4 border border-black bg-white p-6 text-black">
         <p className="text-xs font-bold uppercase">403 — Restricted Access</p>
         <h1 className="text-xl font-bold">Admin Access Required</h1>
         <p className="text-sm">
@@ -27,10 +32,26 @@ export default async function CrmSequencesPage() {
     );
   }
 
+  const [sequences, enrollments] = await Promise.all([
+    prisma.dripSequence.findMany({
+      include: { steps: { orderBy: { stepNumber: "asc" } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.sequenceEnrollment.findMany({
+      include: {
+        lead: { select: { name: true } },
+        sequence: { include: { steps: { select: { id: true } } } },
+      },
+      orderBy: { enrollmentDate: "desc" },
+      take: 100,
+    }),
+  ]);
+
   return (
     <SequencesManager
-      initialSequences={CRM_DEMO_SEQUENCES}
-      initialEnrollments={CRM_DEMO_ENROLLMENTS}
+      initialSequences={sequences.map(serializeSequence)}
+      initialEnrollments={enrollments.map(serializeEnrollment)}
+      whatsappMode={getWhatsAppMode()}
     />
   );
 }

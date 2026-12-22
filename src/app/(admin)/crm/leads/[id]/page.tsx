@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { canAccessLead, getCurrentCrmUser } from "@/lib/crmAuth";
+import { getWhatsAppMode } from "@/lib/whatsapp";
 import {
   serializeActivity,
   serializeEnrollment,
@@ -72,19 +73,30 @@ export default async function CrmLeadDetailPage({
     );
   }
 
-  const activeStaff = await prisma.user.findMany({
-    where: { status: "ACTIVE" },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      status: true,
-      createdAt: true,
-      lastLoginAt: true,
-    },
-    orderBy: { name: "asc" },
-  });
+  const [activeStaff, enabledSequences] = await Promise.all([
+    prisma.user.findMany({
+      where: { status: "ACTIVE" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        lastLoginAt: true,
+      },
+      orderBy: { name: "asc" },
+    }),
+    user.role === "ADMIN"
+      ? prisma.dripSequence.findMany({
+          where: { status: "ENABLED" },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const userNameById = new Map(activeStaff.map((u) => [u.id, u.name]));
 
   const latestEnrollment = lead.enrollments[0]
     ? serializeEnrollment({ ...lead.enrollments[0], lead: { name: lead.name } })
@@ -94,9 +106,16 @@ export default async function CrmLeadDetailPage({
     <LeadDetailWorkspace
       initialLead={serializeLead(lead)}
       initialActivities={lead.activities.map(serializeActivity)}
-      initialMessages={lead.whatsappMessages.map((m) => serializeWhatsAppMessage(m))}
+      initialMessages={lead.whatsappMessages.map((m) =>
+        serializeWhatsAppMessage(
+          m,
+          m.sentByUserId ? userNameById.get(m.sentByUserId) ?? "CRM User" : "System (Drip)",
+        ),
+      )}
       initialEnrollment={latestEnrollment}
       staffUsers={activeStaff.map(serializeUser)}
+      availableSequences={enabledSequences}
+      whatsappMode={getWhatsAppMode()}
       isAdmin={user.role === "ADMIN"}
     />
   );

@@ -84,6 +84,80 @@ export const leadNoteSchema = z.object({
   note: z.string().trim().min(2, "Note must be at least 2 characters").max(2000),
 });
 
+export const userRoleEnum = z.enum(["ADMIN", "STAFF"]);
+export const userStatusEnum = z.enum(["ACTIVE", "INACTIVE"]);
+
+export const userCreateSchema = z.object({
+  name: z.string().trim().min(2, "Full name must be at least 2 characters").max(120),
+  email: z.string().trim().email("Enter a valid email address").max(160),
+  role: userRoleEnum.default("STAFF"),
+  status: userStatusEnum.default("ACTIVE"),
+  password: z.string().min(8, "Password must be at least 8 characters").max(128),
+});
+
+export const userUpdateSchema = z.object({
+  name: z.string().trim().min(2, "Full name must be at least 2 characters").max(120).optional(),
+  email: z.string().trim().email("Enter a valid email address").max(160).optional(),
+  role: userRoleEnum.optional(),
+  status: userStatusEnum.optional(),
+  password: z.string().min(8, "New password must be at least 8 characters").max(128).optional(),
+});
+
+export const whatsappSendSchema = z.object({
+  leadId: z.string().trim().min(1, "Lead ID is required"),
+  templateName: z.string().trim().min(1, "Template name is required").max(120),
+});
+
+export const sequenceTriggerEnum = z.enum(["WEB_FORM", "MANUAL", "STATUS_CHANGE"]);
+export const sequenceStatusEnum = z.enum(["ENABLED", "DISABLED"]);
+export const delayUnitEnum = z.enum(["MINUTES", "HOURS", "DAYS"]);
+
+export const dripStepInputSchema = z.object({
+  stepNumber: z.number().int().min(1).optional(),
+  stepName: z.string().trim().min(2, "Step name must be at least 2 characters").max(120),
+  delayValue: z.number().int().min(0, "Delay must be 0 or greater").max(3650),
+  delayUnit: delayUnitEnum.default("HOURS"),
+  templateName: z.string().trim().min(1, "Template is required").max(120),
+  stopIfConverted: z.boolean().optional().default(true),
+  stopIfLost: z.boolean().optional().default(true),
+  stopIfOptedOut: z.boolean().optional().default(true),
+});
+
+export const sequenceCreateSchema = z.object({
+  name: z.string().trim().min(3, "Sequence name must be at least 3 characters").max(160),
+  description: z.string().trim().max(500).optional().default(""),
+  trigger: sequenceTriggerEnum.default("WEB_FORM"),
+  status: sequenceStatusEnum.default("ENABLED"),
+  steps: z.array(dripStepInputSchema).min(1, "At least one sequence step is required"),
+});
+
+export const sequenceUpdateSchema = z.object({
+  name: z.string().trim().min(3, "Sequence name must be at least 3 characters").max(160).optional(),
+  description: z.string().trim().max(500).optional(),
+  trigger: sequenceTriggerEnum.optional(),
+  status: sequenceStatusEnum.optional(),
+  steps: z.array(dripStepInputSchema).min(1, "At least one sequence step is required").optional(),
+});
+
+export const enrollmentActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("ENROLL"),
+    sequenceId: z.string().trim().min(1, "Sequence ID is required"),
+  }),
+  z.object({
+    action: z.literal("PAUSE"),
+    enrollmentId: z.string().trim().optional(),
+  }),
+  z.object({
+    action: z.literal("RESUME"),
+    enrollmentId: z.string().trim().optional(),
+  }),
+  z.object({
+    action: z.literal("STOP"),
+    enrollmentId: z.string().trim().optional(),
+  }),
+]);
+
 export function formatCrmZodErrors(error: z.ZodError): Record<string, string> {
   const fieldErrors: Record<string, string> = {};
   for (const issue of error.issues) {

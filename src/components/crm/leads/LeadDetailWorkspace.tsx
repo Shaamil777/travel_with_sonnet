@@ -21,6 +21,7 @@ import type {
   CrmUserRecord,
   CrmWhatsAppMessageRecord,
 } from "@/data/crm";
+import type { WhatsAppMode } from "@/lib/whatsapp";
 
 interface LeadDetailWorkspaceProps {
   initialLead: CrmLeadRecord;
@@ -28,6 +29,8 @@ interface LeadDetailWorkspaceProps {
   initialMessages: CrmWhatsAppMessageRecord[];
   initialEnrollment: CrmEnrollmentRecord | null;
   staffUsers: CrmUserRecord[];
+  availableSequences?: { id: string; name: string }[];
+  whatsappMode?: WhatsAppMode;
   isAdmin?: boolean;
 }
 
@@ -37,6 +40,8 @@ export function LeadDetailWorkspace({
   initialMessages,
   initialEnrollment,
   staffUsers,
+  availableSequences = [],
+  whatsappMode = "SANDBOX",
   isAdmin = true,
 }: LeadDetailWorkspaceProps) {
   const router = useRouter();
@@ -46,6 +51,7 @@ export function LeadDetailWorkspace({
   const [enrollment, setEnrollment] = useState<CrmEnrollmentRecord | null>(initialEnrollment);
 
   const [selectedTemplate, setSelectedTemplate] = useState(WHATSAPP_TEMPLATES[0].name);
+  const [selectedSequenceId, setSelectedSequenceId] = useState(availableSequences[0]?.id ?? "");
   const [noteText, setNoteText] = useState("");
   const [activityFilter, setActivityFilter] = useState("ALL");
   const [busy, setBusy] = useState(false);
@@ -171,28 +177,115 @@ export function LeadDetailWorkspace({
     }
   };
 
-  const handleSendWhatsApp = () => {
+  const handleSendWhatsApp = async () => {
+    if (busyRef.current) return;
     if (lead.isOptedOut) {
       setNotice("Blocked: Customer has opted out of WhatsApp messaging.");
       return;
     }
-    const content = renderTemplatePreview(selectedTemplate, {
-      name: lead.name,
-      destination: lead.destination,
-    });
-    const newMsg: CrmWhatsAppMessageRecord = {
-      id: `msg-${Date.now()}`,
-      leadId: lead.id,
-      templateName: selectedTemplate,
-      messageContent: content,
-      externalMessageId: `wamid.sandbox.${Date.now()}`,
-      deliveryStatus: "SENT",
-      failureReason: null,
-      sentByUserName: "CRM User",
-      sentAt: "Just now",
-    };
-    setMessages((prev) => [newMsg, ...prev]);
-    setNotice(`WhatsApp template preview queued (will connect to /api/whatsapp/send in Step 4).`);
+    busyRef.current = true;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/whatsapp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId: lead.id, templateName: selectedTemplate }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.message) {
+        setMessages((prev) => [data.message, ...prev]);
+      }
+      if (data.activity) {
+        setActivities((prev) => [data.activity, ...prev]);
+      }
+      if (!res.ok) {
+        setNotice(data.error ?? "Failed to send WhatsApp template.");
+        return;
+      }
+      setNotice(
+        `WhatsApp template "${selectedTemplate}" sent (${data.mode === "LIVE" ? "Meta Cloud API" : "Sandbox"}) and logged to PostgreSQL.`,
+      );
+      router.refresh();
+    } catch {
+      setNotice("Network error while sending WhatsApp template.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const handleSimulateDelivery = async (
+    messageId: string,
+    status: "DELIVERED" | "READ" | "FAILED",
+  ) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/webhooks/whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sandboxSimulate: true, messageId, status }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(data.error ?? "Failed to simulate webhook delivery status.");
+        return;
+      }
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId ? { ...m, deliveryStatus: status } : m,
+        ),
+      );
+      setNotice(`Simulated WhatsApp webhook update: ${status}.`);
+      router.refresh();
+    } catch {
+      setNotice("Network error while simulating delivery status.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const handleEnrollmentAction = async (
+    action: "ENROLL" | "PAUSE" | "RESUME" | "STOP",
+  ) => {
+    if (!isAdmin || busyRef.current) return;
+    if (action === "ENROLL" && !selectedSequenceId) {
+      setNotice("Select an enabled drip sequence first.");
+      return;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const payload =
+        action === "ENROLL"
+          ? { action, sequenceId: selectedSequenceId }
+          : { action, enrollmentId: enrollment?.id };
+      const res = await fetch(`/api/leads/${lead.id}/enrollment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(data.error ?? `Failed to ${action.toLowerCase()} drip enrollment.`);
+        return;
+      }
+      if ("enrollment" in data) setEnrollment(data.enrollment);
+      if (Array.isArray(data.activities)) setActivities(data.activities);
+      if (Array.isArray(data.messages)) setMessages(data.messages);
+      setNotice(`Drip automation action "${action}" saved to PostgreSQL.`);
+      router.refresh();
+    } catch {
+      setNotice("Network error while updating drip enrollment.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
   const handleDeleteLead = async () => {
@@ -430,7 +523,9 @@ export function LeadDetailWorkspace({
               <h2 className="text-sm font-bold uppercase tracking-wider">
                 WhatsApp Business Messaging (Approved Templates)
               </h2>
-              <span className="border border-black px-2 py-0.5 text-[11px]">Mode: Sandbox</span>
+              <span className="border border-black px-2 py-0.5 text-[11px]">
+                Mode: {whatsappMode === "LIVE" ? "Meta Cloud API (Live)" : "Sandbox"}
+              </span>
             </div>
 
             {lead.isOptedOut ? (
@@ -469,10 +564,11 @@ export function LeadDetailWorkspace({
 
                 <button
                   type="button"
-                  onClick={handleSendWhatsApp}
-                  className="border border-black px-4 py-2 text-xs font-bold"
+                  disabled={busy}
+                  onClick={() => void handleSendWhatsApp()}
+                  className="border border-black px-4 py-2 text-xs font-bold disabled:opacity-40"
                 >
-                  Send WhatsApp Template
+                  {busy ? "Sending..." : "Send WhatsApp Template"}
                 </button>
               </div>
             )}
@@ -495,8 +591,36 @@ export function LeadDetailWorkspace({
                       </div>
                       <p className="mt-1.5">{m.messageContent}</p>
                       <p className="mt-1 text-[11px]">
-                        Sent by {m.sentByUserName} · {m.sentAt} · ID: <code>{m.externalMessageId}</code>
+                        Sent by {m.sentByUserName} · {m.sentAt} · ID: <code>{m.externalMessageId || "N/A"}</code>
                       </p>
+                      {m.failureReason && (
+                        <p className="mt-1 text-[11px] font-bold">
+                          Failure: {m.failureReason}
+                        </p>
+                      )}
+                      {whatsappMode === "SANDBOX" &&
+                        (m.deliveryStatus === "SENT" || m.deliveryStatus === "DELIVERED") && (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {m.deliveryStatus === "SENT" && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleSimulateDelivery(m.id, "DELIVERED")}
+                                className="border border-black px-2 py-0.5 text-[11px] disabled:opacity-40"
+                              >
+                                Simulate Delivered
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleSimulateDelivery(m.id, "READ")}
+                              className="border border-black px-2 py-0.5 text-[11px] disabled:opacity-40"
+                            >
+                              Simulate Read
+                            </button>
+                          </div>
+                        )}
                     </li>
                   ))}
                 </ul>
@@ -568,10 +692,73 @@ export function LeadDetailWorkspace({
                     <strong>Stop Reason:</strong> {enrollment.stopReason}
                   </p>
                 )}
+
+                {isAdmin && enrollment.status === "ACTIVE" && (
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleEnrollmentAction("STOP")}
+                      className="border border-black px-2.5 py-1 disabled:opacity-40"
+                    >
+                      Stop Automation
+                    </button>
+                  </div>
+                )}
+
+                {isAdmin &&
+                  enrollment.status === "STOPPED" &&
+                  enrollment.stopReason === "MANUAL" &&
+                  !lead.isOptedOut &&
+                  lead.status !== "CONVERTED" &&
+                  lead.status !== "LOST" && (
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleEnrollmentAction("RESUME")}
+                        className="border border-black px-2.5 py-1 font-bold disabled:opacity-40"
+                      >
+                        Resume Sequence
+                      </button>
+                    </div>
+                  )}
               </div>
             ) : (
               <p>This lead is not currently enrolled in any WhatsApp drip sequence.</p>
             )}
+
+            {isAdmin &&
+              availableSequences.length > 0 &&
+              !lead.isOptedOut &&
+              lead.status !== "CONVERTED" &&
+              lead.status !== "LOST" && (
+                <div className="space-y-2 border-t border-black pt-3">
+                  <label htmlFor="enroll-seq" className="block font-bold uppercase">
+                    Enroll in Sequence
+                  </label>
+                  <select
+                    id="enroll-seq"
+                    value={selectedSequenceId}
+                    onChange={(e) => setSelectedSequenceId(e.target.value)}
+                    className="w-full border border-black bg-white px-2 py-1.5 text-xs"
+                  >
+                    {availableSequences.map((seq) => (
+                      <option key={seq.id} value={seq.id}>
+                        {seq.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={busy || !selectedSequenceId}
+                    onClick={() => void handleEnrollmentAction("ENROLL")}
+                    className="border border-black px-3 py-1 font-bold disabled:opacity-40"
+                  >
+                    Enroll Lead
+                  </button>
+                </div>
+              )}
           </section>
 
           {/* 06 / Internal Notes & Append-Only Activity Timeline */}

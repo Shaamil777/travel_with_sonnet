@@ -1,15 +1,22 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import type { CrmUserRole, CrmUserStatus } from "@/lib/crmConstants";
-import type { CrmLeadRecord, CrmUserRecord } from "@/data/crm";
+import type { CrmUserRecord } from "@/data/crm";
 
 interface UsersManagerProps {
   initialUsers: CrmUserRecord[];
-  leads: CrmLeadRecord[];
+  assignedLeadCounts: Record<string, number>;
+  currentUserId: string;
 }
 
-export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
+export function UsersManager({
+  initialUsers,
+  assignedLeadCounts,
+  currentUserId,
+}: UsersManagerProps) {
+  const router = useRouter();
   const [users, setUsers] = useState<CrmUserRecord[]>(initialUsers);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
@@ -24,7 +31,11 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
 
   const [resetUserId, setResetUserId] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const busyRef = useRef(false);
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -52,61 +63,149 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
     setRole(user.role);
     setStatus(user.status);
     setPassword("");
+    setError(null);
     setNotice(`Editing account "${user.name}".`);
   };
 
-  const handleSaveUser = (e: FormEvent) => {
+  const handleSaveUser = async (e: FormEvent) => {
     e.preventDefault();
+    if (busyRef.current) return;
+
+    setError(null);
+    setNotice(null);
+
     if (name.trim().length < 2 || !email.trim().includes("@")) {
-      setNotice("Enter a valid full name and email address.");
+      setError("Enter a valid full name and email address.");
       return;
     }
     if (!editingId && password.length < 8) {
-      setNotice("Initial password must be at least 8 characters.");
+      setError("Initial password must be at least 8 characters.");
       return;
     }
 
-    if (editingId) {
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === editingId
-            ? { ...u, name: name.trim(), email: email.trim(), role, status }
-            : u,
-        ),
-      );
-      setNotice(`Updated account "${name.trim()}".`);
-    } else {
-      const created: CrmUserRecord = {
-        id: `usr-${Date.now()}`,
-        name: name.trim(),
-        email: email.trim(),
-        role,
-        status,
-        createdAt: "2026-12-17",
-        lastLoginAt: null,
-      };
-      setUsers((prev) => [...prev, created]);
-      setNotice(`Created ${role} account "${created.name}".`);
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      if (editingId) {
+        const res = await fetch(`/api/users/${editingId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim(),
+            email: email.trim(),
+            role,
+            status,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(data.error ?? "Failed to update account.");
+          return;
+        }
+        setUsers((prev) => prev.map((u) => (u.id === editingId ? data.user : u)));
+        setNotice(`Updated account "${data.user.name}" in PostgreSQL.`);
+        resetForm();
+        router.refresh();
+      } else {
+        const res = await fetch("/api/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim(),
+            email: email.trim(),
+            role,
+            status,
+            password,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(data.error ?? "Failed to create account.");
+          return;
+        }
+        setUsers((prev) => [...prev, data.user]);
+        setNotice(`Created ${data.user.role} account "${data.user.name}".`);
+        resetForm();
+        router.refresh();
+      }
+    } catch {
+      setError("Network error while saving user account.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    resetForm();
   };
 
-  const toggleStatus = (user: CrmUserRecord) => {
+  const toggleStatus = async (user: CrmUserRecord) => {
+    if (busyRef.current || user.id === currentUserId) return;
     const nextStatus: CrmUserStatus = user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
-    setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, status: nextStatus } : u)));
-    setNotice(`${user.name} marked as ${nextStatus}.`);
+
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "Failed to update user status.");
+        return;
+      }
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? data.user : u)));
+      setNotice(`${data.user.name} marked as ${data.user.status}.`);
+      router.refresh();
+    } catch {
+      setError("Network error while updating user status.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
-  const handleResetPassword = (e: FormEvent) => {
+  const handleResetPassword = async (e: FormEvent) => {
     e.preventDefault();
+    if (!resetUserId || busyRef.current) return;
+
+    setError(null);
+    setNotice(null);
+
     if (newPassword.length < 8) {
-      setNotice("New password must be at least 8 characters.");
+      setError("New password must be at least 8 characters.");
       return;
     }
-    const target = users.find((u) => u.id === resetUserId);
-    setResetUserId(null);
-    setNewPassword("");
-    setNotice(`Password reset saved for "${target?.name ?? "user"}".`);
+    if (confirmPassword && newPassword !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/users/${resetUserId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "Failed to reset password.");
+        return;
+      }
+      const target = users.find((u) => u.id === resetUserId);
+      setResetUserId(null);
+      setNewPassword("");
+      setConfirmPassword("");
+      setNotice(`Password reset saved for "${target?.name ?? "user"}".`);
+    } catch {
+      setError("Network error while resetting password.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
   const activeAdmins = users.filter((u) => u.role === "ADMIN" && u.status === "ACTIVE").length;
@@ -136,6 +235,12 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
           </span>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="border border-black p-3 text-xs font-bold">
+          Error: {error}
+        </div>
+      )}
 
       {notice && (
         <div role="status" className="border border-black p-3 text-xs">
@@ -190,11 +295,14 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
           </thead>
           <tbody>
             {filteredUsers.map((user) => {
-              const assignedCount = leads.filter((l) => l.assignedToUserId === user.id).length;
+              const assignedCount = assignedLeadCounts[user.id] ?? 0;
+              const isSelf = user.id === currentUserId;
               return (
                 <tr key={user.id} className="border-b border-black last:border-b-0">
                   <td className="p-3">
-                    <p className="font-bold">{user.name}</p>
+                    <p className="font-bold">
+                      {user.name} {isSelf ? "(You)" : ""}
+                    </p>
                     <p>{user.email}</p>
                   </td>
                   <td className="p-3 font-bold">{user.role}</td>
@@ -209,25 +317,31 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
+                        disabled={busy}
                         onClick={() => startEdit(user)}
-                        className="border border-black px-2 py-1 font-bold"
+                        className="border border-black px-2 py-1 font-bold disabled:opacity-40"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
+                        disabled={busy}
                         onClick={() => {
                           setResetUserId(user.id);
                           setNewPassword("");
+                          setConfirmPassword("");
+                          setError(null);
                         }}
-                        className="border border-black px-2 py-1"
+                        className="border border-black px-2 py-1 disabled:opacity-40"
                       >
                         Reset Password
                       </button>
                       <button
                         type="button"
-                        onClick={() => toggleStatus(user)}
-                        className="border border-black px-2 py-1"
+                        disabled={busy || isSelf}
+                        title={isSelf ? "You cannot deactivate your own account" : undefined}
+                        onClick={() => void toggleStatus(user)}
+                        className="border border-black px-2 py-1 disabled:opacity-40"
                       >
                         {user.status === "ACTIVE" ? "Deactivate" : "Activate"}
                       </button>
@@ -253,15 +367,28 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Enter new password (min 8 chars)"
-              className="w-full max-w-sm border border-black bg-white px-3 py-2 text-xs"
+              className="w-full max-w-xs border border-black bg-white px-3 py-2 text-xs"
             />
-            <button type="submit" className="border border-black px-4 py-2 font-bold">
-              Save New Password
+            <input
+              type="password"
+              aria-label="Confirm new password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Confirm new password"
+              className="w-full max-w-xs border border-black bg-white px-3 py-2 text-xs"
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="border border-black px-4 py-2 font-bold disabled:opacity-40"
+            >
+              {busy ? "Saving..." : "Save New Password"}
             </button>
             <button
               type="button"
+              disabled={busy}
               onClick={() => setResetUserId(null)}
-              className="border border-black px-3 py-2"
+              className="border border-black px-3 py-2 disabled:opacity-40"
             >
               Cancel
             </button>
@@ -270,13 +397,22 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
       )}
 
       {/* 05 / Add or Edit Staff Form */}
-      <form onSubmit={handleSaveUser} noValidate autoComplete="off" className="space-y-4 border border-black p-5">
+      <form
+        onSubmit={handleSaveUser}
+        noValidate
+        autoComplete="off"
+        className="space-y-4 border border-black p-5"
+      >
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold uppercase tracking-wider">
             {editingId ? "Edit Staff Account" : "Add New Staff / Admin Account"}
           </h2>
           {editingId && (
-            <button type="button" onClick={resetForm} className="border border-black px-3 py-1 text-xs">
+            <button
+              type="button"
+              onClick={resetForm}
+              className="border border-black px-3 py-1 text-xs"
+            >
               Cancel Edit
             </button>
           )}
@@ -316,8 +452,9 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
             <select
               id="user-role"
               value={role}
+              disabled={editingId === currentUserId}
               onChange={(e) => setRole(e.target.value as CrmUserRole)}
-              className="w-full border border-black bg-white px-3 py-2 text-sm"
+              className="w-full border border-black bg-white px-3 py-2 text-sm disabled:opacity-40"
             >
               <option value="STAFF">Staff (Assigned Leads Only)</option>
               <option value="ADMIN">Admin (Full CRM + CMS)</option>
@@ -330,8 +467,9 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
             <select
               id="user-status"
               value={status}
+              disabled={editingId === currentUserId}
               onChange={(e) => setStatus(e.target.value as CrmUserStatus)}
-              className="w-full border border-black bg-white px-3 py-2 text-sm"
+              className="w-full border border-black bg-white px-3 py-2 text-sm disabled:opacity-40"
             >
               <option value="ACTIVE">Active</option>
               <option value="INACTIVE">Inactive</option>
@@ -355,8 +493,12 @@ export function UsersManager({ initialUsers, leads }: UsersManagerProps) {
           </div>
         )}
 
-        <button type="submit" className="border border-black px-5 py-2 text-xs font-bold">
-          {editingId ? "Update Account" : "+ Create Account"}
+        <button
+          type="submit"
+          disabled={busy}
+          className="border border-black px-5 py-2 text-xs font-bold disabled:opacity-40"
+        >
+          {busy ? "Saving..." : editingId ? "Update Account" : "+ Create Account"}
         </button>
       </form>
     </div>

@@ -1,4 +1,6 @@
 import type {
+  DripSequence,
+  DripStep,
   Lead,
   LeadActivity,
   SequenceEnrollment,
@@ -7,6 +9,7 @@ import type {
 } from "@prisma/client";
 import type {
   CrmActivityRecord,
+  CrmDripSequenceRecord,
   CrmEnrollmentRecord,
   CrmLeadRecord,
   CrmUserRecord,
@@ -106,5 +109,30 @@ export function serializeEnrollment(
     nextRunTime: enr.nextRunTime ? formatDateTime(enr.nextRunTime) : null,
     status: enr.status,
     stopReason: enr.stopReason,
+  };
+}
+
+export function serializeSequence(
+  seq: DripSequence & { steps: DripStep[] },
+): CrmDripSequenceRecord {
+  const sortedSteps = [...seq.steps].sort((a, b) => a.stepNumber - b.stepNumber);
+  return {
+    id: seq.id,
+    name: seq.name,
+    description: seq.description ?? "",
+    trigger: seq.trigger,
+    status: seq.status,
+    createdAt: seq.createdAt.toISOString().slice(0, 10),
+    steps: sortedSteps.map((s) => ({
+      id: s.id,
+      stepNumber: s.stepNumber,
+      stepName: s.stepName ?? `Step ${s.stepNumber}`,
+      delayValue: s.delayValue,
+      delayUnit: s.delayUnit,
+      templateName: s.templateName,
+      stopIfConverted: s.stopIfConverted,
+      stopIfLost: s.stopIfLost,
+      stopIfOptedOut: s.stopIfOptedOut,
+    })),
   };
 }
