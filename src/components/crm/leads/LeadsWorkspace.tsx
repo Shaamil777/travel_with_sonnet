@@ -13,6 +13,8 @@ import { LeadsToolbar } from "@/components/crm/leads/LeadsToolbar";
 import { LeadsFilterBar } from "@/components/crm/leads/LeadsFilterBar";
 import { LeadsTableView } from "@/components/crm/leads/LeadsTableView";
 import { LeadsPipelineBoard } from "@/components/crm/leads/LeadsPipelineBoard";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 interface LeadsWorkspaceProps {
   initialLeads: CrmLeadRecord[];
@@ -204,6 +206,8 @@ export function LeadsWorkspace({
         onViewModeChange={setViewMode}
         onExportCsv={exportCsv}
         onAddLead={() => setAddLeadOpen(true)}
+        filteredCount={filteredLeads.length}
+        totalCount={leads.length}
       />
 
       <ManualLeadModal
@@ -214,8 +218,11 @@ export function LeadsWorkspace({
       />
 
       {notice && (
-        <div role="status" className="border border-black p-3 text-xs">
-          <strong>Status:</strong> {notice}
+        <div
+          role="status"
+          className="rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-primary-soft)] px-4 py-3 text-xs text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)]"
+        >
+          <strong className="font-semibold text-[var(--admin-primary)]">Status:</strong> {notice}
         </div>
       )}
 
@@ -245,18 +252,25 @@ export function LeadsWorkspace({
 
       {/* 03 / Table View or 6-Stage Pipeline Board */}
       {filteredLeads.length === 0 ? (
-        <div className="border border-black p-8 text-center text-sm">
-          <p className="font-bold">No leads match your current filters.</p>
+        <Card className="items-center justify-center gap-3 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-6 py-10 text-center text-sm text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)]">
+          <p className="font-semibold text-[var(--admin-text)]">
+            No leads match your current filters.
+          </p>
+          <p className="text-xs text-[var(--admin-text-muted)]">
+            Try adjusting your search or filter criteria to see more enquiries.
+          </p>
           {hasFilters && (
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="secondary"
               onClick={resetFilters}
-              className="mt-3 border border-black px-3 py-1.5 text-xs font-bold"
+              className="mt-1 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)] px-3.5 text-xs font-semibold text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] hover:border-[var(--admin-primary)] hover:bg-[var(--admin-primary-soft)] hover:text-[var(--admin-primary)]"
             >
               Clear Filters
-            </button>
+            </Button>
           )}
-        </div>
+        </Card>
       ) : viewMode === "table" ? (
         <LeadsTableView
           leads={filteredLeads}
