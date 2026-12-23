@@ -1,5 +1,6 @@
 export type ImportFieldKey =
   | "name"
+  | "lastName"
   | "phone"
   | "email"
   | "destination"
@@ -9,9 +10,20 @@ export type ImportFieldKey =
 
 export type LeadColumnMapping = Partial<Record<ImportFieldKey, string>>;
 
+export type MappingMatchSource = "header" | "value" | "unmapped";
+export type MappingSourceMap = Partial<Record<ImportFieldKey, MappingMatchSource>>;
+
+export interface SuggestedMappingResult {
+  mapping: LeadColumnMapping;
+  matchSources: MappingSourceMap;
+  columnSamples: Record<string, string>;
+}
+
 export interface ParsedCsvResult {
   headers: string[];
   rows: Record<string, string>[];
+  headerRowNumber?: number; // 1-based original spreadsheet row detected as the header
+  skippedLeadingRows?: number; // count of blank/title rows skipped before the header row
 }
 
 export interface ExistingLeadSnapshot {
@@ -64,7 +76,8 @@ export interface ImportAnalysisResult {
 }
 
 export const IMPORT_FIELD_LABELS: Record<ImportFieldKey, string> = {
-  name: "Full Name",
+  name: "Full Name / First Name",
+  lastName: "Last Name",
   phone: "Phone / WhatsApp",
   email: "Email Address",
   destination: "Destination / Package",
@@ -73,7 +86,7 @@ export const IMPORT_FIELD_LABELS: Record<ImportFieldKey, string> = {
   additionalDetails: "Notes / Details",
 };
 
-const REQUIRED_FIELDS: ImportFieldKey[] = ["name", "phone", "email"];
+const REQUIRED_FIELDS: ImportFieldKey[] = ["name", "phone"];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SHEET_ID_PATH_REGEX = /^\/spreadsheets\/d\/([a-zA-Z0-9_-]{10,})(?:\/|$)/;
@@ -118,19 +131,84 @@ export function extractGoogleSheetCsvUrl(inputUrl: string): string | null {
   return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${safeGid}`;
 }
 
+function countHeaderAliasMatches(cells: string[]): number {
+  const fields = Object.keys(HEADER_EXACT_ALIASES) as ImportFieldKey[];
+  let matches = 0;
+
+  for (const rawCell of cells) {
+    const norm = normalizeHeaderKey(rawCell);
+    if (!norm) continue;
+    const isExact = fields.some((f) => HEADER_EXACT_ALIASES[f].includes(norm));
+    if (isExact) {
+      matches++;
+      continue;
+    }
+    const isSub = fields.some((f) =>
+      HEADER_SUBSTRING_ALIASES[f].some((alias) => norm.includes(alias)),
+    );
+    if (isSub) {
+      matches++;
+    }
+  }
+
+  return matches;
+}
+
 /**
- * RFC-4180 compliant CSV parser.
+ * Picks the real header row among the first 10 non-empty rows:
+ * - Skips single-cell title/banner rows when later rows have multiple columns.
+ * - If a multi-column row matches 2+ known lead column aliases (e.g. Name, Phone, Email),
+ *   prefers the row with the most alias matches (tie-broken by column count, then earliest row).
+ * - Otherwise picks the first multi-column row (or row 0 if the entire sheet is 1 column).
+ */
+function detectHeaderRowIndex(nonEmptyRecords: { cells: string[] }[]): number {
+  const scanLimit = Math.min(nonEmptyRecords.length, 10);
+  const stats = [];
+  let maxFilled = 0;
+
+  for (let i = 0; i < scanLimit; i++) {
+    const cells = nonEmptyRecords[i].cells;
+    const filledCells = cells.filter((c) => c.trim().length > 0).length;
+    if (filledCells > maxFilled) maxFilled = filledCells;
+    stats.push({
+      index: i,
+      filledCells,
+      aliasMatches: filledCells >= 2 ? countHeaderAliasMatches(cells) : 0,
+    });
+  }
+
+  // If the sheet has multi-column rows, ignore single-cell title/banner rows
+  const candidates =
+    maxFilled >= 2 ? stats.filter((s) => s.filledCells >= 2) : stats;
+
+  if (candidates.length === 0) return 0;
+
+  const withStrongAliases = candidates.filter((s) => s.aliasMatches >= 2);
+  if (withStrongAliases.length > 0) {
+    withStrongAliases.sort((a, b) => {
+      if (b.aliasMatches !== a.aliasMatches) return b.aliasMatches - a.aliasMatches;
+      if (b.filledCells !== a.filledCells) return b.filledCells - a.filledCells;
+      return a.index - b.index;
+    });
+    return withStrongAliases[0].index;
+  }
+
+  return candidates[0].index;
+}
+
+/**
+ * RFC-4180 compliant CSV parser with automatic header row detection.
  * Handles quoted fields, escaped quotes (""), commas/newlines inside quotes,
- * UTF-8 BOM, CRLF/LF/CR endings, and skips completely blank rows.
+ * UTF-8 BOM, CRLF/LF/CR endings, leading blank rows, and title/banner rows.
  */
 export function parseCsvText(csvText: string): ParsedCsvResult {
   if (typeof csvText !== "string") {
-    return { headers: [], rows: [] };
+    return { headers: [], rows: [], headerRowNumber: 0, skippedLeadingRows: 0 };
   }
 
   const input = csvText.replace(/^\uFEFF/, "");
   if (!input.trim()) {
-    return { headers: [], rows: [] };
+    return { headers: [], rows: [], headerRowNumber: 0, skippedLeadingRows: 0 };
   }
 
   const records: string[][] = [];
@@ -181,24 +259,28 @@ export function parseCsvText(csvText: string): ParsedCsvResult {
   currentRow.push(currentField);
   records.push(currentRow);
 
-  // Filter out completely blank records
-  const nonEmptyRecords = records.filter((cells) =>
-    cells.some((cell) => cell.trim().length > 0),
-  );
+  // Track original 1-based spreadsheet row numbers while dropping completely blank rows
+  const nonEmptyRecords = records
+    .map((cells, idx) => ({ cells, originalRowNumber: idx + 1 }))
+    .filter(({ cells }) => cells.some((cell) => cell.trim().length > 0));
 
   if (nonEmptyRecords.length === 0) {
-    return { headers: [], rows: [] };
+    return { headers: [], rows: [], headerRowNumber: 0, skippedLeadingRows: 0 };
   }
 
-  const rawHeaders = nonEmptyRecords[0].map((h) => h.trim());
+  const headerIdx = detectHeaderRowIndex(nonEmptyRecords);
+  const headerEntry = nonEmptyRecords[headerIdx];
+  const dataEntries = nonEmptyRecords.slice(headerIdx + 1);
+
+  const rawHeaders = headerEntry.cells.map((h) => h.trim());
   const seenHeaders = new Map<string, number>();
   const activeColumns: { index: number; header: string }[] = [];
 
   for (let colIdx = 0; colIdx < rawHeaders.length; colIdx++) {
     const base = rawHeaders[colIdx];
-    const hasDataInColumn = nonEmptyRecords
-      .slice(1)
-      .some((r) => (r[colIdx] ?? "").trim().length > 0);
+    const hasDataInColumn = dataEntries.some(
+      (r) => (r.cells[colIdx] ?? "").trim().length > 0,
+    );
 
     // Skip unnamed trailing/empty columns that carry no data
     if (!base && !hasDataInColumn) continue;
@@ -213,8 +295,8 @@ export function parseCsvText(csvText: string): ParsedCsvResult {
   const headers = activeColumns.map((c) => c.header);
   const rows: Record<string, string>[] = [];
 
-  for (let rowIdx = 1; rowIdx < nonEmptyRecords.length; rowIdx++) {
-    const cells = nonEmptyRecords[rowIdx];
+  for (const entry of dataEntries) {
+    const cells = entry.cells;
     const rowObj: Record<string, string> = {};
     let hasValue = false;
 
@@ -229,7 +311,12 @@ export function parseCsvText(csvText: string): ParsedCsvResult {
     }
   }
 
-  return { headers, rows };
+  return {
+    headers,
+    rows,
+    headerRowNumber: headerEntry.originalRowNumber,
+    skippedLeadingRows: headerEntry.originalRowNumber - 1,
+  };
 }
 
 /**
@@ -266,32 +353,75 @@ const HEADER_EXACT_ALIASES: Record<ImportFieldKey, string[]> = {
     "full name",
     "fullname",
     "name",
-    "customer name",
-    "client name",
     "lead name",
+    "lead names",
+    "customer",
+    "customers",
+    "customer name",
+    "client",
+    "client name",
+    "guest",
+    "guest name",
     "traveller name",
     "traveler name",
     "traveller",
     "traveler",
     "contact name",
+    "person",
+    "first name",
+    "firstname",
+    "fname",
+    "f name",
+  ],
+  lastName: [
+    "last name",
+    "lastname",
+    "surname",
+    "family name",
+    "second name",
+    "lname",
+    "l name",
   ],
   phone: [
     "phone",
     "phone number",
+    "phone no",
+    "ph",
+    "ph no",
+    "ph number",
+    "mob",
+    "mob no",
+    "mob number",
     "mobile",
     "mobile number",
+    "mobile no",
+    "contact",
+    "contact number",
+    "contact no",
+    "wa",
+    "wa number",
+    "wa no",
     "whatsapp",
     "whatsapp number",
     "whatsapp no",
-    "contact number",
-    "contact no",
-    "phone no",
-    "mobile no",
+    "phone whatsapp",
+    "whatsapp phone",
     "tel",
     "telephone",
     "cell",
+    "call no",
   ],
-  email: ["email", "email address", "e mail", "mail", "mail id", "email id"],
+  email: [
+    "email",
+    "email address",
+    "e mail",
+    "e mail id",
+    "email id",
+    "mail",
+    "mail id",
+    "gmail",
+    "gmail id",
+  ],
   destination: [
     "destination",
     "package",
@@ -327,6 +457,7 @@ const HEADER_EXACT_ALIASES: Record<ImportFieldKey, string[]> = {
     "number of travellers",
     "group size",
     "guests",
+    "no of guests",
     "number of guests",
     "headcount",
     "people",
@@ -354,16 +485,41 @@ const HEADER_EXACT_ALIASES: Record<ImportFieldKey, string[]> = {
 
 const HEADER_SUBSTRING_ALIASES: Record<ImportFieldKey, string[]> = {
   destination: ["destination", "package", "tour", "itinerary"],
-  phone: ["whatsapp", "phone", "mobile", "telephone", "contact no"],
-  email: ["email", "e mail"],
+  lastName: ["last name", "surname", "family name"],
+  phone: [
+    "whatsapp",
+    "phone",
+    "mobile",
+    "telephone",
+    "contact no",
+    "contact num",
+    "ph no",
+    "mob no",
+    "wa num",
+    "wa no",
+  ],
+  email: ["email", "e mail", "gmail", "mail id"],
   travelDates: ["travel date", "departure", "trip date", "dates"],
-  numTravelers: ["pax", "traveler", "traveller", "group size", "guest", "headcount"],
+  numTravelers: ["pax", "traveler", "traveller", "group size", "guests", "headcount"],
   additionalDetails: ["note", "message", "comment", "remark", "detail", "requirement", "enquir", "inquir"],
-  name: ["full name", "customer name", "client name", "lead name", "name"],
+  name: [
+    "full name",
+    "lead name",
+    "customer name",
+    "client name",
+    "guest name",
+    "contact name",
+    "first name",
+    "customer",
+    "client",
+    "person",
+    "name",
+  ],
 };
 
 const MAPPING_PRIORITY: ImportFieldKey[] = [
   "destination",
+  "lastName",
   "phone",
   "email",
   "travelDates",
@@ -372,18 +528,100 @@ const MAPPING_PRIORITY: ImportFieldKey[] = [
   "name",
 ];
 
+const PHONE_VALUE_CHARS_REGEX = /^[+\d\s().-]+$/;
+const DATE_LIKE_REGEX = /^\d{1,4}[/-]\d{1,2}[/-]\d{1,4}$/;
+const SMALL_INT_PAX_REGEX = /^\d{1,2}$/;
+const MAX_SAMPLE_VALUES = 10;
+
+function getColumnNonEmptySamples(
+  header: string,
+  sampleRows: Record<string, string>[],
+): string[] {
+  const values: string[] = [];
+  for (const row of sampleRows) {
+    const val = (row[header] ?? "").trim();
+    if (!val) continue;
+    values.push(val);
+    if (values.length >= MAX_SAMPLE_VALUES) break;
+  }
+  return values;
+}
+
+function isLikelyEmailValue(val: string): boolean {
+  return EMAIL_REGEX.test(val.trim().toLowerCase());
+}
+
+function isLikelyPhoneValue(val: string): boolean {
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.includes("@")) return false;
+  if (DATE_LIKE_REGEX.test(trimmed)) return false;
+  if (!PHONE_VALUE_CHARS_REGEX.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, "");
+  return digits.length >= 7 && digits.length <= 15;
+}
+
+function isLikelyTravelersValue(val: string): boolean {
+  const trimmed = val.trim();
+  if (!SMALL_INT_PAX_REGEX.test(trimmed)) return false;
+  const n = Number(trimmed);
+  return Number.isInteger(n) && n >= 1 && n <= 50;
+}
+
+function detectBestColumnByValue(
+  headers: string[],
+  usedHeaders: Set<string>,
+  sampleRows: Record<string, string>[],
+  matcher: (value: string) => boolean,
+  minRatio: number,
+): string | null {
+  let bestHeader: string | null = null;
+  let bestRatio = 0;
+  let bestMatches = 0;
+
+  for (const header of headers) {
+    if (usedHeaders.has(header)) continue;
+    const samples = getColumnNonEmptySamples(header, sampleRows);
+    if (samples.length === 0) continue;
+
+    const matchCount = samples.filter(matcher).length;
+    const ratio = matchCount / samples.length;
+    if (matchCount >= 1 && ratio >= minRatio) {
+      if (ratio > bestRatio || (ratio === bestRatio && matchCount > bestMatches)) {
+        bestHeader = header;
+        bestRatio = ratio;
+        bestMatches = matchCount;
+      }
+    }
+  }
+
+  return bestHeader;
+}
+
 /**
- * Auto-guesses CRM field mappings from spreadsheet column headers.
- * Exact alias matches run first so specific headers (e.g., "Package Name")
- * never get mistakenly assigned to "name".
+ * Auto-guesses CRM field mappings from spreadsheet headers AND sample values:
+ * - Pass 1: exact alias match on normalized header names
+ * - Pass 2: substring alias match for remaining fields
+ * - Pass 3: value-based smart detection (email, phone, travelers count)
+ *   inspecting the first 5-10 non-empty rows of unmapped columns.
  */
-export function suggestColumnMapping(headers: string[]): LeadColumnMapping {
+export function suggestColumnMappingWithMeta(
+  headers: string[],
+  sampleRows: Record<string, string>[] = [],
+): SuggestedMappingResult {
   const mapping: LeadColumnMapping = {};
+  const matchSources: MappingSourceMap = {};
   const usedHeaders = new Set<string>();
   const normalizedHeaders = headers.map((header) => ({
     raw: header,
     norm: normalizeHeaderKey(header),
   }));
+
+  // Build sample preview string per column for UI hints
+  const columnSamples: Record<string, string> = {};
+  for (const header of headers) {
+    const samples = getColumnNonEmptySamples(header, sampleRows).slice(0, 2);
+    columnSamples[header] = samples.join(", ");
+  }
 
   // Pass 1: exact alias matches
   for (const field of MAPPING_PRIORITY) {
@@ -393,6 +631,7 @@ export function suggestColumnMapping(headers: string[]): LeadColumnMapping {
     );
     if (match) {
       mapping[field] = match.raw;
+      matchSources[field] = "header";
       usedHeaders.add(match.raw);
     }
   }
@@ -408,11 +647,77 @@ export function suggestColumnMapping(headers: string[]): LeadColumnMapping {
     );
     if (match) {
       mapping[field] = match.raw;
+      matchSources[field] = "header";
       usedHeaders.add(match.raw);
     }
   }
 
-  return mapping;
+  // Pass 3: value-based smart detection on remaining unmapped columns
+  if (sampleRows.length > 0) {
+    if (!mapping.email) {
+      const detectedEmailCol = detectBestColumnByValue(
+        headers,
+        usedHeaders,
+        sampleRows,
+        isLikelyEmailValue,
+        0.6,
+      );
+      if (detectedEmailCol) {
+        mapping.email = detectedEmailCol;
+        matchSources.email = "value";
+        usedHeaders.add(detectedEmailCol);
+      }
+    }
+
+    if (!mapping.phone) {
+      const detectedPhoneCol = detectBestColumnByValue(
+        headers,
+        usedHeaders,
+        sampleRows,
+        isLikelyPhoneValue,
+        0.6,
+      );
+      if (detectedPhoneCol) {
+        mapping.phone = detectedPhoneCol;
+        matchSources.phone = "value";
+        usedHeaders.add(detectedPhoneCol);
+      }
+    }
+
+    if (!mapping.numTravelers) {
+      const detectedPaxCol = detectBestColumnByValue(
+        headers,
+        usedHeaders,
+        sampleRows,
+        isLikelyTravelersValue,
+        0.7,
+      );
+      if (detectedPaxCol) {
+        mapping.numTravelers = detectedPaxCol;
+        matchSources.numTravelers = "value";
+        usedHeaders.add(detectedPaxCol);
+      }
+    }
+  }
+
+  // Mark remaining fields explicitly as unmapped
+  for (const field of MAPPING_PRIORITY) {
+    if (!matchSources[field]) {
+      matchSources[field] = "unmapped";
+    }
+  }
+
+  return { mapping, matchSources, columnSamples };
+}
+
+/**
+ * Convenience wrapper returning only the suggested mapping dictionary.
+ */
+export function suggestColumnMapping(
+  headers: string[],
+  sampleRows: Record<string, string>[] = [],
+): LeadColumnMapping {
+  return suggestColumnMappingWithMeta(headers, sampleRows).mapping;
 }
 
 function parseTravelersCount(rawValue: string): {
@@ -492,7 +797,9 @@ export function analyzeImportRows(
     const raw = rawRows[i];
     const rowNumber = i + 2; // row 1 is header
 
-    const name = getMappedValue(raw, mapping, "name");
+    const firstName = getMappedValue(raw, mapping, "name");
+    const lastName = getMappedValue(raw, mapping, "lastName");
+    const name = [firstName, lastName].filter(Boolean).join(" ").trim();
     const phone = getMappedValue(raw, mapping, "phone");
     const email = getMappedValue(raw, mapping, "email");
     const destination = getMappedValue(raw, mapping, "destination").slice(0, 160);
@@ -522,10 +829,12 @@ export function analyzeImportRows(
       errors.push("Phone must be 30 characters or fewer");
     }
 
-    if (!mapping.email || !EMAIL_REGEX.test(normEmail)) {
-      errors.push("Enter a valid email address");
-    } else if (normEmail.length > 160) {
-      errors.push("Email must be 160 characters or fewer");
+    if (normEmail) {
+      if (!EMAIL_REGEX.test(normEmail)) {
+        errors.push("Enter a valid email address");
+      } else if (normEmail.length > 160) {
+        errors.push("Email must be 160 characters or fewer");
+      }
     }
 
     const travelersParsed = parseTravelersCount(rawTravelers);
@@ -563,9 +872,9 @@ export function analyzeImportRows(
       continue;
     }
 
-    // Check against existing PostgreSQL leads first
+    // Check against existing PostgreSQL leads first (skip empty emails)
     const dbPhoneMatch = dbByPhone.get(normPhone);
-    const dbEmailMatch = dbByEmail.get(normEmail);
+    const dbEmailMatch = normEmail ? dbByEmail.get(normEmail) : undefined;
     const dbMatch = dbPhoneMatch ?? dbEmailMatch;
 
     if (dbMatch) {
@@ -592,13 +901,15 @@ export function analyzeImportRows(
 
       // Still register in seen maps so later identical rows in the sheet show in-file duplicate info
       if (!seenInFileByPhone.has(normPhone)) seenInFileByPhone.set(normPhone, rowNumber);
-      if (!seenInFileByEmail.has(normEmail)) seenInFileByEmail.set(normEmail, rowNumber);
+      if (normEmail && !seenInFileByEmail.has(normEmail)) {
+        seenInFileByEmail.set(normEmail, rowNumber);
+      }
       continue;
     }
 
-    // Check against earlier valid rows within this same file/sheet
+    // Check against earlier valid rows within this same file/sheet (skip empty emails)
     const filePhoneRow = seenInFileByPhone.get(normPhone);
-    const fileEmailRow = seenInFileByEmail.get(normEmail);
+    const fileEmailRow = normEmail ? seenInFileByEmail.get(normEmail) : undefined;
     const firstRowNumber = filePhoneRow ?? fileEmailRow;
 
     if (firstRowNumber !== undefined) {
@@ -629,7 +940,7 @@ export function analyzeImportRows(
 
     // Mark as valid and record keys for subsequent in-file duplicate detection
     seenInFileByPhone.set(normPhone, rowNumber);
-    seenInFileByEmail.set(normEmail, rowNumber);
+    if (normEmail) seenInFileByEmail.set(normEmail, rowNumber);
     validCount++;
 
     analyzedRows.push({

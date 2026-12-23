@@ -7,9 +7,10 @@ import {
   analyzeImportRows,
   extractGoogleSheetCsvUrl,
   parseCsvText,
-  suggestColumnMapping,
+  suggestColumnMappingWithMeta,
   type ImportFieldKey,
   type LeadColumnMapping,
+  type MappingMatchSource,
 } from "@/lib/leadImport";
 
 const MAX_IMPORT_ROWS = 1000;
@@ -18,6 +19,7 @@ const MAX_CSV_BYTES = 5 * 1024 * 1024; // 5 MB safety cap
 
 const VALID_FIELD_KEYS: ImportFieldKey[] = [
   "name",
+  "lastName",
   "phone",
   "email",
   "destination",
@@ -200,7 +202,7 @@ export async function POST(req: Request) {
     csvText = parsed.data.csvText ?? "";
   }
 
-  const { headers, rows } = parseCsvText(csvText);
+  const { headers, rows, headerRowNumber, skippedLeadingRows } = parseCsvText(csvText);
   if (headers.length === 0 || rows.length === 0) {
     return NextResponse.json(
       { error: "No data rows found. Make sure the file has a header row and at least one lead row." },
@@ -217,10 +219,28 @@ export async function POST(req: Request) {
     );
   }
 
-  const suggestedMapping = suggestColumnMapping(headers);
-  const appliedMapping = parsed.data.columnMapping
-    ? sanitizeClientMapping(parsed.data.columnMapping, headers)
+  const {
+    mapping: suggestedMapping,
+    matchSources: suggestedSources,
+    columnSamples,
+  } = suggestColumnMappingWithMeta(headers, rows);
+
+  const hasCustomMapping = Boolean(parsed.data.columnMapping);
+  const appliedMapping = hasCustomMapping
+    ? sanitizeClientMapping(parsed.data.columnMapping!, headers)
     : suggestedMapping;
+
+  const matchSources: Partial<Record<ImportFieldKey, MappingMatchSource | "manual">> = {};
+  for (const field of VALID_FIELD_KEYS) {
+    const selectedHeader = appliedMapping[field];
+    if (!selectedHeader) {
+      matchSources[field] = "unmapped";
+    } else if (hasCustomMapping && selectedHeader !== suggestedMapping[field]) {
+      matchSources[field] = "manual";
+    } else {
+      matchSources[field] = suggestedSources[field] ?? "header";
+    }
+  }
 
   try {
     const existingLeads = await prisma.lead.findMany({
@@ -240,6 +260,10 @@ export async function POST(req: Request) {
       headers,
       suggestedMapping,
       appliedMapping,
+      matchSources,
+      columnSamples,
+      headerRowNumber: headerRowNumber ?? 1,
+      skippedLeadingRows: skippedLeadingRows ?? 0,
       totalRows: analysis.totalRows,
       validCount: analysis.validCount,
       duplicateDbCount: analysis.duplicateDbCount,

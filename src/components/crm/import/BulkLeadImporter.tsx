@@ -10,6 +10,7 @@ import {
   type ImportFieldKey,
   type ImportRowStatus,
   type LeadColumnMapping,
+  type MappingMatchSource,
 } from "@/lib/leadImport";
 
 export interface StaffOption {
@@ -34,12 +35,18 @@ export interface ImportBatchHistoryItem {
   createdAt: string;
 }
 
+type UiMatchSource = MappingMatchSource | "manual";
+
 interface PreviewResponse {
   sourceType: "GOOGLE_SHEET_LINK" | "CSV_UPLOAD";
   sourceLabel: string;
   headers: string[];
   suggestedMapping: LeadColumnMapping;
   appliedMapping: LeadColumnMapping;
+  matchSources?: Partial<Record<ImportFieldKey, UiMatchSource>>;
+  columnSamples?: Record<string, string>;
+  headerRowNumber?: number;
+  skippedLeadingRows?: number;
   totalRows: number;
   validCount: number;
   duplicateDbCount: number;
@@ -75,13 +82,54 @@ type RowFilter = "ALL" | ImportRowStatus;
 
 const MAPPING_FIELDS: { key: ImportFieldKey; required: boolean }[] = [
   { key: "name", required: true },
+  { key: "lastName", required: false },
   { key: "phone", required: true },
-  { key: "email", required: true },
+  { key: "email", required: false },
   { key: "destination", required: false },
   { key: "travelDates", required: false },
   { key: "numTravelers", required: false },
   { key: "additionalDetails", required: false },
 ];
+
+function truncateSample(value: string, maxLen = 40): string {
+  if (value.length <= maxLen) return value;
+  return `${value.slice(0, maxLen - 3)}...`;
+}
+
+function getFieldMatchBadge(
+  source: UiMatchSource | undefined,
+  isMapped: boolean,
+  required: boolean,
+): { label: string; className: string } {
+  if (!isMapped) {
+    if (required) {
+      return {
+        label: "Needs Selection",
+        className: "border border-black bg-black text-white",
+      };
+    }
+    return {
+      label: "Optional",
+      className: "border border-neutral-400 bg-white text-neutral-700",
+    };
+  }
+  if (source === "value") {
+    return {
+      label: "Auto (Value)",
+      className: "border border-black bg-neutral-200 text-black",
+    };
+  }
+  if (source === "manual") {
+    return {
+      label: "Manual",
+      className: "border border-black bg-white text-black",
+    };
+  }
+  return {
+    label: "Auto-matched",
+    className: "border border-black bg-neutral-100 text-black",
+  };
+}
 
 const SAMPLE_CSV_CONTENT = [
   "Full Name,Phone,Email,Destination,Travel Dates,Pax,Notes",
@@ -142,6 +190,7 @@ export function BulkLeadImporter({
 }: BulkLeadImporterProps) {
   const router = useRouter();
   const busyRef = useRef(false);
+  const previewSeqRef = useRef(0);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [sourceTab, setSourceTab] = useState<SourceTab>("GOOGLE_SHEET");
@@ -216,8 +265,11 @@ export function BulkLeadImporter({
     setNotice(`Loaded "${file.name}" (${Math.max(1, Math.round(file.size / 1024))} KB). Click Preview CSV to check rows.`);
   };
 
-  const runPreview = async (customMapping?: LeadColumnMapping) => {
-    if (busyRef.current) return;
+  const runPreview = async (
+    customMapping?: LeadColumnMapping,
+    options?: { allowConcurrent?: boolean },
+  ) => {
+    if (busyRef.current && !options?.allowConcurrent) return;
     setError(null);
     setNotice(null);
 
@@ -252,6 +304,7 @@ export function BulkLeadImporter({
       payload.columnMapping = cleaned;
     }
 
+    const requestId = ++previewSeqRef.current;
     busyRef.current = true;
     setBusy(true);
     try {
@@ -261,6 +314,7 @@ export function BulkLeadImporter({
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
+      if (requestId !== previewSeqRef.current) return;
       if (!res.ok) {
         setError(data.error ?? "Failed to preview import source.");
         return;
@@ -271,24 +325,36 @@ export function BulkLeadImporter({
       setMapping(previewData.appliedMapping ?? previewData.suggestedMapping ?? {});
       setRowFilter("ALL");
       setStep(2);
+
+      const skippedNote =
+        (previewData.skippedLeadingRows ?? 0) > 0
+          ? ` Skipped ${previewData.skippedLeadingRows} leading blank/title row(s) (header detected at row ${previewData.headerRowNumber}).`
+          : "";
+
       setNotice(
         customMapping
-          ? "Preview updated with your custom column mapping."
-          : `Analyzed ${previewData.totalRows} row(s). Review duplicates and mapping before importing.`,
+          ? `Preview updated with your selected column mapping.${skippedNote}`
+          : `Analyzed ${previewData.totalRows} row(s).${skippedNote} Review mapping and duplicates before importing.`,
       );
     } catch {
+      if (requestId !== previewSeqRef.current) return;
       setError("Network error while previewing leads. Please try again.");
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      if (requestId === previewSeqRef.current) {
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   };
 
   const handleMappingChange = (field: ImportFieldKey, headerValue: string) => {
-    setMapping((prev) => ({
-      ...prev,
+    const nextMapping: LeadColumnMapping = {
+      ...mapping,
       [field]: headerValue || undefined,
-    }));
+    };
+    setMapping(nextMapping);
+    // Auto re-run preview immediately so counters, badges, and row reasons stay accurate
+    void runPreview(nextMapping, { allowConcurrent: true });
   };
 
   const handleCommit = async () => {
@@ -541,6 +607,21 @@ export function BulkLeadImporter({
       {/* STEP 2: PREVIEW & DUPLICATE REVIEW */}
       {step === 2 && preview && (
         <div className="space-y-5">
+          {/* Plain-English alert for unmapped required columns */}
+          {missingRequiredMappings.length > 0 && (
+            <div
+              role="alert"
+              className="space-y-1 border-2 border-black bg-neutral-100 px-4 py-3 text-xs"
+            >
+              <p className="font-bold uppercase">Action Required — Column Matching</p>
+              {missingRequiredMappings.map((label) => (
+                <p key={label}>
+                  Could not detect <strong>{label}</strong> column — please select it below.
+                </p>
+              ))}
+            </div>
+          )}
+
           {/* Summary counters */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="border border-black bg-white p-4">
@@ -567,47 +648,95 @@ export function BulkLeadImporter({
           {/* Column mapping */}
           <div className="space-y-3 border border-black bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-2">
-              <h2 className="text-sm font-bold uppercase">Column Mapping</h2>
+              <div>
+                <h2 className="text-sm font-bold uppercase">Column Mapping</h2>
+                <p className="text-[11px] text-neutral-700">
+                  Preview updates automatically when you change a dropdown.
+                  {(preview.skippedLeadingRows ?? 0) > 0
+                    ? ` (Header detected on row ${preview.headerRowNumber})`
+                    : ""}
+                </p>
+              </div>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => runPreview(mapping)}
                 className="border border-black px-3 py-1 text-xs font-bold disabled:opacity-50"
               >
-                {busy ? "Re-checking..." : "Apply Mapping & Re-check"}
+                {busy ? "Re-checking..." : "Re-check Preview"}
               </button>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {MAPPING_FIELDS.map(({ key, required }) => (
-                <div key={key}>
-                  <label
-                    htmlFor={`map-${key}`}
-                    className="mb-1 block text-xs font-bold"
+              {MAPPING_FIELDS.map(({ key, required }) => {
+                const selectedHeader = mapping[key] ?? "";
+                const badge = getFieldMatchBadge(
+                  preview.matchSources?.[key],
+                  Boolean(selectedHeader),
+                  required,
+                );
+                const sampleText = selectedHeader
+                  ? preview.columnSamples?.[selectedHeader] ?? ""
+                  : "";
+
+                return (
+                  <div
+                    key={key}
+                    className={`border p-2.5 ${
+                      required && !selectedHeader
+                        ? "border-2 border-black bg-neutral-100"
+                        : "border-neutral-300 bg-white"
+                    }`}
                   >
-                    {IMPORT_FIELD_LABELS[key]}
-                    {required ? " *" : ""}
-                  </label>
-                  <select
-                    id={`map-${key}`}
-                    value={mapping[key] ?? ""}
-                    onChange={(e) => handleMappingChange(key, e.target.value)}
-                    className="w-full border border-black bg-white px-2 py-1.5 text-xs"
-                  >
-                    <option value="">— Not Mapped —</option>
-                    {preview.headers.map((header) => (
-                      <option key={header} value={header}>
-                        {header}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+                      <label
+                        htmlFor={`map-${key}`}
+                        className="text-xs font-bold"
+                      >
+                        {IMPORT_FIELD_LABELS[key]}
+                        {required ? " *" : ""}
+                      </label>
+                      <span
+                        className={`px-1.5 py-0.5 font-mono text-[10px] font-bold ${badge.className}`}
+                      >
+                        {badge.label}
+                      </span>
+                    </div>
+                    <select
+                      id={`map-${key}`}
+                      value={selectedHeader}
+                      onChange={(e) => handleMappingChange(key, e.target.value)}
+                      className="w-full border border-black bg-white px-2 py-1.5 text-xs"
+                    >
+                      <option value="">— Not Mapped —</option>
+                      {preview.headers.map((header) => {
+                        const optSample = preview.columnSamples?.[header];
+                        const shortSample = optSample
+                          ? ` (e.g., ${truncateSample(optSample, 24)})`
+                          : "";
+                        return (
+                          <option key={header} value={header}>
+                            {header}
+                            {shortSample}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <p
+                      className="mt-1 truncate text-[11px] text-neutral-700"
+                      title={sampleText || undefined}
+                    >
+                      {selectedHeader
+                        ? sampleText
+                          ? `Sample: ${sampleText}`
+                          : "Sample: (empty values)"
+                        : required
+                          ? "Select the matching column above."
+                          : "Optional — leave unmapped if not in sheet."}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
-            {missingRequiredMappings.length > 0 && (
-              <p className="text-xs font-bold">
-                Required fields not mapped yet: {missingRequiredMappings.join(", ")}
-              </p>
-            )}
           </div>
 
           {/* Import options */}
@@ -777,7 +906,9 @@ export function BulkLeadImporter({
                           <td className="p-2">{row.data.email || "—"}</td>
                           <td className="p-2">{row.data.destination || "—"}</td>
                           <td className="p-2">{row.data.numTravelers ?? "—"}</td>
-                          <td className="p-2">
+                          <td
+                            className={`p-2 ${row.status === "INVALID" ? "font-bold" : ""}`}
+                          >
                             {row.reason ?? "Ready to import"}
                           </td>
                         </tr>
