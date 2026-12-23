@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { PackageDestinationPicker } from "@/components/shared/PackageDestinationPicker";
 
 interface PackageEnquiryFormProps {
   defaultDestination?: string;
@@ -29,6 +30,11 @@ export function PackageEnquiryForm({
     e.preventDefault();
     if (busyRef.current) return;
     setError(null);
+
+    if (!destination.trim()) {
+      setError("Please select a trip or enter a destination.");
+      return;
+    }
 
     const parsedGroup = travellers.trim().match(/\d+/);
     const numTravelers = parsedGroup ? Number(parsedGroup[0]) : null;
@@ -157,20 +163,12 @@ export function PackageEnquiryForm({
           />
         </div>
 
-        <div>
-          <label htmlFor="enq-destination" className="mb-1 block text-xs font-bold uppercase">
-            Interested Trip or Destination *
-          </label>
-          <input
-            id="enq-destination"
-            type="text"
-            required
-            value={destination}
-            onChange={(e) => setDestination(e.target.value)}
-            placeholder="e.g., Meghalaya Group Journey"
-            className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-          />
-        </div>
+        <PackageDestinationPicker
+          id="enq-destination"
+          label="Interested Trip or Destination *"
+          value={destination}
+          onChange={setDestination}
+        />
 
         <div>
           <label htmlFor="enq-dates" className="mb-1 block text-xs font-bold uppercase">

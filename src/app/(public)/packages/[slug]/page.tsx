@@ -313,7 +313,7 @@ export default async function PackageDetailPage({
           </div>
 
           <PackageEnquiryForm
-            defaultDestination={`${pkg.title} (${pkg.destination})`}
+            defaultDestination={pkg.title}
             submitLabel={sections.enquiry.submitLabel}
           />
         </div>
