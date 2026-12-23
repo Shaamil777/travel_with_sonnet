@@ -47,6 +47,7 @@ export default async function CrmDashboardPage() {
       leads={leads.map(serializeLead)}
       activities={activities.map(serializeActivity)}
       users={users.map(serializeUser)}
+      isAdmin={user.role === "ADMIN"}
       scopeLabel={
         user.role === "ADMIN"
           ? "Viewing all agency leads (Admin)"

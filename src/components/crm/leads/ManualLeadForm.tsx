@@ -11,13 +11,28 @@ import {
 } from "@/lib/crmConstants";
 import type { CrmUserRecord } from "@/data/crm";
 import { PackageDestinationPicker } from "@/components/shared/PackageDestinationPicker";
+import { AdminSelect } from "@/components/admin/AdminSelect";
+import { AdminDatePicker } from "@/components/admin/AdminDatePicker";
 
 interface ManualLeadFormProps {
   staffUsers: CrmUserRecord[];
   isAdmin?: boolean;
+  onCancel?: () => void;
+  onSuccess?: (leadId: string) => void;
 }
 
-export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormProps) {
+const inputCls =
+  "w-full rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1.5 text-xs text-[var(--admin-text)] focus:border-[var(--admin-primary)] focus:outline-none";
+
+const labelCls =
+  "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]";
+
+export function ManualLeadForm({
+  staffUsers,
+  isAdmin = true,
+  onCancel,
+  onSuccess,
+}: ManualLeadFormProps) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -105,6 +120,7 @@ export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormPro
       }
 
       resetForm();
+      onSuccess?.(data.lead.id);
       router.refresh();
       router.push(`/crm/leads/${data.lead.id}`);
     } catch {
@@ -118,9 +134,12 @@ export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormPro
   const errorEntries = Object.entries(errors);
 
   return (
-    <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-4">
       {notice && (
-        <div role="status" className="border border-black p-3 text-xs">
+        <div
+          role="status"
+          className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-accent-soft)] px-3 py-2 text-xs text-[var(--admin-accent-text)]"
+        >
           <strong>Status:</strong> {notice}
         </div>
       )}
@@ -129,10 +148,10 @@ export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormPro
         <div
           data-testid="validation-errors"
           aria-label="Validation errors"
-          className="border border-black p-4 text-xs"
+          className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)] bg-[var(--admin-danger-bg)] p-3 text-xs text-[var(--admin-danger)]"
         >
           <p className="font-bold uppercase">Validation Errors ({errorEntries.length})</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {errorEntries.map(([field, msg]) => (
               <li key={field}>
                 <strong>{field}:</strong> {msg}
@@ -142,14 +161,14 @@ export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormPro
         </div>
       )}
 
-      {/* 01 / Customer Contact Details */}
-      <fieldset className="space-y-4 border border-black p-5">
-        <legend className="px-2 text-xs font-bold uppercase tracking-wider">
+      {/* 1. Customer Information */}
+      <fieldset className="space-y-3 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
+        <legend className="px-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--admin-primary)]">
           1. Customer Information
         </legend>
-        <div className="grid gap-4 md:grid-cols-3">
-          <div>
-            <label htmlFor="lead-name" className="mb-1 block text-xs font-bold uppercase">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="lead-name" className={labelCls}>
               Customer Name *
             </label>
             <input
@@ -158,12 +177,11 @@ export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormPro
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Arjun Menon"
-              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+              className={inputCls}
             />
-            {errors.name && <p className="mt-1 text-xs font-bold">Error: {errors.name}</p>}
           </div>
           <div>
-            <label htmlFor="lead-phone" className="mb-1 block text-xs font-bold uppercase">
+            <label htmlFor="lead-phone" className={labelCls}>
               Phone Number *
             </label>
             <input
@@ -171,13 +189,12 @@ export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormPro
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+91 98450 00000"
-              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+              placeholder="+91 98450 11223"
+              className={inputCls}
             />
-            {errors.phone && <p className="mt-1 text-xs font-bold">Error: {errors.phone}</p>}
           </div>
           <div>
-            <label htmlFor="lead-email" className="mb-1 block text-xs font-bold uppercase">
+            <label htmlFor="lead-email" className={labelCls}>
               Email Address *
             </label>
             <input
@@ -185,20 +202,19 @@ export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormPro
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="customer@example.com"
-              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+              placeholder="arjun@example.com"
+              className={inputCls}
             />
-            {errors.email && <p className="mt-1 text-xs font-bold">Error: {errors.email}</p>}
           </div>
         </div>
       </fieldset>
 
-      {/* 02 / Travel & Enquiry Details */}
-      <fieldset className="space-y-4 border border-black p-5">
-        <legend className="px-2 text-xs font-bold uppercase tracking-wider">
-          2. Travel &amp; Enquiry Details
+      {/* 2. Travel Details */}
+      <fieldset className="space-y-3 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
+        <legend className="px-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--admin-primary)]">
+          2. Travel Requirements
         </legend>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <PackageDestinationPicker
             id="lead-destination"
             label="Target Destination"
@@ -206,141 +222,137 @@ export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormPro
             onChange={setDestination}
           />
           <div>
-            <label htmlFor="lead-dates" className="mb-1 block text-xs font-bold uppercase">
-              Travel Dates / Requirements
+            <label htmlFor="lead-dates" className={labelCls}>
+              Travel Dates
             </label>
             <input
               id="lead-dates"
               type="text"
               value={travelDates}
               onChange={(e) => setTravelDates(e.target.value)}
-              placeholder="e.g., Feb 10 – Feb 16, 2027"
-              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+              placeholder="e.g., Jan 2027"
+              className={inputCls}
             />
           </div>
           <div>
-            <label htmlFor="lead-travelers" className="mb-1 block text-xs font-bold uppercase">
-              Group Size
+            <label htmlFor="lead-group" className={labelCls}>
+              Travelers
             </label>
             <input
-              id="lead-travelers"
+              id="lead-group"
               type="number"
               min={1}
               value={numTravelers}
               onChange={(e) => setNumTravelers(e.target.value)}
-              placeholder="e.g., 4"
-              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+              placeholder="2"
+              className={inputCls}
             />
           </div>
         </div>
         <div>
-          <label htmlFor="lead-details" className="mb-1 block text-xs font-bold uppercase">
+          <label htmlFor="lead-details" className={labelCls}>
             Enquiry Details / Notes
           </label>
           <textarea
             id="lead-details"
-            rows={4}
+            rows={2}
             value={additionalDetails}
             onChange={(e) => setAdditionalDetails(e.target.value)}
-            placeholder="Record phone or walk-in enquiry notes, budget expectations, or special requests..."
-            className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            placeholder="Preferred pace, accommodation notes, special requests..."
+            className={inputCls}
           />
         </div>
       </fieldset>
 
-      {/* 03 / CRM Routing & Follow-up */}
-      <fieldset className="space-y-4 border border-black p-5">
-        <legend className="px-2 text-xs font-bold uppercase tracking-wider">
-          3. CRM Classification &amp; Follow-up
+      {/* 3. CRM Routing & Follow-up */}
+      <fieldset className="space-y-3 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4">
+        <legend className="px-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--admin-primary)]">
+          3. Routing &amp; Follow-up
         </legend>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="lead-source" className="mb-1 block text-xs font-bold uppercase">
-              Source Channel *
+            <label htmlFor="lead-source" className={labelCls}>
+              Source Channel
             </label>
-            <select
+            <AdminSelect
               id="lead-source"
               value={source}
-              onChange={(e) => setSource(e.target.value as LeadSourceValue)}
-              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-            >
-              {manualSources.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setSource(v as LeadSourceValue)}
+              options={manualSources.map((s) => ({ value: s.value, label: s.label }))}
+            />
           </div>
           <div>
-            <label htmlFor="lead-stage" className="mb-1 block text-xs font-bold uppercase">
+            <label htmlFor="lead-stage" className={labelCls}>
               Initial Stage
             </label>
-            <select
+            <AdminSelect
               id="lead-stage"
               value={status}
-              onChange={(e) => setStatus(e.target.value as LeadStageValue)}
-              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-            >
-              {LEAD_STAGES.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setStatus(v as LeadStageValue)}
+              options={LEAD_STAGES.map((st) => ({ value: st.value, label: st.label }))}
+            />
           </div>
           {isAdmin && (
             <div>
-              <label htmlFor="lead-assignee" className="mb-1 block text-xs font-bold uppercase">
-                Assign to Staff
+              <label htmlFor="lead-staff" className={labelCls}>
+                Assign To Staff
               </label>
-              <select
-                id="lead-assignee"
+              <AdminSelect
+                id="lead-staff"
                 value={assignedToUserId}
-                onChange={(e) => setAssignedToUserId(e.target.value)}
-                className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-              >
-                <option value="">Unassigned</option>
-                {staffUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setAssignedToUserId}
+                options={[
+                  { value: "", label: "Unassigned" },
+                  ...staffUsers.map((u) => ({ value: u.id, label: u.name })),
+                ]}
+              />
             </div>
           )}
           <div>
-            <label htmlFor="lead-followup" className="mb-1 block text-xs font-bold uppercase">
+            <label htmlFor="lead-followup" className={labelCls}>
               Next Follow-up Date
             </label>
-            <input
+            <AdminDatePicker
               id="lead-followup"
-              type="date"
               value={nextFollowupDate}
-              onChange={(e) => setNextFollowupDate(e.target.value)}
-              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+              onChange={setNextFollowupDate}
+              placeholder="Select date"
             />
           </div>
         </div>
 
-        <label className="flex items-center gap-2 text-xs">
+        <label className="flex items-center gap-2 text-xs text-[var(--admin-text)]">
           <input
             type="checkbox"
             checked={enrollInDrip}
             onChange={(e) => setEnrollInDrip(e.target.checked)}
           />
-          <span>Enroll this manual lead in the active primary WhatsApp drip sequence</span>
+          <span>Enroll in active primary WhatsApp drip sequence</span>
         </label>
       </fieldset>
 
       {/* Action Bar */}
-      <div className="flex flex-wrap items-center justify-end gap-3 border border-black p-4 text-sm">
-        <Link href="/crm/leads" className="border border-black px-4 py-2">
-          Cancel
-        </Link>
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 text-xs">
+        {onCancel ? (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)] px-3.5 py-2 font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-accent-soft)]"
+          >
+            Cancel
+          </button>
+        ) : (
+          <Link
+            href="/crm/leads"
+            className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)] px-3.5 py-2 font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-accent-soft)]"
+          >
+            Cancel
+          </Link>
+        )}
         <button
           type="submit"
           disabled={saving}
-          className="border border-black px-5 py-2 font-bold disabled:opacity-40"
+          className="rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-4 py-2 font-semibold text-white transition-colors hover:bg-[var(--admin-primary-hover)] disabled:opacity-40"
         >
           {saving ? "Creating..." : "Create Lead"}
         </button>

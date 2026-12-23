@@ -23,6 +23,9 @@ import type {
 } from "@/data/crm";
 import type { WhatsAppMode } from "@/lib/whatsapp";
 import { PackageDestinationPicker } from "@/components/shared/PackageDestinationPicker";
+import { AdminSelect } from "@/components/admin/AdminSelect";
+import { AdminDatePicker } from "@/components/admin/AdminDatePicker";
+import { ConfirmModal } from "@/components/admin/ConfirmModal";
 
 interface LeadDetailWorkspaceProps {
   initialLead: CrmLeadRecord;
@@ -57,6 +60,7 @@ export function LeadDetailWorkspace({
   const [activityFilter, setActivityFilter] = useState("ALL");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const busyRef = useRef(false);
 
   const followupState = getFollowupState(lead.nextFollowupDate, lead.status);
@@ -291,7 +295,6 @@ export function LeadDetailWorkspace({
 
   const handleDeleteLead = async () => {
     if (!isAdmin || busyRef.current) return;
-    if (!window.confirm(`Delete lead "${lead.name}" permanently?`)) return;
     busyRef.current = true;
     setBusy(true);
     try {
@@ -299,8 +302,10 @@ export function LeadDetailWorkspace({
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setNotice(data.error ?? "Failed to delete lead.");
+        setDeleteModalOpen(false);
         return;
       }
+      setDeleteModalOpen(false);
       router.refresh();
       router.push("/crm/leads");
     } finally {
@@ -341,7 +346,7 @@ export function LeadDetailWorkspace({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void handleDeleteLead()}
+                onClick={() => setDeleteModalOpen(true)}
                 className="border border-black px-3 py-1.5 disabled:opacity-40"
               >
                 Delete Lead
@@ -354,41 +359,35 @@ export function LeadDetailWorkspace({
         </div>
 
         <div className="flex flex-wrap items-center gap-4 border border-black p-4 text-xs">
-          <label className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <span className="font-bold uppercase">Stage:</span>
-            <select
-              aria-label="Lead pipeline stage"
+            <AdminSelect
+              ariaLabel="Lead pipeline stage"
+              compact
               disabled={busy}
               value={lead.status}
-              onChange={(e) => handleStageChange(e.target.value as LeadStageValue)}
-              className="border border-black bg-white px-2 py-1 text-xs disabled:opacity-40"
-            >
-              {LEAD_STAGES.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(v) => handleStageChange(v as LeadStageValue)}
+              options={LEAD_STAGES.map((s) => ({ value: s.value, label: s.label }))}
+              className="w-36"
+            />
+          </div>
 
           {isAdmin && (
-            <label className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <span className="font-bold uppercase">Assigned Staff:</span>
-              <select
-                aria-label="Assigned staff member"
+              <AdminSelect
+                ariaLabel="Assigned staff member"
+                compact
                 disabled={busy}
                 value={lead.assignedToUserId ?? ""}
-                onChange={(e) => handleAssignStaff(e.target.value)}
-                className="border border-black bg-white px-2 py-1 text-xs disabled:opacity-40"
-              >
-                <option value="">Unassigned</option>
-                {staffUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={handleAssignStaff}
+                options={[
+                  { value: "", label: "Unassigned" },
+                  ...staffUsers.map((u) => ({ value: u.id, label: u.name })),
+                ]}
+                className="w-44"
+              />
+            </div>
           )}
 
           <button
@@ -533,18 +532,15 @@ export function LeadDetailWorkspace({
                   <label htmlFor="wa-template" className="mb-1 block text-xs font-bold uppercase">
                     Select Approved Template
                   </label>
-                  <select
+                  <AdminSelect
                     id="wa-template"
                     value={selectedTemplate}
-                    onChange={(e) => setSelectedTemplate(e.target.value)}
-                    className="w-full border border-black bg-white px-3 py-2 text-xs"
-                  >
-                    {WHATSAPP_TEMPLATES.map((t) => (
-                      <option key={t.name} value={t.name}>
-                        {t.label} ({t.name})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedTemplate}
+                    options={WHATSAPP_TEMPLATES.map((t) => ({
+                      value: t.name,
+                      label: `${t.label} (${t.name})`,
+                    }))}
+                  />
                 </div>
 
                 <div className="border border-black p-3 text-xs">
@@ -634,12 +630,11 @@ export function LeadDetailWorkspace({
                 {followupState}
               </span>
             </div>
-            <input
-              type="date"
-              aria-label="Next follow-up date"
+            <AdminDatePicker
+              ariaLabel="Next follow-up date"
               value={lead.nextFollowupDate ?? ""}
-              onChange={(e) => setLead({ ...lead, nextFollowupDate: e.target.value || null })}
-              className="w-full border border-black bg-white px-3 py-2 text-xs"
+              onChange={(val) => setLead({ ...lead, nextFollowupDate: val || null })}
+              placeholder="Select follow-up date"
             />
             <div className="flex gap-2 text-xs">
               <button
@@ -732,18 +727,16 @@ export function LeadDetailWorkspace({
                   <label htmlFor="enroll-seq" className="block font-bold uppercase">
                     Enroll in Sequence
                   </label>
-                  <select
+                  <AdminSelect
                     id="enroll-seq"
+                    compact
                     value={selectedSequenceId}
-                    onChange={(e) => setSelectedSequenceId(e.target.value)}
-                    className="w-full border border-black bg-white px-2 py-1.5 text-xs"
-                  >
-                    {availableSequences.map((seq) => (
-                      <option key={seq.id} value={seq.id}>
-                        {seq.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedSequenceId}
+                    options={availableSequences.map((seq) => ({
+                      value: seq.id,
+                      label: seq.name,
+                    }))}
+                  />
                   <button
                     type="button"
                     disabled={busy || !selectedSequenceId}
@@ -783,19 +776,21 @@ export function LeadDetailWorkspace({
             <div className="border-t border-black pt-3">
               <div className="mb-3 flex items-center justify-between gap-2 text-xs">
                 <span className="font-bold uppercase">Timeline ({filteredActivities.length})</span>
-                <select
-                  aria-label="Filter activity timeline"
+                <AdminSelect
+                  ariaLabel="Filter activity timeline"
+                  compact
                   value={activityFilter}
-                  onChange={(e) => setActivityFilter(e.target.value)}
-                  className="border border-black bg-white px-2 py-1 text-xs"
-                >
-                  <option value="ALL">All Events</option>
-                  <option value="NOTE_ADDED">Notes Only</option>
-                  <option value="STATUS_CHANGED">Status Changes</option>
-                  <option value="ASSIGNED">Assignments</option>
-                  <option value="WHATSAPP_SENT">WhatsApp Sent</option>
-                  <option value="DRIP_STOPPED">Drip Stopped</option>
-                </select>
+                  onChange={setActivityFilter}
+                  className="w-40"
+                  options={[
+                    { value: "ALL", label: "All Events" },
+                    { value: "NOTE_ADDED", label: "Notes Only" },
+                    { value: "STATUS_CHANGED", label: "Status Changes" },
+                    { value: "ASSIGNED", label: "Assignments" },
+                    { value: "WHATSAPP_SENT", label: "WhatsApp Sent" },
+                    { value: "DRIP_STOPPED", label: "Drip Stopped" },
+                  ]}
+                />
               </div>
 
               {filteredActivities.length === 0 ? (
@@ -820,6 +815,17 @@ export function LeadDetailWorkspace({
           </section>
         </div>
       </div>
+
+      <ConfirmModal
+        open={deleteModalOpen}
+        title="Delete Lead?"
+        message={`Permanently delete "${lead.name}" and all of its activity, notes, and message history?`}
+        confirmLabel="Delete Lead"
+        danger
+        busy={busy}
+        onCancel={() => setDeleteModalOpen(false)}
+        onConfirm={() => void handleDeleteLead()}
+      />
     </div>
   );
 }

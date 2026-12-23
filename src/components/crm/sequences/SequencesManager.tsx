@@ -17,6 +17,8 @@ import type {
   CrmEnrollmentRecord,
 } from "@/data/crm";
 import type { WhatsAppMode } from "@/lib/whatsapp";
+import { AdminSelect } from "@/components/admin/AdminSelect";
+import { ConfirmModal } from "@/components/admin/ConfirmModal";
 
 interface SequencesManagerProps {
   initialSequences: CrmDripSequenceRecord[];
@@ -58,6 +60,7 @@ export function SequencesManager({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CrmDripSequenceRecord | null>(null);
   const busyRef = useRef(false);
 
   const resetBuilder = () => {
@@ -209,9 +212,6 @@ export function SequencesManager({
 
   const deleteSequence = async (seq: CrmDripSequenceRecord) => {
     if (busyRef.current) return;
-    if (!window.confirm(`Delete drip sequence "${seq.name}" and its enrollment history?`)) {
-      return;
-    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -226,6 +226,7 @@ export function SequencesManager({
       setSequences((prev) => prev.filter((s) => s.id !== seq.id));
       setEnrollments((prev) => prev.filter((e) => e.sequenceId !== seq.id));
       if (editingId === seq.id) resetBuilder();
+      setDeleteTarget(null);
       setNotice(`Deleted drip sequence "${seq.name}".`);
       router.refresh();
     } catch {
@@ -382,7 +383,7 @@ export function SequencesManager({
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void deleteSequence(seq)}
+                      onClick={() => setDeleteTarget(seq)}
                       className="border border-black px-3 py-1 disabled:opacity-40"
                     >
                       Delete
@@ -451,18 +452,12 @@ export function SequencesManager({
             <label htmlFor="seq-trigger" className="mb-1 block text-xs font-bold uppercase">
               Trigger Event
             </label>
-            <select
+            <AdminSelect
               id="seq-trigger"
               value={trigger}
-              onChange={(e) => setTrigger(e.target.value as SequenceTriggerValue)}
-              className="w-full border border-black bg-white px-3 py-2 text-sm"
-            >
-              {SEQUENCE_TRIGGERS.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setTrigger(v as SequenceTriggerValue)}
+              options={SEQUENCE_TRIGGERS.map((t) => ({ value: t.value, label: t.label }))}
+            />
           </div>
         </div>
 
@@ -556,33 +551,21 @@ export function SequencesManager({
                 </div>
                 <div>
                   <label className="mb-1 block font-bold uppercase">Delay Unit</label>
-                  <select
+                  <AdminSelect
+                    compact
                     value={step.delayUnit}
-                    onChange={(e) =>
-                      updateStep(idx, { delayUnit: e.target.value as DelayUnitValue })
-                    }
-                    className="w-full border border-black bg-white px-2 py-1.5"
-                  >
-                    {DELAY_UNITS.map((u) => (
-                      <option key={u.value} value={u.value}>
-                        {u.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => updateStep(idx, { delayUnit: v as DelayUnitValue })}
+                    options={DELAY_UNITS.map((u) => ({ value: u.value, label: u.label }))}
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block font-bold uppercase">WhatsApp Template</label>
-                  <select
+                  <AdminSelect
+                    compact
                     value={step.templateName}
-                    onChange={(e) => updateStep(idx, { templateName: e.target.value })}
-                    className="w-full border border-black bg-white px-2 py-1.5"
-                  >
-                    {WHATSAPP_TEMPLATES.map((t) => (
-                      <option key={t.name} value={t.name}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => updateStep(idx, { templateName: v })}
+                    options={WHATSAPP_TEMPLATES.map((t) => ({ value: t.name, label: t.label }))}
+                  />
                 </div>
               </div>
               <div className="flex flex-wrap gap-4">
@@ -630,18 +613,20 @@ export function SequencesManager({
           <h2 className="text-sm font-bold uppercase tracking-wider">
             Enrollment Monitor ({visibleEnrollments.length})
           </h2>
-          <select
-            aria-label="Filter enrollments by status"
+          <AdminSelect
+            ariaLabel="Filter enrollments by status"
+            compact
             value={enrollmentFilter}
-            onChange={(e) => setEnrollmentFilter(e.target.value)}
-            className="border border-black bg-white px-2 py-1 text-xs"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="ACTIVE">Active</option>
-            <option value="PAUSED">Paused</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="STOPPED">Stopped</option>
-          </select>
+            onChange={setEnrollmentFilter}
+            className="w-40"
+            options={[
+              { value: "ALL", label: "All Statuses" },
+              { value: "ACTIVE", label: "Active" },
+              { value: "PAUSED", label: "Paused" },
+              { value: "COMPLETED", label: "Completed" },
+              { value: "STOPPED", label: "Stopped" },
+            ]}
+          />
         </div>
 
         <div className="overflow-x-auto border border-black">
@@ -704,6 +689,23 @@ export function SequencesManager({
           </table>
         </div>
       </section>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Drip Sequence?"
+        message={
+          deleteTarget
+            ? `Delete "${deleteTarget.name}" and its enrollment history permanently?`
+            : ""
+        }
+        confirmLabel="Delete Sequence"
+        danger
+        busy={busy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) void deleteSequence(deleteTarget);
+        }}
+      />
     </div>
   );
 }

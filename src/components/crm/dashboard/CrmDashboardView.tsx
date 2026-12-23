@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import {
   ACTIVITY_TYPE_LABEL,
@@ -6,11 +9,13 @@ import {
   getFollowupState,
 } from "@/lib/crmConstants";
 import type { CrmActivityRecord, CrmLeadRecord, CrmUserRecord } from "@/data/crm";
+import { ManualLeadModal } from "@/components/crm/leads/ManualLeadModal";
 
 interface CrmDashboardViewProps {
   leads: CrmLeadRecord[];
   activities: CrmActivityRecord[];
   users: CrmUserRecord[];
+  isAdmin?: boolean;
   scopeLabel?: string;
 }
 
@@ -18,8 +23,11 @@ export function CrmDashboardView({
   leads,
   activities,
   users,
+  isAdmin = true,
   scopeLabel = "Viewing all agency leads (Admin)",
 }: CrmDashboardViewProps) {
+  const [addLeadOpen, setAddLeadOpen] = useState(false);
+  const activeStaff = users.filter((u) => u.status === "ACTIVE");
   const userMap = new Map(users.map((u) => [u.id, u.name]));
 
   const stageCounts = LEAD_STAGES.map((stage) => ({
@@ -55,11 +63,22 @@ export function CrmDashboardView({
           <Link href="/crm/leads?followup=OVERDUE" className="border border-black px-3 py-2">
             View Overdue ({overdueLeads.length})
           </Link>
-          <Link href="/crm/leads/new" className="border border-black px-4 py-2 font-bold">
+          <button
+            type="button"
+            onClick={() => setAddLeadOpen(true)}
+            className="rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-4 py-2 font-bold text-white transition-colors hover:bg-[var(--admin-primary-hover)]"
+          >
             + Add Manual Lead
-          </Link>
+          </button>
         </div>
       </div>
+
+      <ManualLeadModal
+        open={addLeadOpen}
+        onClose={() => setAddLeadOpen(false)}
+        staffUsers={activeStaff}
+        isAdmin={isAdmin}
+      />
 
       {/* 02 / Primary KPI Strip */}
       <section aria-labelledby="kpi-heading" className="space-y-3">

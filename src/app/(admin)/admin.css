@@ -1,0 +1,92 @@
+/*
+ * Travel with Sonnet — Combined CMS + CRM Admin Base Theme
+ * Palette: Creme White (dominant) + Royal Purple (sidebar & primary) + Warm Yellow (accent)
+ */
+
+.admin-theme {
+  /* Base Surfaces */
+  --admin-bg: #fdfbf7;
+  --admin-surface: #ffffff;
+  --admin-surface-creme: #f6f0e4;
+
+  /* Brand Colors */
+  --admin-primary: #5b2d90;
+  --admin-primary-hover: #472173;
+  --admin-primary-soft: #f3ecfa;
+
+  --admin-accent: #f4c430;
+  --admin-accent-soft: #fef7d6;
+  --admin-accent-text: #855f00;
+
+  /* Purple Sidebar with Light Purple Buttons & Light Text */
+  --admin-sidebar-bg: #3b1f5e;
+  --admin-sidebar-border: #52307d;
+  --admin-sidebar-text: #f5f0fa;
+  --admin-sidebar-muted: #cbb8e6;
+  --admin-sidebar-btn-bg: #643a99;
+  --admin-sidebar-btn-hover: #784ab3;
+  --admin-sidebar-btn-text: #fdfbf7;
+
+  /* Text & Borders */
+  --admin-text: #1f1829;
+  --admin-text-muted: #645973;
+  --admin-border: #e8e1d5;
+
+  /* Semantic Status Colors */
+  --admin-success: #15803d;
+  --admin-success-bg: #dcfce7;
+  --admin-warning: #a16207;
+  --admin-warning-bg: #fef9c3;
+  --admin-danger: #b91c1c;
+  --admin-danger-bg: #fee2e2;
+  --admin-info: #5b2d90;
+  --admin-info-bg: #f3ecfa;
+
+  /* Radius & Elevation */
+  --admin-radius-sm: 6px;
+  --admin-radius-md: 10px;
+  --admin-shadow-sm: 0 1px 2px rgba(59, 31, 94, 0.06);
+
+  background-color: var(--admin-bg);
+  color: var(--admin-text);
+}
+
+/* Global Styled Dropdowns across all CMS & CRM screens */
+.admin-theme select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--admin-surface);
+  color: var(--admin-text);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  padding-right: 2rem;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b2d90' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 0.875rem;
+  box-shadow: var(--admin-shadow-sm);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.admin-theme select:hover:not(:disabled) {
+  border-color: var(--admin-primary);
+  background-color: var(--admin-bg);
+}
+
+.admin-theme select:focus {
+  outline: none;
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 3px rgba(91, 45, 144, 0.14);
+}
+
+.admin-theme select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background-color: var(--admin-surface-creme);
+}
+
+.admin-theme select option {
+  background-color: var(--admin-surface);
+  color: var(--admin-text);
+}

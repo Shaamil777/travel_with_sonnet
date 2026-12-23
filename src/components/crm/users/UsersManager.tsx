@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { CrmUserRole, CrmUserStatus } from "@/lib/crmConstants";
 import type { CrmUserRecord } from "@/data/crm";
+import { AdminSelect } from "@/components/admin/AdminSelect";
 
 interface UsersManagerProps {
   initialUsers: CrmUserRecord[];
@@ -258,26 +259,26 @@ export function UsersManager({
           placeholder="Search by name or email..."
           className="border border-black bg-white px-3 py-2 text-xs"
         />
-        <select
-          aria-label="Filter users by role"
+        <AdminSelect
+          ariaLabel="Filter users by role"
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
-          className="border border-black bg-white px-3 py-2 text-xs"
-        >
-          <option value="ALL">All Roles</option>
-          <option value="ADMIN">Admin</option>
-          <option value="STAFF">Staff</option>
-        </select>
-        <select
-          aria-label="Filter users by status"
+          onChange={setRoleFilter}
+          options={[
+            { value: "ALL", label: "All Roles" },
+            { value: "ADMIN", label: "Admin" },
+            { value: "STAFF", label: "Staff" },
+          ]}
+        />
+        <AdminSelect
+          ariaLabel="Filter users by status"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="border border-black bg-white px-3 py-2 text-xs"
-        >
-          <option value="ALL">All Statuses</option>
-          <option value="ACTIVE">Active</option>
-          <option value="INACTIVE">Inactive</option>
-        </select>
+          onChange={setStatusFilter}
+          options={[
+            { value: "ALL", label: "All Statuses" },
+            { value: "ACTIVE", label: "Active" },
+            { value: "INACTIVE", label: "Inactive" },
+          ]}
+        />
       </div>
 
       {/* 03 / Users Table */}
@@ -449,31 +450,31 @@ export function UsersManager({
             <label htmlFor="user-role" className="mb-1 block text-xs font-bold uppercase">
               Role
             </label>
-            <select
+            <AdminSelect
               id="user-role"
               value={role}
               disabled={editingId === currentUserId}
-              onChange={(e) => setRole(e.target.value as CrmUserRole)}
-              className="w-full border border-black bg-white px-3 py-2 text-sm disabled:opacity-40"
-            >
-              <option value="STAFF">Staff (Assigned Leads Only)</option>
-              <option value="ADMIN">Admin (Full CRM + CMS)</option>
-            </select>
+              onChange={(v) => setRole(v as CrmUserRole)}
+              options={[
+                { value: "STAFF", label: "Staff (Assigned Leads Only)" },
+                { value: "ADMIN", label: "Admin (Full CRM + CMS)" },
+              ]}
+            />
           </div>
           <div>
             <label htmlFor="user-status" className="mb-1 block text-xs font-bold uppercase">
               Status
             </label>
-            <select
+            <AdminSelect
               id="user-status"
               value={status}
               disabled={editingId === currentUserId}
-              onChange={(e) => setStatus(e.target.value as CrmUserStatus)}
-              className="w-full border border-black bg-white px-3 py-2 text-sm disabled:opacity-40"
-            >
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
+              onChange={(v) => setStatus(v as CrmUserStatus)}
+              options={[
+                { value: "ACTIVE", label: "Active" },
+                { value: "INACTIVE", label: "Inactive" },
+              ]}
+            />
           </div>
         </div>
 

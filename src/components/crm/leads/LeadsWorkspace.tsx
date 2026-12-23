@@ -11,6 +11,9 @@ import {
   type LeadStageValue,
 } from "@/lib/crmConstants";
 import type { CrmLeadRecord, CrmUserRecord } from "@/data/crm";
+import { ManualLeadModal } from "@/components/crm/leads/ManualLeadModal";
+import { AdminSelect } from "@/components/admin/AdminSelect";
+import { AdminDatePicker } from "@/components/admin/AdminDatePicker";
 
 interface LeadsWorkspaceProps {
   initialLeads: CrmLeadRecord[];
@@ -27,6 +30,7 @@ export function LeadsWorkspace({
   const searchParams = useSearchParams();
   const [leads, setLeads] = useState<CrmLeadRecord[]>(initialLeads);
   const [viewMode, setViewMode] = useState<"table" | "pipeline">("table");
+  const [addLeadOpen, setAddLeadOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(searchParams.get("status") ?? "ALL");
   const [sourceFilter, setSourceFilter] = useState<string>("ALL");
@@ -222,11 +226,22 @@ export function LeadsWorkspace({
           <button type="button" onClick={exportCsv} className="border border-black px-3 py-2">
             Export CSV
           </button>
-          <Link href="/crm/leads/new" className="border border-black px-4 py-2 font-bold">
+          <button
+            type="button"
+            onClick={() => setAddLeadOpen(true)}
+            className="rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-4 py-2 font-bold text-white transition-colors hover:bg-[var(--admin-primary-hover)]"
+          >
             + Add Manual Lead
-          </Link>
+          </button>
         </div>
       </div>
+
+      <ManualLeadModal
+        open={addLeadOpen}
+        onClose={() => setAddLeadOpen(false)}
+        staffUsers={staffUsers}
+        isAdmin={isAdmin}
+      />
 
       {notice && (
         <div role="status" className="border border-black p-3 text-xs">
@@ -245,85 +260,75 @@ export function LeadsWorkspace({
             placeholder="Search name, phone, email, destination..."
             className="border border-black bg-white px-3 py-2 text-xs text-black md:col-span-2"
           />
-          <select
-            aria-label="Filter by stage"
+          <AdminSelect
+            ariaLabel="Filter by stage"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="border border-black bg-white px-2 py-2 text-xs text-black"
-          >
-            <option value="ALL">All Stages</option>
-            {LEAD_STAGES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Filter by source"
+            onChange={setStatusFilter}
+            options={[
+              { value: "ALL", label: "All Stages" },
+              ...LEAD_STAGES.map((s) => ({ value: s.value, label: s.label })),
+            ]}
+          />
+          <AdminSelect
+            ariaLabel="Filter by source"
             value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value)}
-            className="border border-black bg-white px-2 py-2 text-xs text-black"
-          >
-            <option value="ALL">All Sources</option>
-            {LEAD_SOURCES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+            onChange={setSourceFilter}
+            options={[
+              { value: "ALL", label: "All Sources" },
+              ...LEAD_SOURCES.map((s) => ({ value: s.value, label: s.label })),
+            ]}
+          />
           {isAdmin && (
-            <select
-              aria-label="Filter by staff"
+            <AdminSelect
+              ariaLabel="Filter by staff"
               value={staffFilter}
-              onChange={(e) => setStaffFilter(e.target.value)}
-              className="border border-black bg-white px-2 py-2 text-xs text-black"
-            >
-              <option value="ALL">All Staff</option>
-              <option value="UNASSIGNED">Unassigned</option>
-              {staffUsers.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-            </select>
+              onChange={setStaffFilter}
+              options={[
+                { value: "ALL", label: "All Staff" },
+                { value: "UNASSIGNED", label: "Unassigned" },
+                ...staffUsers.map((u) => ({ value: u.id, label: u.name })),
+              ]}
+            />
           )}
-          <select
-            aria-label="Filter by follow-up"
+          <AdminSelect
+            ariaLabel="Filter by follow-up"
             value={followupFilter}
-            onChange={(e) => setFollowupFilter(e.target.value)}
-            className="border border-black bg-white px-2 py-2 text-xs text-black"
-          >
-            <option value="ALL">All Follow-ups</option>
-            <option value="OVERDUE">Overdue</option>
-            <option value="TODAY">Due Today</option>
-            <option value="UPCOMING">Upcoming</option>
-            <option value="PENDING">Any Pending</option>
-            <option value="NONE">No Follow-up</option>
-          </select>
+            onChange={setFollowupFilter}
+            options={[
+              { value: "ALL", label: "All Follow-ups" },
+              { value: "OVERDUE", label: "Overdue" },
+              { value: "TODAY", label: "Due Today" },
+              { value: "UPCOMING", label: "Upcoming" },
+              { value: "PENDING", label: "Any Pending" },
+              { value: "NONE", label: "No Follow-up" },
+            ]}
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black pt-3 text-xs">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <span>From:</span>
-              <input
-                type="date"
-                aria-label="Created from date"
+              <AdminDatePicker
+                ariaLabel="Created from date"
+                compact
                 value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="border border-black bg-white px-2 py-1 text-xs"
+                onChange={setDateFrom}
+                placeholder="Start date"
+                className="w-36"
               />
-            </label>
-            <label className="flex items-center gap-1">
+            </div>
+            <div className="flex items-center gap-1.5">
               <span>To:</span>
-              <input
-                type="date"
-                aria-label="Created to date"
+              <AdminDatePicker
+                ariaLabel="Created to date"
+                compact
                 value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="border border-black bg-white px-2 py-1 text-xs"
+                onChange={setDateTo}
+                placeholder="End date"
+                className="w-36"
               />
-            </label>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <span>
@@ -389,36 +394,30 @@ export function LeadsWorkspace({
                     </td>
                     <td className="p-3">{LEAD_SOURCE_LABEL[lead.source]}</td>
                     <td className="p-3">
-                      <select
-                        aria-label={`Stage for ${lead.name}`}
+                      <AdminSelect
+                        ariaLabel={`Stage for ${lead.name}`}
+                        compact
                         disabled={busy}
                         value={lead.status}
-                        onChange={(e) => updateStage(lead.id, e.target.value as LeadStageValue)}
-                        className="border border-black bg-white px-2 py-1 text-xs disabled:opacity-40"
-                      >
-                        {LEAD_STAGES.map((s) => (
-                          <option key={s.value} value={s.value}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(v) => updateStage(lead.id, v as LeadStageValue)}
+                        options={LEAD_STAGES.map((s) => ({ value: s.value, label: s.label }))}
+                        className="w-32"
+                      />
                     </td>
                     <td className="p-3">
                       {isAdmin ? (
-                        <select
-                          aria-label={`Assign staff for ${lead.name}`}
+                        <AdminSelect
+                          ariaLabel={`Assign staff for ${lead.name}`}
+                          compact
                           disabled={busy}
                           value={lead.assignedToUserId ?? ""}
-                          onChange={(e) => updateAssignee(lead.id, e.target.value)}
-                          className="border border-black bg-white px-2 py-1 text-xs disabled:opacity-40"
-                        >
-                          <option value="">Unassigned</option>
-                          {staffUsers.map((u) => (
-                            <option key={u.id} value={u.id}>
-                              {u.name}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(v) => updateAssignee(lead.id, v)}
+                          options={[
+                            { value: "", label: "Unassigned" },
+                            ...staffUsers.map((u) => ({ value: u.id, label: u.name })),
+                          ]}
+                          className="w-36"
+                        />
                       ) : (
                         <span>
                           {lead.assignedToUserId
@@ -494,21 +493,15 @@ export function LeadsWorkspace({
                               : "Unassigned"}
                           </p>
                           <div className="flex items-center justify-between gap-1 border-t border-black pt-2">
-                            <select
-                              aria-label={`Move ${lead.name} stage`}
+                            <AdminSelect
+                              ariaLabel={`Move ${lead.name} stage`}
+                              compact
                               disabled={busy}
                               value={lead.status}
-                              onChange={(e) =>
-                                updateStage(lead.id, e.target.value as LeadStageValue)
-                              }
-                              className="w-28 border border-black bg-white px-1 py-0.5 text-[11px] disabled:opacity-40"
-                            >
-                              {LEAD_STAGES.map((s) => (
-                                <option key={s.value} value={s.value}>
-                                  {s.label}
-                                </option>
-                              ))}
-                            </select>
+                              onChange={(v) => updateStage(lead.id, v as LeadStageValue)}
+                              options={LEAD_STAGES.map((s) => ({ value: s.value, label: s.label }))}
+                              className="w-28"
+                            />
                             <Link href={`/crm/leads/${lead.id}`} className="underline font-bold">
                               Open
                             </Link>

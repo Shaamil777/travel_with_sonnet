@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import { ConfirmModal } from "@/components/admin/ConfirmModal";
+
 interface MasterPromptEditorProps {
   value: string;
   onChange: (value: string) => void;
@@ -38,17 +43,15 @@ export function MasterPromptEditor({
   value,
   onChange,
 }: MasterPromptEditorProps) {
+  const [pendingPreset, setPendingPreset] = useState<string | null>(null);
+
   function handlePresetSelect(prompt: string) {
-  if (value.trim() !== "") {
-    const confirmed = window.confirm(
-      "This will replace your existing prompt. Continue?"
-    );
-
-    if (!confirmed) return;
+    if (value.trim() !== "") {
+      setPendingPreset(prompt);
+      return;
+    }
+    onChange(prompt);
   }
-
-  onChange(prompt);
-}
   return (
     <div className="space-y-4">
 
@@ -116,6 +119,19 @@ export function MasterPromptEditor({
         </ul>
       </div>
 
+      <ConfirmModal
+        open={pendingPreset !== null}
+        title="Replace Master Prompt?"
+        message="This will replace your current master prompt text with the selected preset."
+        confirmLabel="Replace Prompt"
+        onCancel={() => setPendingPreset(null)}
+        onConfirm={() => {
+          if (pendingPreset !== null) {
+            onChange(pendingPreset);
+          }
+          setPendingPreset(null);
+        }}
+      />
     </div>
   );
 }

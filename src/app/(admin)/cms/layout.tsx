@@ -1,9 +1,11 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import "../admin.css";
 import { getCurrentCrmUser } from "@/lib/crmAuth";
 import { CmsSidebar } from "@/components/cms/CmsSidebar";
 import { CmsHeader } from "@/components/cms/CmsHeader";
+import { AdminBottomNav } from "@/components/admin/AdminBottomNav";
 
 async function AuthenticatedCmsShell({ children }: { children: ReactNode }) {
   const user = await getCurrentCrmUser();
@@ -30,12 +32,13 @@ async function AuthenticatedCmsShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-black md:flex-row">
+    <div className="admin-theme flex min-h-screen flex-col bg-[var(--admin-bg)] text-[var(--admin-text)] md:flex-row">
       <CmsSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <CmsHeader userName={user.name} role={user.role} />
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 p-4 pb-24 md:p-6 md:pb-6">{children}</main>
       </div>
+      <AdminBottomNav workspace="CMS" role={user.role} />
     </div>
   );
 }
