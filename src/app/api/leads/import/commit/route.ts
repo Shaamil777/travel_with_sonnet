@@ -165,7 +165,7 @@ export async function POST(req: Request) {
     if (rawDigits.length < 7 || phone.length > 30) {
       validationErrors.push("Phone must contain at least 7 digits (max 30 chars)");
     }
-    if (!EMAIL_REGEX.test(email) || email.length > 160) {
+    if (email && (!EMAIL_REGEX.test(email) || email.length > 160)) {
       validationErrors.push("Enter a valid email address");
     }
     if (travelersParsed.error) {
@@ -183,7 +183,8 @@ export async function POST(req: Request) {
     }
 
     try {
-      const matched = dbByPhone.get(normPhone) ?? dbByEmail.get(email) ?? null;
+      const matched =
+        dbByPhone.get(normPhone) ?? (email ? dbByEmail.get(email) : undefined) ?? null;
 
       if (matched) {
         if (duplicatePolicy === "SKIP") {
@@ -295,7 +296,7 @@ export async function POST(req: Request) {
       if (normPhone.length >= 7 && !dbByPhone.has(normPhone)) {
         dbByPhone.set(normPhone, { id: createdLead.id, name: createdLead.name });
       }
-      if (!dbByEmail.has(email)) {
+      if (email && !dbByEmail.has(email)) {
         dbByEmail.set(email, { id: createdLead.id, name: createdLead.name });
       }
 
