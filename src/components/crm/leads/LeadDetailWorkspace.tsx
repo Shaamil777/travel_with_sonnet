@@ -22,6 +22,7 @@ import type {
   CrmWhatsAppMessageRecord,
 } from "@/data/crm";
 import type { WhatsAppMode } from "@/lib/whatsapp";
+import { PackageDestinationPicker } from "@/components/shared/PackageDestinationPicker";
 
 interface LeadDetailWorkspaceProps {
   initialLead: CrmLeadRecord;
@@ -453,18 +454,12 @@ export function LeadDetailWorkspace({
                   className="w-full border border-black bg-white px-3 py-1.5 text-sm"
                 />
               </div>
-              <div>
-                <label htmlFor="detail-dest" className="mb-1 block text-xs font-bold uppercase">
-                  Destination
-                </label>
-                <input
-                  id="detail-dest"
-                  type="text"
-                  value={lead.destination}
-                  onChange={(e) => setLead({ ...lead, destination: e.target.value })}
-                  className="w-full border border-black bg-white px-3 py-1.5 text-sm"
-                />
-              </div>
+              <PackageDestinationPicker
+                id="detail-dest"
+                label="Destination"
+                value={lead.destination}
+                onChange={(val) => setLead((prev) => ({ ...prev, destination: val }))}
+              />
               <div>
                 <label htmlFor="detail-dates" className="mb-1 block text-xs font-bold uppercase">
                   Travel Dates

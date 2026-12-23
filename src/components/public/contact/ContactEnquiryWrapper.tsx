@@ -12,7 +12,7 @@ export function ContactEnquiryWrapper({ submitLabel }: { submitLabel?: string })
     ? PACKAGES_PAGE_DATA.packages.find((p) => p.slug === packageSlug)
     : null;
   const defaultDestination = matched
-    ? `${matched.title} (${matched.destination})`
+    ? matched.title
     : packageSlug ?? "";
 
   return (

@@ -10,6 +10,7 @@ import {
   type LeadStageValue,
 } from "@/lib/crmConstants";
 import type { CrmUserRecord } from "@/data/crm";
+import { PackageDestinationPicker } from "@/components/shared/PackageDestinationPicker";
 
 interface ManualLeadFormProps {
   staffUsers: CrmUserRecord[];
@@ -198,19 +199,12 @@ export function ManualLeadForm({ staffUsers, isAdmin = true }: ManualLeadFormPro
           2. Travel &amp; Enquiry Details
         </legend>
         <div className="grid gap-4 md:grid-cols-3">
-          <div>
-            <label htmlFor="lead-destination" className="mb-1 block text-xs font-bold uppercase">
-              Target Destination
-            </label>
-            <input
-              id="lead-destination"
-              type="text"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-              placeholder="e.g., Meghalaya & Kaziranga"
-              className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-            />
-          </div>
+          <PackageDestinationPicker
+            id="lead-destination"
+            label="Target Destination"
+            value={destination}
+            onChange={setDestination}
+          />
           <div>
             <label htmlFor="lead-dates" className="mb-1 block text-xs font-bold uppercase">
               Travel Dates / Requirements
