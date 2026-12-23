@@ -17,7 +17,7 @@ export function CrmSidebar({ role = "ADMIN" }: CrmSidebarProps) {
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 border-r border-[var(--admin-sidebar-border)] bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-text)] md:block">
+      <aside className="hidden w-64 shrink-0 border-r border-[var(--admin-sidebar-border)] bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-text)] md:sticky md:top-0 md:block md:h-dvh md:self-start md:overflow-y-auto">
         <div className="border-b border-[var(--admin-sidebar-border)] p-5">
           <p className="text-xs uppercase tracking-wider text-[var(--admin-accent)]">
             Travel with Sonnet
