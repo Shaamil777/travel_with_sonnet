@@ -252,7 +252,12 @@ export async function POST(req: Request) {
       },
     });
 
-    const analysis = analyzeImportRows(rows, appliedMapping, existingLeads);
+    const analysis = analyzeImportRows(
+      rows,
+      appliedMapping,
+      existingLeads,
+      headerRowNumber ?? 1,
+    );
 
     return NextResponse.json({
       sourceType,
