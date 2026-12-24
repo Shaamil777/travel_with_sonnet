@@ -531,7 +531,68 @@ const MAPPING_PRIORITY: ImportFieldKey[] = [
 const PHONE_VALUE_CHARS_REGEX = /^[+\d\s().-]+$/;
 const DATE_LIKE_REGEX = /^\d{1,4}[/-]\d{1,2}[/-]\d{1,4}$/;
 const SMALL_INT_PAX_REGEX = /^\d{1,2}$/;
+const PERSON_NAME_VALUE_REGEX = /^[A-Za-z][A-Za-z .']*$/;
 const MAX_SAMPLE_VALUES = 10;
+
+const SERIAL_HEADER_KEYS = new Set([
+  "s no",
+  "sno",
+  "sl no",
+  "slno",
+  "sl",
+  "sr no",
+  "srno",
+  "sr",
+  "serial",
+  "serial no",
+  "serial number",
+  "no",
+  "num",
+  "number",
+  "id",
+  "lead id",
+  "row",
+  "row no",
+  "index",
+  "idx",
+  "seq",
+  "hash",
+]);
+
+function isSerialLikeHeader(header: string): boolean {
+  const trimmed = header.trim();
+  if (trimmed === "#" || trimmed === "№") return true;
+  const norm = normalizeHeaderKey(header);
+  if (!norm) return false;
+  return (
+    SERIAL_HEADER_KEYS.has(norm) ||
+    norm.startsWith("serial ") ||
+    norm.startsWith("sr ") ||
+    norm.startsWith("sl ") ||
+    norm.endsWith(" id") ||
+    norm.endsWith(" serial")
+  );
+}
+
+function isSequentialCounterColumn(samples: string[]): boolean {
+  if (samples.length < 2) return false;
+  const nums: number[] = [];
+  for (const sample of samples) {
+    const trimmed = sample.trim();
+    if (!/^\d+$/.test(trimmed)) return false;
+    nums.push(Number(trimmed));
+  }
+  for (let i = 1; i < nums.length; i++) {
+    if (nums[i] !== nums[i - 1] + 1) return false;
+  }
+  return true;
+}
+
+function isLikelyPersonNameValue(val: string): boolean {
+  const trimmed = val.trim();
+  if (trimmed.length < 2 || trimmed.length > 60) return false;
+  return PERSON_NAME_VALUE_REGEX.test(trimmed);
+}
 
 function getColumnNonEmptySamples(
   header: string,
@@ -573,6 +634,7 @@ function detectBestColumnByValue(
   sampleRows: Record<string, string>[],
   matcher: (value: string) => boolean,
   minRatio: number,
+  shouldSkipColumn?: (header: string, samples: string[]) => boolean,
 ): string | null {
   let bestHeader: string | null = null;
   let bestRatio = 0;
@@ -582,6 +644,7 @@ function detectBestColumnByValue(
     if (usedHeaders.has(header)) continue;
     const samples = getColumnNonEmptySamples(header, sampleRows);
     if (samples.length === 0) continue;
+    if (shouldSkipColumn?.(header, samples)) continue;
 
     const matchCount = samples.filter(matcher).length;
     const ratio = matchCount / samples.length;
@@ -684,6 +747,21 @@ export function suggestColumnMappingWithMeta(
       }
     }
 
+    if (!mapping.name) {
+      for (const header of headers) {
+        if (usedHeaders.has(header)) continue;
+        const samples = getColumnNonEmptySamples(header, sampleRows);
+        if (samples.length === 0) continue;
+        const matchCount = samples.filter(isLikelyPersonNameValue).length;
+        if (matchCount / samples.length > 0.5) {
+          mapping.name = header;
+          matchSources.name = "value";
+          usedHeaders.add(header);
+          break;
+        }
+      }
+    }
+
     if (!mapping.numTravelers) {
       const detectedPaxCol = detectBestColumnByValue(
         headers,
@@ -691,6 +769,8 @@ export function suggestColumnMappingWithMeta(
         sampleRows,
         isLikelyTravelersValue,
         0.7,
+        (header, samples) =>
+          isSerialLikeHeader(header) || isSequentialCounterColumn(samples),
       );
       if (detectedPaxCol) {
         mapping.numTravelers = detectedPaxCol;
@@ -769,6 +849,7 @@ export function analyzeImportRows(
   rawRows: Record<string, string>[],
   mapping: LeadColumnMapping,
   existingLeads: ExistingLeadSnapshot[],
+  headerRowNumber = 1,
 ): ImportAnalysisResult {
   const dbByPhone = new Map<string, ExistingLeadSnapshot>();
   const dbByEmail = new Map<string, ExistingLeadSnapshot>();
@@ -795,7 +876,7 @@ export function analyzeImportRows(
 
   for (let i = 0; i < rawRows.length; i++) {
     const raw = rawRows[i];
-    const rowNumber = i + 2; // row 1 is header
+    const rowNumber = headerRowNumber + i + 1;
 
     const firstName = getMappedValue(raw, mapping, "name");
     const lastName = getMappedValue(raw, mapping, "lastName");
