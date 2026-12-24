@@ -1,15 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { AlertCircle, Plus } from "lucide-react";
 import {
-  ACTIVITY_TYPE_LABEL,
+  LEAD_SOURCES,
   LEAD_STAGES,
-  LEAD_STAGE_LABEL,
   getFollowupState,
 } from "@/lib/crmConstants";
 import type { CrmActivityRecord, CrmLeadRecord, CrmUserRecord } from "@/data/crm";
 import { ManualLeadModal } from "@/components/crm/leads/ManualLeadModal";
+import { DashboardKpiGrid } from "@/components/crm/dashboard/DashboardKpiGrid";
+import {
+  DashboardPipelineAndSources,
+  type LeadSourceMetric,
+  type PipelineStageMetric,
+  type StaffWorkloadMetric,
+} from "@/components/crm/dashboard/DashboardPipelineAndSources";
+import { DashboardQueues } from "@/components/crm/dashboard/DashboardQueues";
 
 interface CrmDashboardViewProps {
   leads: CrmLeadRecord[];
@@ -17,6 +25,16 @@ interface CrmDashboardViewProps {
   users: CrmUserRecord[];
   isAdmin?: boolean;
   scopeLabel?: string;
+}
+
+const ACTIVE_PIPELINE_STAGES = new Set(["CONTACTED", "FOLLOW_UP", "INTERESTED"]);
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function parseLeadDateMs(raw: string): number {
+  if (!raw) return 0;
+  const isoCandidate = raw.includes("T") ? raw : `${raw.replace(" ", "T")}:00Z`;
+  const ms = Date.parse(isoCandidate);
+  return Number.isFinite(ms) ? ms : 0;
 }
 
 export function CrmDashboardView({
@@ -27,48 +45,141 @@ export function CrmDashboardView({
   scopeLabel = "Viewing all agency leads (Admin)",
 }: CrmDashboardViewProps) {
   const [addLeadOpen, setAddLeadOpen] = useState(false);
-  const activeStaff = users.filter((u) => u.status === "ACTIVE");
-  const userMap = new Map(users.map((u) => [u.id, u.name]));
+  const [renderedAtMs] = useState(() => Date.now());
 
-  const stageCounts = LEAD_STAGES.map((stage) => ({
-    ...stage,
-    count: leads.filter((l) => l.status === stage.value).length,
-  }));
+  const {
+    activeStaff,
+    userMap,
+    newLast7Days,
+    newCount,
+    activePipelineCount,
+    convertedCount,
+    conversionRate,
+    overdueLeads,
+    dueTodayLeads,
+    unassignedCount,
+    attentionQueue,
+    stageMetrics,
+    sourceMetrics,
+    staffWorkload,
+  } = useMemo(() => {
+    const active = users.filter((u) => u.status === "ACTIVE");
+    const usersById = new Map(users.map((u) => [u.id, u.name]));
+    const total = leads.length;
+    const nowCutoff = renderedAtMs - SEVEN_DAYS_MS;
 
-  const overdueLeads = leads.filter(
-    (l) => getFollowupState(l.nextFollowupDate, l.status) === "OVERDUE",
-  );
-  const dueTodayLeads = leads.filter(
-    (l) => getFollowupState(l.nextFollowupDate, l.status) === "TODAY",
-  );
-  const pendingFollowups = leads.filter((l) => {
-    const state = getFollowupState(l.nextFollowupDate, l.status);
-    return state === "OVERDUE" || state === "TODAY" || state === "UPCOMING";
-  });
+    let recent7d = 0;
+    let newTotal = 0;
+    let activePipe = 0;
+    let converted = 0;
+    let unassigned = 0;
+    const overdue: CrmLeadRecord[] = [];
+    const dueToday: CrmLeadRecord[] = [];
 
-  const attentionQueue = [...overdueLeads, ...dueTodayLeads].slice(0, 8);
-  const newCount = leads.filter((l) => l.status === "NEW").length;
-  const convertedCount = leads.filter((l) => l.status === "CONVERTED").length;
+    for (const lead of leads) {
+      if (parseLeadDateMs(lead.createdAt) >= nowCutoff) recent7d++;
+      if (lead.status === "NEW") newTotal++;
+      if (ACTIVE_PIPELINE_STAGES.has(lead.status)) activePipe++;
+      if (lead.status === "CONVERTED") converted++;
+      if (!lead.assignedToUserId) unassigned++;
+
+      const followupState = getFollowupState(lead.nextFollowupDate, lead.status);
+      if (followupState === "OVERDUE") overdue.push(lead);
+      else if (followupState === "TODAY") dueToday.push(lead);
+    }
+
+    const stages: PipelineStageMetric[] = LEAD_STAGES.map((stage) => {
+      const count = leads.filter((l) => l.status === stage.value).length;
+      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+      return {
+        value: stage.value,
+        label: stage.label,
+        description: stage.description,
+        count,
+        pct,
+      };
+    });
+
+    const sources: LeadSourceMetric[] = LEAD_SOURCES.map((src) => {
+      const count = leads.filter((l) => l.source === src.value).length;
+      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+      return {
+        value: src.value,
+        label: src.label,
+        count,
+        pct,
+      };
+    });
+
+    const workload: StaffWorkloadMetric[] = active
+      .map((member) => {
+        const assignedLeads = leads.filter(
+          (l) => l.assignedToUserId === member.id,
+        );
+        return {
+          id: member.id,
+          name: member.name,
+          role: member.role,
+          assignedCount: assignedLeads.length,
+          convertedCount: assignedLeads.filter((l) => l.status === "CONVERTED")
+            .length,
+        };
+      })
+      .sort((a, b) => b.assignedCount - a.assignedCount);
+
+    return {
+      activeStaff: active,
+      userMap: usersById,
+      newLast7Days: recent7d,
+      newCount: newTotal,
+      activePipelineCount: activePipe,
+      convertedCount: converted,
+      conversionRate: total > 0 ? (converted / total) * 100 : 0,
+      overdueLeads: overdue,
+      dueTodayLeads: dueToday,
+      unassignedCount: unassigned,
+      attentionQueue: [...overdue, ...dueToday].slice(0, 8),
+      stageMetrics: stages,
+      sourceMetrics: sources,
+      staffWorkload: workload,
+    };
+  }, [leads, users, renderedAtMs]);
 
   return (
-    <div className="space-y-8 bg-white text-black">
-      {/* 01 / Header & Quick Actions */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black pb-4">
-        <div>
-          <p className="text-xs uppercase tracking-wider">01 / CRM Dashboard</p>
-          <h1 className="mt-1 text-2xl font-bold">Sales &amp; Enquiry Overview</h1>
-          <p className="mt-1 text-xs">{scopeLabel}</p>
+    <div className="space-y-6 text-[var(--admin-text)]">
+      {/* Header & Quick Actions */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--admin-border)] pb-4">
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-primary)]">
+            01 / CRM Dashboard
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--admin-text)]">
+            Sales &amp; Enquiry Overview
+          </h1>
+          <span className="inline-block rounded-full border border-[var(--admin-border)] bg-[var(--admin-surface-creme)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--admin-text-muted)]">
+            {scopeLabel}
+          </span>
         </div>
+
         <div className="flex flex-wrap gap-2 text-xs">
-          <Link href="/crm/leads?followup=OVERDUE" className="border border-black px-3 py-2">
+          <Link
+            href="/crm/leads?followup=OVERDUE"
+            className={`inline-flex items-center gap-1.5 rounded-[var(--admin-radius-sm)] border px-3.5 py-2 font-semibold transition-colors ${
+              overdueLeads.length > 0
+                ? "border-[var(--admin-danger)]/40 bg-[var(--admin-danger-bg)] text-[var(--admin-danger)] hover:border-[var(--admin-danger)]"
+                : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text)] hover:border-[var(--admin-primary)]"
+            }`}
+          >
+            <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
             View Overdue ({overdueLeads.length})
           </Link>
           <button
             type="button"
             onClick={() => setAddLeadOpen(true)}
-            className="rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-4 py-2 font-bold text-white transition-colors hover:bg-[var(--admin-primary-hover)]"
+            className="inline-flex items-center gap-1.5 rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-4 py-2 font-semibold text-white shadow-[var(--admin-shadow-sm)] transition-colors hover:bg-[var(--admin-primary-hover)]"
           >
-            + Add Manual Lead
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Add Manual Lead
           </button>
         </div>
       </div>
@@ -80,143 +191,35 @@ export function CrmDashboardView({
         isAdmin={isAdmin}
       />
 
-      {/* 02 / Primary KPI Strip */}
-      <section aria-labelledby="kpi-heading" className="space-y-3">
-        <h2 id="kpi-heading" className="text-sm font-bold uppercase tracking-wider">
-          Key Metrics
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Link href="/crm/leads" className="border border-black p-4 hover:underline">
-            <p className="text-xs uppercase">Total Leads</p>
-            <p className="mt-2 text-3xl font-bold">{leads.length}</p>
-          </Link>
-          <Link href="/crm/leads?status=NEW" className="border border-black p-4 hover:underline">
-            <p className="text-xs uppercase">New Enquiries</p>
-            <p className="mt-2 text-3xl font-bold">{newCount}</p>
-          </Link>
-          <Link href="/crm/leads?followup=PENDING" className="border border-black p-4 hover:underline">
-            <p className="text-xs uppercase">Pending Follow-ups</p>
-            <p className="mt-2 text-3xl font-bold">{pendingFollowups.length}</p>
-          </Link>
-          <Link href="/crm/leads?followup=OVERDUE" className="border border-black p-4 hover:underline">
-            <p className="text-xs uppercase">Overdue Follow-ups</p>
-            <p className="mt-2 text-3xl font-bold">{overdueLeads.length}</p>
-          </Link>
-          <Link href="/crm/leads?status=CONVERTED" className="border border-black p-4 hover:underline">
-            <p className="text-xs uppercase">Converted</p>
-            <p className="mt-2 text-3xl font-bold">{convertedCount}</p>
-          </Link>
-        </div>
-      </section>
+      {/* 6 Primary KPI Cards */}
+      <DashboardKpiGrid
+        totalLeads={leads.length}
+        newLast7Days={newLast7Days}
+        newCount={newCount}
+        activePipelineCount={activePipelineCount}
+        convertedCount={convertedCount}
+        conversionRate={conversionRate}
+        overdueCount={overdueLeads.length}
+        unassignedCount={unassignedCount}
+        dueTodayCount={dueTodayLeads.length}
+        isAdmin={isAdmin}
+      />
 
-      {/* 03 / 6-Stage Sales Pipeline Breakdown */}
-      <section aria-labelledby="pipeline-summary-heading" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 id="pipeline-summary-heading" className="text-sm font-bold uppercase tracking-wider">
-            Sales Pipeline Breakdown (6 Stages)
-          </h2>
-          <Link href="/crm/leads" className="text-xs underline">
-            Open Full Pipeline →
-          </Link>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          {stageCounts.map((stage, idx) => (
-            <Link
-              key={stage.value}
-              href={`/crm/leads?status=${stage.value}`}
-              className="border border-black p-4 hover:underline"
-            >
-              <p className="text-[11px] uppercase">
-                0{idx + 1} / {stage.label}
-              </p>
-              <p className="mt-2 text-2xl font-bold">{stage.count}</p>
-              <p className="mt-1 text-[11px]">{stage.description}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* 6-Stage Pipeline + Lead Sources + Admin Staff Workload */}
+      <DashboardPipelineAndSources
+        stages={stageMetrics}
+        sources={sourceMetrics}
+        staffWorkload={staffWorkload}
+        totalLeads={leads.length}
+        isAdmin={isAdmin}
+      />
 
-      {/* 04 & 05 / Follow-up Attention Queue + Recent Activity */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="followup-queue-heading" className="border border-black p-5">
-          <div className="mb-4 flex items-center justify-between border-b border-black pb-2">
-            <h2 id="followup-queue-heading" className="text-sm font-bold uppercase tracking-wider">
-              Follow-up Attention Queue ({attentionQueue.length})
-            </h2>
-            <Link href="/crm/leads?followup=OVERDUE" className="text-xs underline">
-              View All →
-            </Link>
-          </div>
-
-          {attentionQueue.length === 0 ? (
-            <p className="text-xs">No overdue or due-today follow-ups.</p>
-          ) : (
-            <ul className="divide-y divide-black">
-              {attentionQueue.map((lead) => {
-                const state = getFollowupState(lead.nextFollowupDate, lead.status);
-                const staffName = lead.assignedToUserId
-                  ? userMap.get(lead.assignedToUserId) ?? "Unassigned"
-                  : "Unassigned";
-                return (
-                  <li key={lead.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs">
-                    <div>
-                      <p className="font-bold">
-                        {lead.name}{" "}
-                        <span className="ml-1 border border-black px-1.5 py-0.5 text-[10px]">
-                          {state}
-                        </span>
-                      </p>
-                      <p className="mt-0.5">
-                        {lead.destination || "No destination"} · {LEAD_STAGE_LABEL[lead.status]} ·{" "}
-                        {staffName}
-                      </p>
-                      <p className="mt-0.5">Follow-up Date: {lead.nextFollowupDate}</p>
-                    </div>
-                    <Link href={`/crm/leads/${lead.id}`} className="border border-black px-2.5 py-1 font-bold">
-                      Open →
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section aria-labelledby="recent-activity-heading" className="border border-black p-5">
-          <div className="mb-4 flex items-center justify-between border-b border-black pb-2">
-            <h2 id="recent-activity-heading" className="text-sm font-bold uppercase tracking-wider">
-              Recent Lead Activity
-            </h2>
-            <Link href="/crm/leads" className="text-xs underline">
-              All Leads →
-            </Link>
-          </div>
-
-          {activities.length === 0 ? (
-            <p className="text-xs">No recent activity recorded yet.</p>
-          ) : (
-            <ul className="divide-y divide-black">
-              {activities.slice(0, 8).map((act) => (
-                <li key={act.id} className="py-3 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="border border-black px-1.5 py-0.5 font-bold">
-                      {ACTIVITY_TYPE_LABEL[act.activityType]}
-                    </span>
-                    <span>{act.createdAt}</span>
-                  </div>
-                  <p className="mt-1">{act.description}</p>
-                  <p className="mt-1">
-                    By <strong>{act.userName}</strong> ·{" "}
-                    <Link href={`/crm/leads/${act.leadId}`} className="underline">
-                      View Lead →
-                    </Link>
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+      {/* Follow-up Attention Queue + Recent Activity Feed */}
+      <DashboardQueues
+        attentionQueue={attentionQueue}
+        activities={activities}
+        userMap={userMap}
+      />
     </div>
   );
 }
