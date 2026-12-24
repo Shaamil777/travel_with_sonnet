@@ -69,6 +69,7 @@ export function AdminDatePicker({
   const parsedVal = parseIsoDate(value);
 
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const [viewYear, setViewYear] = useState(parsedVal?.year ?? today.year);
   const [viewMonth, setViewMonth] = useState(parsedVal?.month ?? today.month);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -97,6 +98,13 @@ export function AdminDatePicker({
       const p = parseIsoDate(value);
       setViewYear(p?.year ?? today.year);
       setViewMonth(p?.month ?? today.month);
+      if (rootRef.current) {
+        const rect = rootRef.current.getBoundingClientRect();
+        const bottomReserve = window.innerWidth < 768 ? 84 : 16;
+        const spaceBelow = window.innerHeight - rect.bottom - bottomReserve;
+        const spaceAbove = rect.top - 16;
+        setOpenUpward(spaceBelow < 290 && spaceAbove > spaceBelow);
+      }
     }
     setOpen((prev) => !prev);
   };
@@ -139,13 +147,11 @@ export function AdminDatePicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={handleToggle}
-        className={`flex w-full items-center justify-between gap-2 rounded-[var(--admin-radius-sm)] border bg-[var(--admin-surface)] text-left text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] transition-colors disabled:cursor-not-allowed disabled:bg-[var(--admin-surface-creme)] disabled:opacity-50 ${
-          compact ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-xs"
-        } ${
-          open
+        className={`flex w-full items-center justify-between gap-2 rounded-[var(--admin-radius-sm)] border bg-[var(--admin-surface)] text-left text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] transition-colors disabled:cursor-not-allowed disabled:bg-[var(--admin-surface-creme)] disabled:opacity-50 ${compact ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-xs"
+          } ${open
             ? "border-[var(--admin-primary)] ring-2 ring-[#5b2d90]/15"
             : "border-[var(--admin-border)] hover:border-[var(--admin-primary)]"
-        }`}
+          }`}
       >
         <span className={`truncate ${selectedIso ? "font-medium" : "text-[var(--admin-text-muted)]"}`}>
           {selectedIso ? formatReadable(selectedIso) : placeholder}
@@ -170,7 +176,9 @@ export function AdminDatePicker({
         <div
           role="dialog"
           aria-label="Choose date"
-          className="absolute left-0 z-40 mt-1 w-64 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3 text-xs text-[var(--admin-text)] shadow-xl"
+          className={`absolute left-0 z-20 w-64 max-w-[calc(100vw-2rem)] rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3 text-xs text-[var(--admin-text)] shadow-xl ${
+            openUpward ? "bottom-full mb-1" : "top-full mt-1"
+          }`}
         >
           {/* Month Navigation */}
           <div className="mb-2 flex items-center justify-between">
@@ -222,13 +230,12 @@ export function AdminDatePicker({
                     onChange(iso);
                     setOpen(false);
                   }}
-                  className={`rounded py-1 text-[11px] transition-colors ${
-                    isSelected
-                      ? "bg-[var(--admin-primary)] font-bold text-white"
-                      : isToday
-                        ? "border border-[var(--admin-accent)] bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent-text)]"
-                        : "text-[var(--admin-text)] hover:bg-[var(--admin-surface-creme)]"
-                  }`}
+                  className={`rounded py-1 text-[11px] transition-colors ${isSelected
+                    ? "bg-[var(--admin-primary)] font-bold text-white"
+                    : isToday
+                      ? "border border-[var(--admin-accent)] bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent-text)]"
+                      : "text-[var(--admin-text)] hover:bg-[var(--admin-surface-creme)]"
+                    }`}
                 >
                   {day}
                 </button>

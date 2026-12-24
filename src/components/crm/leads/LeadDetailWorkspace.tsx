@@ -1,17 +1,21 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ACTIVITY_TYPE_LABEL,
+  CalendarClock,
+  Play,
+  Save,
+  Square,
+  UserRound,
+  Workflow,
+  Zap,
+} from "lucide-react";
+import {
   ENROLLMENT_STATUS_LABEL,
-  LEAD_SOURCE_LABEL,
-  LEAD_STAGES,
-  MESSAGE_STATUS_LABEL,
   WHATSAPP_TEMPLATES,
   getFollowupState,
-  renderTemplatePreview,
+  type EnrollmentStatusValue,
   type LeadStageValue,
 } from "@/lib/crmConstants";
 import type {
@@ -26,6 +30,35 @@ import { PackageDestinationPicker } from "@/components/shared/PackageDestination
 import { AdminSelect } from "@/components/admin/AdminSelect";
 import { AdminDatePicker } from "@/components/admin/AdminDatePicker";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
+import { LeadDetailHeader } from "@/components/crm/leads/LeadDetailHeader";
+import { LeadWhatsAppPanel } from "@/components/crm/leads/LeadWhatsAppPanel";
+import { LeadActivityCard } from "@/components/crm/leads/LeadActivityCard";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+const FOLLOWUP_BADGE_STYLE: Record<string, string> = {
+  OVERDUE: "bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]",
+  TODAY: "bg-[var(--admin-warning-bg)] text-[var(--admin-warning)]",
+  UPCOMING: "bg-[var(--admin-primary-soft)] text-[var(--admin-primary)]",
+  NONE: "bg-[var(--admin-surface-creme)] text-[var(--admin-text-muted)]",
+  COMPLETED: "bg-[var(--admin-success-bg)] text-[var(--admin-success)]",
+};
+
+const ENROLLMENT_BADGE_STYLE: Record<EnrollmentStatusValue, string> = {
+  ACTIVE: "bg-[var(--admin-success-bg)] text-[var(--admin-success)]",
+  PAUSED: "bg-[var(--admin-warning-bg)] text-[var(--admin-warning)]",
+  COMPLETED: "bg-[var(--admin-info-bg)] text-[var(--admin-info)]",
+  STOPPED: "bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]",
+};
+
+const INPUT_CLASS =
+  "w-full rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]/15";
 
 interface LeadDetailWorkspaceProps {
   initialLead: CrmLeadRecord;
@@ -319,500 +352,409 @@ export function LeadDetailWorkspace({
       ? activities
       : activities.filter((a) => a.activityType === activityFilter);
 
+  const isErrorNotice = Boolean(
+    notice &&
+      /^(failed|blocked|network error|select an enabled)/i.test(notice.trim()),
+  );
+
+  const dripProgressPct =
+    enrollment && enrollment.totalSteps > 0
+      ? Math.min(
+          100,
+          Math.round((enrollment.currentStep / enrollment.totalSteps) * 100),
+        )
+      : 0;
+
   return (
-    <div className="space-y-6 bg-white text-black">
+    <div className="min-w-0 max-w-full space-y-6 text-[var(--admin-text)]">
       {/* 01 / Header & Quick Controls */}
-      <div className="space-y-4 border-b border-black pb-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs">
-              <Link href="/crm" className="underline">
-                CRM
-              </Link>{" "}
-              /{" "}
-              <Link href="/crm/leads" className="underline">
-                Leads
-              </Link>{" "}
-              / <span>{lead.name}</span>
-            </p>
-            <h1 className="mt-1 text-2xl font-bold">{lead.name}</h1>
-            <p className="mt-1 text-xs">
-              {lead.phone} · {lead.email} · Source:{" "}
-              <strong>{LEAD_SOURCE_LABEL[lead.source]}</strong> · Created: {lead.createdAt}
-            </p>
-          </div>
-          <div className="flex gap-2 text-xs">
-            {isAdmin && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setDeleteModalOpen(true)}
-                className="border border-black px-3 py-1.5 disabled:opacity-40"
-              >
-                Delete Lead
-              </button>
-            )}
-            <Link href="/crm/leads" className="border border-black px-3 py-1.5">
-              ← Back to Leads
-            </Link>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 border border-black p-4 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="font-bold uppercase">Stage:</span>
-            <AdminSelect
-              ariaLabel="Lead pipeline stage"
-              compact
-              disabled={busy}
-              value={lead.status}
-              onChange={(v) => handleStageChange(v as LeadStageValue)}
-              options={LEAD_STAGES.map((s) => ({ value: s.value, label: s.label }))}
-              className="w-36"
-            />
-          </div>
-
-          {isAdmin && (
-            <div className="flex items-center gap-2">
-              <span className="font-bold uppercase">Assigned Staff:</span>
-              <AdminSelect
-                ariaLabel="Assigned staff member"
-                compact
-                disabled={busy}
-                value={lead.assignedToUserId ?? ""}
-                onChange={handleAssignStaff}
-                options={[
-                  { value: "", label: "Unassigned" },
-                  ...staffUsers.map((u) => ({ value: u.id, label: u.name })),
-                ]}
-                className="w-44"
-              />
-            </div>
-          )}
-
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleToggleOptOut}
-            className="border border-black px-3 py-1 font-bold disabled:opacity-40"
-          >
-            WhatsApp: {lead.isOptedOut ? "Opted Out (Click to Opt In)" : "Opted In (Click to Opt Out)"}
-          </button>
-        </div>
-      </div>
+      <LeadDetailHeader
+        lead={lead}
+        staffUsers={staffUsers}
+        isAdmin={isAdmin}
+        busy={busy}
+        onStageChange={handleStageChange}
+        onAssignStaff={handleAssignStaff}
+        onToggleOptOut={handleToggleOptOut}
+        onRequestDelete={() => setDeleteModalOpen(true)}
+      />
 
       {notice && (
-        <div role="status" className="border border-black p-3 text-xs">
-          <strong>Status:</strong> {notice}
+        <div
+          role={isErrorNotice ? "alert" : "status"}
+          className={`rounded-[var(--admin-radius-sm)] border px-4 py-3 text-xs font-medium ${
+            isErrorNotice
+              ? "border-[var(--admin-danger)]/40 bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]"
+              : "border-[var(--admin-primary)]/30 bg-[var(--admin-primary-soft)] text-[var(--admin-primary)]"
+          }`}
+        >
+          <strong>{isErrorNotice ? "Notice:" : "Status:"}</strong> {notice}
         </div>
       )}
 
       {/* Main 2-Column Workspace */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-3">
         {/* Left 2 Columns: Details, WhatsApp */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* 02 / Editable Customer & Trip Details */}
-          <form onSubmit={handleSaveDetails} className="space-y-4 border border-black p-5">
-            <h2 className="text-sm font-bold uppercase tracking-wider">
-              Customer &amp; Travel Requirements
-            </h2>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <label htmlFor="detail-name" className="mb-1 block text-xs font-bold uppercase">
-                  Customer Name
-                </label>
-                <input
-                  id="detail-name"
-                  type="text"
-                  value={lead.name}
-                  onChange={(e) => setLead({ ...lead, name: e.target.value })}
-                  className="w-full border border-black bg-white px-3 py-1.5 text-sm"
+          <Card className="min-w-0 w-full overflow-visible">
+            <CardHeader className="border-b border-[var(--admin-border)]">
+              <CardTitle className="flex items-center gap-2">
+                <UserRound
+                  className="h-4 w-4 text-[var(--admin-primary)]"
+                  aria-hidden="true"
                 />
-              </div>
-              <div>
-                <label htmlFor="detail-phone" className="mb-1 block text-xs font-bold uppercase">
-                  Phone
-                </label>
-                <input
-                  id="detail-phone"
-                  type="text"
-                  value={lead.phone}
-                  onChange={(e) => setLead({ ...lead, phone: e.target.value })}
-                  className="w-full border border-black bg-white px-3 py-1.5 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="detail-email" className="mb-1 block text-xs font-bold uppercase">
-                  Email
-                </label>
-                <input
-                  id="detail-email"
-                  type="email"
-                  value={lead.email}
-                  onChange={(e) => setLead({ ...lead, email: e.target.value })}
-                  className="w-full border border-black bg-white px-3 py-1.5 text-sm"
-                />
-              </div>
-              <PackageDestinationPicker
-                id="detail-dest"
-                label="Destination"
-                value={lead.destination}
-                onChange={(val) => setLead((prev) => ({ ...prev, destination: val }))}
-              />
-              <div>
-                <label htmlFor="detail-dates" className="mb-1 block text-xs font-bold uppercase">
-                  Travel Dates
-                </label>
-                <input
-                  id="detail-dates"
-                  type="text"
-                  value={lead.travelDates}
-                  onChange={(e) => setLead({ ...lead, travelDates: e.target.value })}
-                  className="w-full border border-black bg-white px-3 py-1.5 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="detail-group" className="mb-1 block text-xs font-bold uppercase">
-                  Group Size
-                </label>
-                <input
-                  id="detail-group"
-                  type="number"
-                  min={1}
-                  value={lead.numTravelers ?? ""}
-                  onChange={(e) =>
-                    setLead({
-                      ...lead,
-                      numTravelers: e.target.value ? Number(e.target.value) : null,
-                    })
-                  }
-                  className="w-full border border-black bg-white px-3 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="detail-notes" className="mb-1 block text-xs font-bold uppercase">
-                Enquiry Details
-              </label>
-              <textarea
-                id="detail-notes"
-                rows={3}
-                value={lead.additionalDetails}
-                onChange={(e) => setLead({ ...lead, additionalDetails: e.target.value })}
-                className="w-full border border-black bg-white px-3 py-1.5 text-sm"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={busy}
-              className="border border-black px-4 py-1.5 text-xs font-bold disabled:opacity-40"
-            >
-              {busy ? "Saving..." : "Save Lead Details"}
-            </button>
-          </form>
-
-          {/* 05 / Outbound WhatsApp Messaging Panel */}
-          <section className="space-y-4 border border-black p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider">
-                WhatsApp Business Messaging (Approved Templates)
-              </h2>
-              <span className="border border-black px-2 py-0.5 text-[11px]">
-                Mode: {whatsappMode === "LIVE" ? "Meta Cloud API (Live)" : "Sandbox"}
-              </span>
-            </div>
-
-            {lead.isOptedOut ? (
-              <div className="border border-black p-3 text-xs font-bold">
-                Customer has opted out of WhatsApp messaging. Outbound template sending is disabled.
-              </div>
-            ) : (
-              <div className="space-y-3">
+                Customer &amp; Travel Requirements
+              </CardTitle>
+              <CardDescription>
+                Update contact details, destination, dates, and enquiry notes
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSaveDetails} className="space-y-4">
+                <div className="grid min-w-0 gap-4 md:grid-cols-2">
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="detail-name"
+                      className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]"
+                    >
+                      Customer Name
+                    </label>
+                    <input
+                      id="detail-name"
+                      type="text"
+                      value={lead.name}
+                      onChange={(e) => setLead({ ...lead, name: e.target.value })}
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="detail-phone"
+                      className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]"
+                    >
+                      Phone
+                    </label>
+                    <input
+                      id="detail-phone"
+                      type="text"
+                      value={lead.phone}
+                      onChange={(e) => setLead({ ...lead, phone: e.target.value })}
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="detail-email"
+                      className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="detail-email"
+                      type="email"
+                      value={lead.email}
+                      onChange={(e) => setLead({ ...lead, email: e.target.value })}
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                  <PackageDestinationPicker
+                    id="detail-dest"
+                    label="Destination"
+                    variant="admin"
+                    value={lead.destination}
+                    onChange={(val) =>
+                      setLead((prev) => ({ ...prev, destination: val }))
+                    }
+                  />
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="detail-dates"
+                      className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]"
+                    >
+                      Travel Dates
+                    </label>
+                    <input
+                      id="detail-dates"
+                      type="text"
+                      value={lead.travelDates}
+                      onChange={(e) =>
+                        setLead({ ...lead, travelDates: e.target.value })
+                      }
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="detail-group"
+                      className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]"
+                    >
+                      Group Size
+                    </label>
+                    <input
+                      id="detail-group"
+                      type="number"
+                      min={1}
+                      value={lead.numTravelers ?? ""}
+                      onChange={(e) =>
+                        setLead({
+                          ...lead,
+                          numTravelers: e.target.value
+                            ? Number(e.target.value)
+                            : null,
+                        })
+                      }
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                </div>
                 <div>
-                  <label htmlFor="wa-template" className="mb-1 block text-xs font-bold uppercase">
-                    Select Approved Template
+                  <label
+                    htmlFor="detail-notes"
+                    className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]"
+                  >
+                    Enquiry Details
                   </label>
-                  <AdminSelect
-                    id="wa-template"
-                    value={selectedTemplate}
-                    onChange={setSelectedTemplate}
-                    options={WHATSAPP_TEMPLATES.map((t) => ({
-                      value: t.name,
-                      label: `${t.label} (${t.name})`,
-                    }))}
+                  <textarea
+                    id="detail-notes"
+                    rows={3}
+                    value={lead.additionalDetails}
+                    onChange={(e) =>
+                      setLead({ ...lead, additionalDetails: e.target.value })
+                    }
+                    className={INPUT_CLASS}
                   />
                 </div>
-
-                <div className="border border-black p-3 text-xs">
-                  <p className="font-bold uppercase">Message Preview:</p>
-                  <p className="mt-1">
-                    {renderTemplatePreview(selectedTemplate, {
-                      name: lead.name,
-                      destination: lead.destination,
-                    })}
-                  </p>
-                </div>
-
                 <button
-                  type="button"
+                  type="submit"
                   disabled={busy}
-                  onClick={() => void handleSendWhatsApp()}
-                  className="border border-black px-4 py-2 text-xs font-bold disabled:opacity-40"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-4 py-2 text-xs font-semibold text-white shadow-[var(--admin-shadow-sm)] transition-colors hover:bg-[var(--admin-primary-hover)] disabled:opacity-40 sm:w-auto"
                 >
-                  {busy ? "Sending..." : "Send WhatsApp Template"}
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  {busy ? "Saving..." : "Save Lead Details"}
                 </button>
-              </div>
-            )}
+              </form>
+            </CardContent>
+          </Card>
 
-            <div className="border-t border-black pt-4">
-              <p className="mb-2 text-xs font-bold uppercase">
-                Message History ({messages.length})
-              </p>
-              {messages.length === 0 ? (
-                <p className="text-xs">No WhatsApp messages dispatched to this lead yet.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {messages.map((m) => (
-                    <li key={m.id} className="border border-black p-3 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <code>{m.templateName}</code>
-                        <span className="border border-black px-1.5 py-0.5 font-bold">
-                          {MESSAGE_STATUS_LABEL[m.deliveryStatus]}
-                        </span>
-                      </div>
-                      <p className="mt-1.5">{m.messageContent}</p>
-                      <p className="mt-1 text-[11px]">
-                        Sent by {m.sentByUserName} · {m.sentAt} · ID: <code>{m.externalMessageId || "N/A"}</code>
-                      </p>
-                      {m.failureReason && (
-                        <p className="mt-1 text-[11px] font-bold">
-                          Failure: {m.failureReason}
-                        </p>
-                      )}
-                      {whatsappMode === "SANDBOX" &&
-                        (m.deliveryStatus === "SENT" || m.deliveryStatus === "DELIVERED") && (
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            {m.deliveryStatus === "SENT" && (
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => void handleSimulateDelivery(m.id, "DELIVERED")}
-                                className="border border-black px-2 py-0.5 text-[11px] disabled:opacity-40"
-                              >
-                                Simulate Delivered
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void handleSimulateDelivery(m.id, "READ")}
-                              className="border border-black px-2 py-0.5 text-[11px] disabled:opacity-40"
-                            >
-                              Simulate Read
-                            </button>
-                          </div>
-                        )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
+          {/* 05 / Outbound WhatsApp Messaging Panel */}
+          <LeadWhatsAppPanel
+            lead={lead}
+            messages={messages}
+            selectedTemplate={selectedTemplate}
+            onTemplateChange={setSelectedTemplate}
+            onSendWhatsApp={() => void handleSendWhatsApp()}
+            onSimulateDelivery={(messageId, status) =>
+              void handleSimulateDelivery(messageId, status)
+            }
+            whatsappMode={whatsappMode}
+            busy={busy}
+          />
         </div>
 
         {/* Right Column: Follow-up, Drip Status, Notes & Activity Timeline */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* 03 / Follow-up & Reminder Card */}
-          <form onSubmit={handleSaveFollowup} className="space-y-3 border border-black p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold uppercase tracking-wider">Next Follow-up</h2>
-              <span className="border border-black px-2 py-0.5 text-[11px] font-bold">
-                {followupState}
-              </span>
-            </div>
-            <AdminDatePicker
-              ariaLabel="Next follow-up date"
-              value={lead.nextFollowupDate ?? ""}
-              onChange={(val) => setLead({ ...lead, nextFollowupDate: val || null })}
-              placeholder="Select follow-up date"
-            />
-            <div className="flex gap-2 text-xs">
-              <button
-                type="submit"
-                disabled={busy}
-                className="border border-black px-3 py-1.5 font-bold disabled:opacity-40"
-              >
-                Save Follow-up
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleClearFollowup}
-                className="border border-black px-3 py-1.5 disabled:opacity-40"
-              >
-                Clear
-              </button>
-            </div>
-          </form>
+          <Card
+            className={`min-w-0 w-full overflow-visible ${
+              followupState === "OVERDUE"
+                ? "border-[var(--admin-danger)]/40"
+                : followupState === "TODAY"
+                  ? "border-[var(--admin-accent)]"
+                  : ""
+            }`}
+          >
+            <CardHeader className="border-b border-[var(--admin-border)]">
+              <CardTitle className="flex items-center gap-2">
+                <CalendarClock
+                  className="h-4 w-4 text-[var(--admin-primary)]"
+                  aria-hidden="true"
+                />
+                Next Follow-up
+              </CardTitle>
+              <CardDescription>Schedule your next call or message</CardDescription>
+              <CardAction>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                    FOLLOWUP_BADGE_STYLE[followupState] ??
+                    FOLLOWUP_BADGE_STYLE.NONE
+                  }`}
+                >
+                  {followupState}
+                </span>
+              </CardAction>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSaveFollowup} className="space-y-3">
+                <AdminDatePicker
+                  ariaLabel="Next follow-up date"
+                  value={lead.nextFollowupDate ?? ""}
+                  onChange={(val) =>
+                    setLead({ ...lead, nextFollowupDate: val || null })
+                  }
+                  placeholder="Select follow-up date"
+                />
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="flex-1 rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-3 py-2 font-semibold text-white shadow-[var(--admin-shadow-sm)] transition-colors hover:bg-[var(--admin-primary-hover)] disabled:opacity-40 sm:flex-none"
+                  >
+                    Save Follow-up
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleClearFollowup}
+                    className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 font-medium text-[var(--admin-text)] transition-colors hover:border-[var(--admin-primary)] disabled:opacity-40"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
 
           {/* 04 / Drip Sequence Enrollment Card */}
-          <section className="space-y-3 border border-black p-5 text-xs">
-            <h2 className="text-sm font-bold uppercase tracking-wider">
-              WhatsApp Drip Automation
-            </h2>
-            {enrollment ? (
-              <div className="space-y-1.5">
-                <p>
-                  <strong>Sequence:</strong> {enrollment.sequenceName}
-                </p>
-                <p>
-                  <strong>Status:</strong>{" "}
-                  <span className="border border-black px-1.5 py-0.5 font-bold">
-                    {ENROLLMENT_STATUS_LABEL[enrollment.status]}
-                  </span>
-                </p>
-                <p>
-                  <strong>Progress:</strong> Step {enrollment.currentStep} of {enrollment.totalSteps}
-                </p>
-                <p>
-                  <strong>Next Run:</strong> {enrollment.nextRunTime ?? "None"}
-                </p>
-                {enrollment.stopReason && (
-                  <p>
-                    <strong>Stop Reason:</strong> {enrollment.stopReason}
-                  </p>
-                )}
+          <Card className="min-w-0 w-full overflow-visible">
+            <CardHeader className="border-b border-[var(--admin-border)]">
+              <CardTitle className="flex items-center gap-2">
+                <Workflow
+                  className="h-4 w-4 text-[var(--admin-primary)]"
+                  aria-hidden="true"
+                />
+                WhatsApp Drip Automation
+              </CardTitle>
+              <CardDescription>
+                Automated follow-up sequence status &amp; controls
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 text-xs">
+              {enrollment ? (
+                <div className="space-y-2.5 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-bg)] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-[var(--admin-text)]">
+                      {enrollment.sequenceName}
+                    </p>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${ENROLLMENT_BADGE_STYLE[enrollment.status]}`}
+                    >
+                      {ENROLLMENT_STATUS_LABEL[enrollment.status]}
+                    </span>
+                  </div>
 
-                {isAdmin && enrollment.status === "ACTIVE" && (
-                  <div className="flex flex-wrap gap-2 pt-2">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] text-[var(--admin-text-muted)]">
+                      <span>Progress</span>
+                      <span className="font-semibold tabular-nums text-[var(--admin-text)]">
+                        Step {enrollment.currentStep} of {enrollment.totalSteps}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--admin-surface-creme)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--admin-primary)] transition-all duration-300"
+                        style={{ width: `${dripProgressPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-[var(--admin-text-muted)]">
+                    Next Run:{" "}
+                    <strong className="font-medium text-[var(--admin-text)]">
+                      {enrollment.nextRunTime ?? "None"}
+                    </strong>
+                  </p>
+                  {enrollment.stopReason && (
+                    <p className="text-[11px] text-[var(--admin-text-muted)]">
+                      Stop Reason:{" "}
+                      <strong className="font-medium text-[var(--admin-text)]">
+                        {enrollment.stopReason}
+                      </strong>
+                    </p>
+                  )}
+
+                  {isAdmin && enrollment.status === "ACTIVE" && (
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleEnrollmentAction("STOP")}
-                      className="border border-black px-2.5 py-1 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/40 bg-[var(--admin-surface)] px-3 py-1.5 text-[11px] font-semibold text-[var(--admin-danger)] transition-colors hover:bg-[var(--admin-danger-bg)] disabled:opacity-40"
                     >
+                      <Square className="h-3 w-3" aria-hidden="true" />
                       Stop Automation
                     </button>
-                  </div>
-                )}
+                  )}
 
-                {isAdmin &&
-                  enrollment.status === "STOPPED" &&
-                  enrollment.stopReason === "MANUAL" &&
-                  !lead.isOptedOut &&
-                  lead.status !== "CONVERTED" &&
-                  lead.status !== "LOST" && (
-                    <div className="flex flex-wrap gap-2 pt-2">
+                  {isAdmin &&
+                    enrollment.status === "STOPPED" &&
+                    enrollment.stopReason === "MANUAL" &&
+                    !lead.isOptedOut &&
+                    lead.status !== "CONVERTED" &&
+                    lead.status !== "LOST" && (
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleEnrollmentAction("RESUME")}
-                        className="border border-black px-2.5 py-1 font-bold disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 rounded-[var(--admin-radius-sm)] bg-[var(--admin-success)] px-3 py-1.5 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
                       >
+                        <Play className="h-3 w-3" aria-hidden="true" />
                         Resume Sequence
                       </button>
-                    </div>
-                  )}
-              </div>
-            ) : (
-              <p>This lead is not currently enrolled in any WhatsApp drip sequence.</p>
-            )}
-
-            {isAdmin &&
-              availableSequences.length > 0 &&
-              !lead.isOptedOut &&
-              lead.status !== "CONVERTED" &&
-              lead.status !== "LOST" && (
-                <div className="space-y-2 border-t border-black pt-3">
-                  <label htmlFor="enroll-seq" className="block font-bold uppercase">
-                    Enroll in Sequence
-                  </label>
-                  <AdminSelect
-                    id="enroll-seq"
-                    compact
-                    value={selectedSequenceId}
-                    onChange={setSelectedSequenceId}
-                    options={availableSequences.map((seq) => ({
-                      value: seq.id,
-                      label: seq.name,
-                    }))}
-                  />
-                  <button
-                    type="button"
-                    disabled={busy || !selectedSequenceId}
-                    onClick={() => void handleEnrollmentAction("ENROLL")}
-                    className="border border-black px-3 py-1 font-bold disabled:opacity-40"
-                  >
-                    Enroll Lead
-                  </button>
+                    )}
+                </div>
+              ) : (
+                <div className="rounded-[var(--admin-radius-sm)] border border-dashed border-[var(--admin-border)] bg-[var(--admin-bg)] px-3.5 py-4 text-center text-[11px] text-[var(--admin-text-muted)]">
+                  This lead is not currently enrolled in any WhatsApp drip
+                  sequence.
                 </div>
               )}
-          </section>
+
+              {isAdmin &&
+                availableSequences.length > 0 &&
+                !lead.isOptedOut &&
+                lead.status !== "CONVERTED" &&
+                lead.status !== "LOST" && (
+                  <div className="space-y-2.5 border-t border-[var(--admin-border)] pt-3">
+                    <label
+                      htmlFor="enroll-seq"
+                      className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]"
+                    >
+                      Enroll in Sequence
+                    </label>
+                    <AdminSelect
+                      id="enroll-seq"
+                      compact
+                      value={selectedSequenceId}
+                      onChange={setSelectedSequenceId}
+                      options={availableSequences.map((seq) => ({
+                        value: seq.id,
+                        label: seq.name,
+                      }))}
+                    />
+                    <button
+                      type="button"
+                      disabled={busy || !selectedSequenceId}
+                      onClick={() => void handleEnrollmentAction("ENROLL")}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-3 py-2 text-[11px] font-semibold text-white shadow-[var(--admin-shadow-sm)] transition-colors hover:bg-[var(--admin-primary-hover)] disabled:opacity-40 sm:w-auto"
+                    >
+                      <Zap className="h-3 w-3" aria-hidden="true" />
+                      Enroll Lead
+                    </button>
+                  </div>
+                )}
+            </CardContent>
+          </Card>
 
           {/* 06 / Internal Notes & Append-Only Activity Timeline */}
-          <section className="space-y-4 border border-black p-5">
-            <h2 className="text-sm font-bold uppercase tracking-wider">
-              Internal Notes &amp; Activity History
-            </h2>
-
-            <form onSubmit={handleAddNote} className="space-y-2">
-              <textarea
-                rows={3}
-                aria-label="Add internal note"
-                value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
-                placeholder="Add an internal note (append-only)..."
-                className="w-full border border-black bg-white px-3 py-2 text-xs"
-              />
-              <button
-                type="submit"
-                disabled={busy}
-                className="border border-black px-3 py-1.5 text-xs font-bold disabled:opacity-40"
-              >
-                + Add Note
-              </button>
-            </form>
-
-            <div className="border-t border-black pt-3">
-              <div className="mb-3 flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold uppercase">Timeline ({filteredActivities.length})</span>
-                <AdminSelect
-                  ariaLabel="Filter activity timeline"
-                  compact
-                  value={activityFilter}
-                  onChange={setActivityFilter}
-                  className="w-40"
-                  options={[
-                    { value: "ALL", label: "All Events" },
-                    { value: "NOTE_ADDED", label: "Notes Only" },
-                    { value: "STATUS_CHANGED", label: "Status Changes" },
-                    { value: "ASSIGNED", label: "Assignments" },
-                    { value: "WHATSAPP_SENT", label: "WhatsApp Sent" },
-                    { value: "DRIP_STOPPED", label: "Drip Stopped" },
-                  ]}
-                />
-              </div>
-
-              {filteredActivities.length === 0 ? (
-                <p className="text-xs">No matching activity entries.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {filteredActivities.map((act) => (
-                    <li key={act.id} className="border-b border-black pb-3 text-xs last:border-b-0">
-                      <div className="flex flex-wrap items-center justify-between gap-1">
-                        <span className="border border-black px-1.5 py-0.5 text-[10px] font-bold">
-                          {ACTIVITY_TYPE_LABEL[act.activityType]}
-                        </span>
-                        <span className="text-[11px]">{act.createdAt}</span>
-                      </div>
-                      <p className="mt-1">{act.description}</p>
-                      <p className="mt-0.5 text-[11px]">By {act.userName}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
+          <LeadActivityCard
+            activities={filteredActivities}
+            noteText={noteText}
+            onNoteChange={setNoteText}
+            onAddNote={handleAddNote}
+            activityFilter={activityFilter}
+            onFilterChange={setActivityFilter}
+            busy={busy}
+          />
         </div>
       </div>
 
