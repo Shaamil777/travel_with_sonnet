@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { Eye, EyeOff, SlidersHorizontal } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { AdminSelect } from "@/components/admin/AdminSelect";
 
 export interface PracticalSettings {
   modelId: string;
@@ -37,7 +40,16 @@ const automationOptions = [
   { field: "pauseOnHumanReply", label: "Pause AI When Human Staff Replies" },
 ] as const;
 
-const fieldClass = "mt-2 block w-full border border-black bg-white p-3 text-sm font-normal";
+const fieldClass =
+  "block min-h-11 w-full min-w-0 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-base font-normal text-[var(--admin-text)] focus:border-[var(--admin-primary)] focus:ring-2 focus:ring-[var(--admin-primary-soft)] focus:outline-none sm:text-sm";
+const selectClass =
+  "min-w-0 [&>button]:min-h-11 [&>button]:text-sm [&>ul]:min-w-0 [&_li_button]:min-h-10 [&_span]:whitespace-normal [&_span]:break-words";
+const hintClass = "block text-xs font-normal leading-5 text-[var(--admin-text-muted)]";
+
+const modelChoices = [
+  ...modelOptions.map(({ id, name }) => ({ value: id, label: name })),
+  { value: "custom", label: "Custom Model ID" },
+];
 
 export function AiPracticalSettings({
   draft,
@@ -46,90 +58,118 @@ export function AiPracticalSettings({
   onChange,
 }: AiPracticalSettingsProps) {
   const [showKey, setShowKey] = useState(false);
+  const VisibilityIcon = showKey ? EyeOff : Eye;
 
   return (
-    <div className="space-y-6 border border-black p-4 sm:p-6">
-      <h2 className="text-lg font-bold">AI Practical Settings</h2>
+    <Card className="min-w-0 overflow-visible">
+      <CardContent className="space-y-5 px-3 sm:px-5">
+        <h2 className="flex items-center gap-3 text-lg font-bold">
+          <span className="rounded-lg bg-[var(--admin-accent-soft)] p-2 text-[var(--admin-primary)]">
+            <SlidersHorizontal size={18} aria-hidden="true" />
+          </span>
+          AI Practical Settings
+        </h2>
 
-      <div className="space-y-2">
-        <label htmlFor="apiKey" className="block text-sm font-bold">
-          OpenRouter API Key
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="apiKey"
-            type={showKey ? "text" : "password"}
-            value={draft.apiKey}
-            onChange={(event) => onChange({ apiKey: event.target.value })}
-            placeholder="Enter a new API key"
-            autoComplete="off"
-            spellCheck={false}
-            className="min-w-0 flex-1 border border-black p-3 text-sm"
-          />
-          <button
-            type="button"
-            onClick={() => setShowKey(!showKey)}
-            aria-pressed={showKey}
-            className="border border-black px-4 text-sm font-bold"
-          >
-            {showKey ? "Hide" : "Show"}
-          </button>
-        </div>
-        <p className="text-xs">
-          Saved key: {hasApiKey ? apiKeyMasked || "Configured" : "Not configured"}.
-          Leave blank to keep the existing API key.
-        </p>
-      </div>
-
-      <label className="block text-sm font-bold">
-        AI Model
-        <select
-          id="modelId"
-          value={draft.modelId}
-          onChange={(event) => onChange({ modelId: event.target.value })}
-          className={fieldClass}
-        >
-          {modelOptions.map((model) => (
-            <option key={model.id} value={model.id}>{model.name}</option>
-          ))}
-          <option value="custom">Custom Model ID</option>
-        </select>
-      </label>
-
-      {draft.modelId === "custom" && (
-        <label className="block text-sm font-bold">
-          Custom Model ID
-          <input
-            id="customModel"
-            required
-            pattern=".*\S.*"
-            title="Enter a model ID, for example provider/model-name."
-            value={draft.customModelId}
-            onChange={(event) => onChange({ customModelId: event.target.value })}
-            placeholder="provider/model-name"
-            className={fieldClass}
-          />
-        </label>
-      )}
-
-      <fieldset className="space-y-3 border-t border-black pt-4">
-        <legend className="pr-3 text-sm font-bold">Chat automation</legend>
-        {automationOptions.map(({ field, label }) => (
-          <label key={field} className="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              checked={draft[field]}
-              onChange={(event) => onChange({ [field]: event.target.checked })}
-              className="mt-0.5 size-4 shrink-0 accent-black"
-            />
-            {label}
+        <div className="space-y-2">
+          <label htmlFor="apiKey" className="font-semibold">
+            OpenRouter API Key
           </label>
-        ))}
-      </fieldset>
+          <div className="flex items-stretch rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] focus-within:border-[var(--admin-primary)] focus-within:ring-2 focus-within:ring-[var(--admin-primary-soft)]">
+            <input
+              id="apiKey"
+              type={showKey ? "text" : "password"}
+              value={draft.apiKey}
+              onChange={(event) => onChange({ apiKey: event.target.value })}
+              placeholder={hasApiKey ? "New key" : "Enter API key"}
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby="apiKeyHint"
+              className="min-h-11 min-w-0 flex-1 px-3 text-base outline-none sm:text-sm"
+            />
+            <button
+              type="button"
+              onClick={() => setShowKey(!showKey)}
+              aria-label={showKey ? "Hide API key" : "Show API key"}
+              aria-controls="apiKey"
+              className="flex min-w-11 items-center justify-center gap-2 rounded-r-[var(--admin-radius-sm)] px-3 font-semibold text-[var(--admin-primary)] hover:bg-[var(--admin-primary-soft)] focus-visible:outline-2"
+            >
+              <VisibilityIcon size={18} aria-hidden="true" />
+              <span className="hidden sm:inline">{showKey ? "Hide" : "Show"}</span>
+            </button>
+          </div>
+          <p id="apiKeyHint" className={hintClass}>
+            {hasApiKey ? (
+              <>
+                Saved key: <span className="break-all">{apiKeyMasked || "Configured"}</span>.
+                Leave blank to keep this key.
+              </>
+            ) : "No API key saved."}
+          </p>
+        </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm font-bold">
-          Max AI Replies Per Lead / Day
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
+          <div className="min-w-0 space-y-2">
+            <label htmlFor="modelId" className="block font-semibold">AI Model</label>
+            <AdminSelect
+              id="modelId"
+              ariaLabel="AI Model"
+              className={selectClass}
+              value={draft.modelId}
+              onChange={(value) => onChange({ modelId: value })}
+              options={modelChoices}
+            />
+            {draft.modelId === "custom" && (
+              <label className="block space-y-2 font-semibold">
+                <span>Custom Model ID</span>
+                <input
+                  id="customModel"
+                  required
+                  pattern=".*\S.*"
+                  title="Enter a model ID, for example provider/model-name."
+                  value={draft.customModelId}
+                  onChange={(event) => onChange({ customModelId: event.target.value })}
+                  placeholder="provider/model-name"
+                  className={fieldClass}
+                />
+              </label>
+            )}
+          </div>
+          <div className="min-w-0 space-y-2">
+            <label htmlFor="temperature" className="block font-semibold">Response Creativity</label>
+            <AdminSelect
+              id="temperature"
+              ariaLabel="Response Creativity"
+              className={selectClass}
+              value={String(draft.temperature)}
+              onChange={(value) => onChange({ temperature: Number(value) })}
+              options={[
+                { value: "0.2", label: "Focused (0.2)" },
+                { value: "0.4", label: "Balanced (0.4)" },
+                { value: "0.7", label: "Friendly (0.7)" },
+              ]}
+            />
+          </div>
+        </div>
+
+        <fieldset className="min-w-0">
+          <legend className="mb-2 font-semibold">Chat automation</legend>
+          <div className="divide-y divide-[var(--admin-border)] rounded-xl bg-[var(--admin-surface-creme)]">
+            {automationOptions.map(({ field, label }) => (
+              <label key={field} className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-3">
+                <input
+                  type="checkbox"
+                  checked={draft[field]}
+                  onChange={(event) => onChange({ [field]: event.target.checked })}
+                  className="size-5 shrink-0 accent-[var(--admin-primary)]"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="block space-y-2 font-semibold">
+          <span>Max AI Replies Per Lead / Day</span>
           <input
             type="number"
             min={1}
@@ -138,36 +178,22 @@ export function AiPracticalSettings({
             required
             value={draft.maxRepliesPerLeadPerDay}
             onChange={(event) => onChange({ maxRepliesPerLeadPerDay: event.target.value })}
+            className={fieldClass + " sm:max-w-40"}
+          />
+          <span className={hintClass}>Choose 1 to 50 replies per day.</span>
+        </label>
+
+        <label className="block space-y-2 font-semibold">
+          <span>Fallback Message</span>
+          <textarea
+            rows={3}
+            value={draft.fallbackMessage}
+            onChange={(event) => onChange({ fallbackMessage: event.target.value })}
             className={fieldClass}
           />
-          <span className="mt-2 block text-xs font-normal">Choose 1–50 replies per day.</span>
+          <span className={hintClass}>Sent when OpenRouter is unavailable.</span>
         </label>
-        <label className="block text-sm font-bold">
-          Response Creativity
-          <select
-            value={draft.temperature}
-            onChange={(event) => onChange({ temperature: Number(event.target.value) })}
-            className={fieldClass}
-          >
-            <option value="0.2">Focused (0.2)</option>
-            <option value="0.4">Balanced (0.4)</option>
-            <option value="0.7">Friendly (0.7)</option>
-          </select>
-        </label>
-      </div>
-
-      <label className="block text-sm font-bold">
-        Fallback Message
-        <textarea
-          rows={3}
-          value={draft.fallbackMessage}
-          onChange={(event) => onChange({ fallbackMessage: event.target.value })}
-          className={fieldClass}
-        />
-        <span className="mt-2 block text-xs font-normal">
-          Sent when OpenRouter is unavailable.
-        </span>
-      </label>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

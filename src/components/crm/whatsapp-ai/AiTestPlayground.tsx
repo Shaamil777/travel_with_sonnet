@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ContactRound, LoaderCircle, MessagesSquare, RotateCcw, Send } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 
 // -----------------------------------------
 // Types based on the shared API contract
@@ -364,78 +366,56 @@ export function AiTestPlayground({
   // User interface
   // -----------------------------------------
 
+  const lead = debugInfo?.extractedLead ?? (preview ? extractPreviewLead(messages) : null);
+  const leadFields = [
+    ["Customer name", lead?.name],
+    ["Destination", lead?.destination],
+    ["Travel dates", lead?.travelDates],
+    ["Group size", lead?.numTravelers],
+  ] as const;
+
   return (
-    <div className="space-y-6 bg-white text-black">
-      {/* Playground Header */}
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold">
-            Test Chat Playground
-          </h2>
-
-          <p className="mt-1 text-sm">
-            Test your AI assistant before enabling live
-            WhatsApp auto-replies.
-          </p>
-        </div>
-
+    <div className="min-w-0 space-y-4 text-[var(--admin-text)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Test Chat Playground</h2>
         <button
           type="button"
           onClick={handleReset}
-          className="border border-black px-4 py-2 text-sm font-bold hover:bg-black hover:text-white"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-[var(--admin-primary)] hover:bg-[var(--admin-primary-soft)]"
         >
+          <RotateCcw size={16} aria-hidden="true" />
           Reset Test Chat
         </button>
       </div>
 
-      {/* Information Banner */}
-
-      <div className="border border-dashed border-black p-4 text-sm">
-        <p className="font-bold">
-          {preview ? "Preview Mode" : "AI Testing Mode"}
+      <div className="rounded-xl bg-[var(--admin-accent-soft)] px-4 py-3 text-sm">
+        <p className="font-semibold text-[var(--admin-accent-text)]">
+          {preview ? "Preview mode" : "Testing saved AI settings"}
         </p>
-
-        <p className="mt-1">
-          {preview
-            ? "This test chat is saved in this browser tab until you reset it or close the tab."
-            : "Testing the saved master prompt and AI configuration."}
-        </p>
-
-        <p className="mt-1">
-          {paused ? "Test chat paused. Resume AI in the monitor to continue." : "No real WhatsApp messages will be sent."}
-        </p>
+        <p>No messages go to WhatsApp. {preview && "This tab keeps your chat until you reset it or close the tab."}</p>
+        {paused && <p role="status" className="mt-2 font-semibold">Chat paused. Resume AI in the Conversations Monitor to continue.</p>}
         {preview && messages.length > 0 && (
-          <button type="button" onClick={onViewChat} className="mt-3 font-bold underline">
-            View {extractPreviewLead(messages).name ?? "test chat"} in Conversations Monitor
+          <button type="button" onClick={onViewChat} className="mt-2 font-semibold text-[var(--admin-primary)] underline underline-offset-2">
+            View chat in Conversations Monitor
           </button>
         )}
       </div>
 
-      {/* Main Layout */}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left Side - Chat Window */}
-
-        <div className="min-w-0 border border-black lg:col-span-2">
-          {/* Quick Test Prompts */}
-
-          <div className="space-y-3 border-b border-black p-4">
-            <h3 className="text-sm font-bold">
-              Quick Test Prompts
-            </h3>
-
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <Card className="min-w-0 gap-0 py-0 lg:col-span-2">
+          <div className="space-y-2 p-3 sm:p-4">
+            <h3 className="text-sm font-semibold">Quick test prompts</h3>
             <div className="flex flex-wrap gap-2">
               {quickPrompts.map((prompt) => (
                 <button
                   key={prompt.id}
                   type="button"
-                  disabled={loading}
+                  disabled={loading || paused}
                   onClick={() => {
                     setInput(prompt.message);
                     setError(null);
                   }}
-                  className="border border-black px-3 py-2 text-xs font-medium hover:bg-black hover:text-white disabled:opacity-50"
+                  className="min-h-10 rounded-full bg-[var(--admin-primary-soft)] px-3 py-2 text-xs font-semibold text-[var(--admin-primary)] hover:bg-[var(--admin-primary)] hover:text-white disabled:opacity-50"
                 >
                   {prompt.label}
                 </button>
@@ -443,227 +423,131 @@ export function AiTestPlayground({
             </div>
           </div>
 
-          {/* Conversation Window */}
-
           <div
             ref={chatRef}
             role="log"
             aria-label="Test conversation"
             aria-live="polite"
-            className="h-[420px] space-y-5 overflow-y-auto p-4"
+            tabIndex={0}
+            className="h-[clamp(16rem,45dvh,28rem)] space-y-3 overflow-y-auto bg-[var(--admin-surface-creme)] p-3 focus-visible:outline-offset-[-3px] sm:p-4"
           >
-            {messages.length === 0 && (
-              <div className="flex h-full flex-col items-center justify-center text-center">
-                <h3 className="text-lg font-bold">
-                  Start a Test Conversation
-                </h3>
-
-                <p className="mt-2 max-w-sm text-sm">
-                  Select a quick test prompt or enter a
-                  customer enquiry below.
+            {!messages.length && (
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+                <MessagesSquare size={30} className="text-[var(--admin-primary)]" aria-hidden="true" />
+                <h3 className="font-bold">Start a test conversation</h3>
+                <p className="max-w-xs text-sm text-[var(--admin-text-muted)]">
+                  Pick a prompt above or type a question as a customer.
                 </p>
               </div>
             )}
 
-            {messages.map((message, index) => (
-              <div
-                key={index}
-                className={`flex ${
-                  message.role === "user"
-                    ? "justify-end"
-                    : "justify-start"
-                }`}
-              >
+            {messages.map((message, index) => {
+              const customer = message.role === "user";
+              return (
                 <div
-                  className={`max-w-[85%] border border-black p-3 ${
-                    message.role === "user"
-                      ? "bg-black text-white"
-                      : "bg-white text-black"
+                  key={index}
+                  className={`w-fit max-w-[90%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[82%] ${
+                    customer
+                      ? "ml-auto rounded-br-sm bg-[var(--admin-primary)] text-white"
+                      : "rounded-bl-sm bg-[var(--admin-surface)]"
                   }`}
                 >
-                  <p className="mb-1 text-xs font-bold">
-                    {message.role === "user"
-                      ? "Customer"
-                      : "AI Assistant"}
+                  <p className={`mb-1 text-xs font-semibold ${customer ? "text-white/85" : "text-[var(--admin-primary)]"}`}>
+                    {customer ? "Customer" : "AI Assistant"}
                   </p>
-
-                  <p className="whitespace-pre-wrap break-words text-sm">
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">
                     {message.content}
                   </p>
                 </div>
-              </div>
-            ))}
-
-            {/* AI Typing Indicator */}
+              );
+            })}
 
             {loading && (
-              <div className="flex justify-start">
-                <div
-                  role="status"
-                  className="border border-black p-3 text-sm"
-                >
-                  AI Assistant is typing...
-                </div>
+              <div role="status" className="flex w-fit items-center gap-2 rounded-2xl rounded-bl-sm bg-[var(--admin-surface)] px-3 py-2 text-sm text-[var(--admin-primary)]">
+                <LoaderCircle size={16} aria-hidden="true" className="motion-safe:animate-spin" />
+                AI Assistant is typing…
               </div>
             )}
           </div>
 
-          {/* Error Feedback */}
-
           {error && (
-            <div
-              role="alert"
-              className="border-t border-black p-4 text-sm font-bold"
-            >
+            <p role="alert" className="bg-[var(--admin-danger-bg)] p-3 text-sm text-[var(--admin-danger)]">
               {error}
-            </div>
+            </p>
           )}
-
-          {/* Message Input */}
 
           <form
             onSubmit={(event) => {
               event.preventDefault();
               void handleSend();
             }}
-            className="border-t border-black p-4"
+            className="p-3 sm:p-4"
           >
-            <div className="flex items-end gap-3">
+            <div className="flex items-end gap-2">
               <textarea
                 rows={2}
                 value={input}
-                disabled={loading}
+                disabled={loading || paused}
                 aria-label="Customer message"
-                placeholder="Type a customer message..."
-                onChange={(event) => {
-                  setInput(event.target.value);
-                }}
+                placeholder="Type a message…"
+                onChange={(event) => setInput(event.target.value)}
                 onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" &&
-                    !event.shiftKey &&
-                    !event.nativeEvent.isComposing
-                  ) {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     void handleSend();
                   }
                 }}
-                className="min-w-0 flex-1 resize-none border border-black p-3 text-sm disabled:opacity-50"
+                className="min-w-0 flex-1 resize-none rounded-xl border border-[var(--admin-border)] p-3 text-base focus:outline-[var(--admin-primary)] disabled:opacity-50 sm:text-sm"
               />
-
               <button
                 type="submit"
+                aria-label={loading ? "Sending message" : "Send message"}
                 disabled={paused || loading || !input.trim()}
-                className="bg-black px-5 py-3 text-sm font-bold text-white disabled:opacity-40"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--admin-primary)] px-3 font-semibold text-white hover:bg-[var(--admin-primary-hover)] disabled:opacity-50 sm:px-5"
               >
-                {loading ? "Sending..." : "Send"}
+                <Send size={18} aria-hidden="true" />
+                <span className="hidden sm:inline">{loading ? "Sending…" : "Send"}</span>
               </button>
             </div>
-
-            <p className="mt-2 text-xs">
+            <p className="mt-2 hidden text-xs text-[var(--admin-text-muted)] sm:block">
               Enter to send · Shift + Enter for a new line
             </p>
           </form>
-        </div>
+        </Card>
 
-        {/* Right Side - Debug Information */}
-
-        <aside className="min-w-0 space-y-5 border border-black p-5">
-          <div>
-            <h3 className="text-lg font-bold">
-              AI Debug Information
-            </h3>
-
-            <p className="mt-1 text-xs">
-              Details from the latest AI response.
-            </p>
-          </div>
-
-          {/* Model Information */}
-
-          <div className="border-t border-black pt-4">
-            <p className="text-xs font-bold uppercase">
-              Model Used
-            </p>
-
-            <p className="mt-2 break-all text-sm">
-              {debugInfo?.modelUsed ?? "—"}
-            </p>
-          </div>
-
-          {/* Package Information */}
-
-          <div>
-            <p className="text-xs font-bold uppercase">
-              Packages Injected
-            </p>
-
-            <p className="mt-2 text-3xl font-bold">
-              {debugInfo?.packagesInjected ?? "—"}
-            </p>
-          </div>
-
-          {/* Extracted Lead Fields */}
-
-          <div className="border-t border-black pt-5">
-            <h4 className="mb-4 font-bold">
-              Extracted Lead Fields
-            </h4>
-
-            <dl className="space-y-4 text-sm">
-              <div>
-                <dt className="font-bold">
-                  Customer Name
-                </dt>
-
-                <dd className="mt-1 break-words">
-                  {debugInfo?.extractedLead?.name ?? "—"}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="font-bold">
-                  Destination
-                </dt>
-
-                <dd className="mt-1 break-words">
-                  {debugInfo?.extractedLead?.destination ?? "—"}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="font-bold">
-                  Travel Dates
-                </dt>
-
-                <dd className="mt-1 break-words">
-                  {debugInfo?.extractedLead?.travelDates ?? "—"}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="font-bold">
-                  Group Size
-                </dt>
-
-                <dd className="mt-1">
-                  {debugInfo?.extractedLead?.numTravelers ?? "—"}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {/* Conversation Statistics */}
-
-          <div className="border-t border-black pt-4">
-            <p className="text-xs font-bold uppercase">
-              Total Messages
-            </p>
-
-            <p className="mt-2 text-2xl font-bold">
-              {messages.length}
-            </p>
-          </div>
+        <aside aria-label="Test chat details" className="min-w-0">
+          <Card>
+            <CardContent className="space-y-4 px-3 sm:px-5">
+              <h3 className="flex items-center gap-2 font-bold">
+                <ContactRound size={18} className="text-[var(--admin-primary)]" aria-hidden="true" />
+                Lead preview
+              </h3>
+              <dl className="space-y-3">
+                {leadFields.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs text-[var(--admin-text-muted)]">{label}</dt>
+                    <dd className="font-semibold [overflow-wrap:anywhere]">{value ?? "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+              <dl className="space-y-2 rounded-xl bg-[var(--admin-primary-soft)] p-3 text-xs">
+                <div>
+                  <dt>Model used</dt>
+                  <dd className="font-semibold text-[var(--admin-primary)] [overflow-wrap:anywhere]">
+                    {debugInfo?.modelUsed ?? "—"}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-1">
+                  <dt>Packages injected</dt>
+                  <dd className="font-bold">{debugInfo?.packagesInjected ?? "—"}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-1">
+                  <dt>Total messages</dt>
+                  <dd className="font-bold">{messages.length}</dd>
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
         </aside>
       </div>
     </div>

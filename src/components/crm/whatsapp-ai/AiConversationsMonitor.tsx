@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronDown, RefreshCw, Search } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 
 import {
   useEffect,
@@ -11,6 +13,8 @@ import { LeadAiPauseToggle } from "./LeadAiPauseToggle";
 import { extractPreviewLead, type ChatMessage as TestMessage } from "./AiTestPlayground";
 
 const testId = "playground";
+const actionClass =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-[var(--admin-primary)] hover:bg-[var(--admin-primary-soft)] disabled:opacity-50";
 
 // -----------------------------------------
 // Types
@@ -288,7 +292,7 @@ function ConversationHistory({
             setLoading(true);
             setRetry((current) => current + 1);
           }}
-          className="border border-black px-3 py-2 text-sm"
+          className={actionClass}
         >
           Retry
         </button>
@@ -297,7 +301,7 @@ function ConversationHistory({
   }
 
   return (
-    <div className="border-t border-black p-4">
+    <div className="bg-[var(--admin-surface-creme)] p-3 sm:p-4">
       <h4 className="mb-4 font-bold">
         Conversation History
       </h4>
@@ -308,7 +312,7 @@ function ConversationHistory({
         </p>
       )}
 
-      <div className="max-h-[400px] space-y-4 overflow-y-auto">
+      <div role="region" aria-label="Chat messages" tabIndex={0} className="max-h-[min(55dvh,26rem)] space-y-3 overflow-y-auto p-1">
         {messages.map((message) => (
           <div
             key={message.id}
@@ -319,12 +323,12 @@ function ConversationHistory({
             }`}
           >
             <div
-              className={`max-w-[85%] border border-black p-3 ${
+              className={`max-w-[90%] rounded-2xl px-3 py-2 shadow-sm [overflow-wrap:anywhere] sm:max-w-[80%] ${
                 message.senderType === "AI"
-                  ? "bg-black text-white"
+                  ? "rounded-br-sm bg-[var(--admin-primary)] text-white"
                   : message.senderType === "STAFF"
-                    ? "border-dashed bg-white text-black"
-                    : "bg-white text-black"
+                    ? "rounded-br-sm bg-[var(--admin-accent-soft)] text-[var(--admin-text)]"
+                    : "rounded-bl-sm bg-[var(--admin-surface)]"
               }`}
             >
               <p className="mb-1 text-xs font-bold">
@@ -335,7 +339,7 @@ function ConversationHistory({
                 {message.messageText}
               </p>
 
-              <p className="mt-2 text-xs">
+              <p className="mt-2 text-xs opacity-80">
                 {message.createdAt}
               </p>
             </div>
@@ -511,7 +515,7 @@ export function AiConversationsMonitor({
 
     return (
       name.includes(searchValue) ||
-      thread.phone.includes(searchValue)
+      thread.phone.includes(searchValue.replace(/^\+/, "").replace(/[\s()-]/g, "") || searchValue)
     );
   });
 
@@ -520,289 +524,174 @@ export function AiConversationsMonitor({
   // -----------------------------------------
 
   return (
-    <div className="space-y-6 bg-white text-black">
-      {/* Header */}
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold">
-            AI Conversations Monitor
-          </h2>
-
-          <p className="mt-1 text-sm">
-            Monitor WhatsApp conversations and manage
-            human takeover.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          disabled={loading}
-          onClick={handleRefresh}
-          className="border border-black px-4 py-2 text-sm font-bold hover:bg-black hover:text-white disabled:opacity-50"
-        >
-          {loading ? "Loading..." : "Refresh"}
+    <div className="min-w-0 space-y-4 text-[var(--admin-text)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">AI Conversations Monitor</h2>
+        <button type="button" disabled={loading} onClick={handleRefresh} className={actionClass}>
+          <RefreshCw size={16} aria-hidden="true" className={loading ? "motion-safe:animate-spin" : ""} />
+          Refresh
         </button>
       </div>
 
-      {/* Preview Notice */}
-
       {preview && (
-        <div className="border border-dashed border-black p-4 text-sm">
-          <p className="font-bold">
-            Preview Mode
-          </p>
-
-          <p className="mt-1">
-            Sample conversations are displayed.
-            Changes are temporary and do not affect
-            real customers.
-          </p>
-        </div>
+        <p className="rounded-xl bg-[var(--admin-accent-soft)] px-4 py-3 text-sm">
+          <strong className="text-[var(--admin-accent-text)]">Preview mode. </strong>
+          Changes to these chats are temporary and won’t affect customers.
+        </p>
       )}
 
-      {/* Statistics */}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="border border-black p-5">
-          <p className="text-xs font-bold uppercase">
-            Total Chats
-          </p>
-
-          <p className="mt-2 text-3xl font-bold">
-            {totalChats}
-          </p>
-        </div>
-
-        <div className="border border-black p-5">
-          <p className="text-xs font-bold uppercase">
-            AI Active
-          </p>
-
-          <p className="mt-2 text-3xl font-bold">
-            {activeChats}
-          </p>
-        </div>
-
-        <div className="border border-black p-5">
-          <p className="text-xs font-bold uppercase">
-            AI Paused
-          </p>
-
-          <p className="mt-2 text-3xl font-bold">
-            {pausedChats}
-          </p>
-        </div>
+      <div className="space-y-2">
+        <dl className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--admin-surface-creme)] py-3 text-center">
+          {[
+            ["Total chats", totalChats, "text-[var(--admin-primary)]"],
+            ["AI active", activeChats, "text-[var(--admin-success)]"],
+            ["AI paused", pausedChats, "text-[var(--admin-accent-text)]"],
+          ].map(([label, count, color]) => (
+            <div key={label} className="flex flex-col justify-between">
+              <dt className="text-xs font-medium sm:text-sm">{label}</dt>
+              <dd className={`text-xl font-bold tabular-nums ${color}`}>{count}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-xs leading-5 text-[var(--admin-text-muted)]">
+          Counts show each lead’s settings. Automatic replies also require the master switch to be on.
+        </p>
       </div>
 
-      <p className="text-xs">
-        Status counts reflect individual lead settings.
-        The global AI switch also controls automatic replies.
-      </p>
+      <div className="relative">
+        <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--admin-text-muted)]" />
+        <input
+          type="search"
+          placeholder="Name or phone"
+          aria-label="Search conversations by name or phone"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="min-h-11 w-full rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] pl-10 pr-2 text-base focus:outline-[var(--admin-primary)] sm:text-sm"
+        />
+      </div>
 
-      {/* Search */}
-
-      <input
-        type="search"
-        placeholder="Search customer name or phone number..."
-        aria-label="Search conversations"
-        value={search}
-        onChange={(event) => {
-          setSearch(event.target.value);
-        }}
-        className="w-full border border-black px-4 py-3 text-sm"
-      />
-
-      {/* Loading State */}
-
-      {loading && (
-        <div
-          role="status"
-          className="border border-black p-6 text-center"
-        >
-          Loading conversations...
-        </div>
-      )}
-
-      {/* Error State */}
-
+      {loading && <p role="status" className="p-4 text-center text-sm">Loading conversations…</p>}
       {error && (
-        <div
-          role="alert"
-          className="space-y-3 border border-black p-5"
-        >
-          <p className="text-sm font-bold">
-            {error}
-          </p>
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            className="bg-black px-4 py-2 text-sm text-white"
-          >
-            Retry
-          </button>
+        <div role="alert" className="rounded-xl bg-[var(--admin-danger-bg)] p-4 text-sm text-[var(--admin-danger)]">
+          <p>{error}</p>
+          <button type="button" onClick={handleRefresh} className={actionClass}>Retry</button>
         </div>
       )}
 
-      {/* Empty State */}
+      {!loading && !error && !filteredThreads.length && (
+        <div role="status" className="rounded-xl bg-[var(--admin-surface-creme)] p-5 text-center">
+          <h3 className="font-semibold">No conversations found</h3>
+          <p className="mt-1 text-sm">
+            {search ? "Try another name or phone number." : "WhatsApp conversations will appear here."}
+          </p>
+          {search && (
+            <button type="button" className={actionClass} onClick={() => setSearch("")}>Clear search</button>
+          )}
+        </div>
+      )}
 
-      {!loading &&
-        !error &&
-        filteredThreads.length === 0 && (
-          <div className="border border-black p-8 text-center">
-            <h3 className="font-bold">
-              No conversations found
-            </h3>
+      {!loading && !error && filteredThreads.map((thread) => {
+        const isOpen = selectedPhone === thread.phone;
+        const isTest = preview && thread.phone === testId;
+        const { leadId, aiAutoReplyPaused: paused } = thread;
+        const name = thread.leadName || "Unknown customer";
 
-            <p className="mt-2 text-sm">
-              {search
-                ? "Try another name or phone number."
-                : "WhatsApp conversations will appear here."}
-            </p>
-          </div>
-        )}
-
-      {/* Conversation List */}
-
-      {!loading && !error && (
-        <div className="space-y-4">
-          {filteredThreads.map((thread) => {
-            const isOpen =
-              selectedPhone === thread.phone;
-
-            const leadId = thread.leadId;
-            const isTest = preview && thread.phone === testId;
-
-            return (
-              <article
-                key={thread.phone}
-                className="border border-black"
-              >
-                <div className="space-y-4 p-5">
-                  {/* Customer Details */}
-
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <h3 className="text-lg font-bold">
-                        {thread.leadName ??
-                          "Unknown Customer"}
-                      </h3>
-
-                      <p className="mt-1 text-sm">
-                        {isTest ? "Test Chat Playground · Preview only" : `+${thread.phone}`}
-                      </p>
-                      {isTest && (
-                        <p className="mt-2 text-sm">
-                          Destination: {lead.destination ?? "—"} · Travel dates: {lead.travelDates ?? "—"} · Travelers: {lead.numTravelers ?? "—"}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="text-sm sm:text-right">
-                      <p className="font-bold">
-                        {thread.messageCount} Messages
-                      </p>
-
-                      <p className="mt-1 text-xs">
-                        {thread.lastMessageAt}
+        return (
+          <article key={thread.phone} aria-label={name}>
+            <Card className={isOpen ? "gap-0 border-[var(--admin-primary)] pb-0" : ""}>
+              <CardContent className="space-y-3 px-3 sm:px-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--admin-primary-soft)] font-bold text-[var(--admin-primary)]">
+                      {name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
+                      <h3 className="font-bold">{name}</h3>
+                      <p className="text-xs text-[var(--admin-text-muted)]">
+                        {isTest ? "Test Chat Playground" : `+${thread.phone}`}
                       </p>
                     </div>
                   </div>
-
-                  {/* Last Message */}
-
-                  <div className="border-l-2 border-black pl-3">
-                    <p className="text-xs font-bold">
-                      {senderLabels[thread.lastSenderType]}
-                    </p>
-
-                    <p className="mt-1 line-clamp-2 break-words text-sm">
-                      {thread.lastMessage}
-                    </p>
-                  </div>
-
-                  {/* Actions */}
-
-                  <div className="flex flex-wrap items-start justify-between gap-5 border-t border-black pt-4">
-                    <div className="flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => {
-                          setSelectedPhone(
-                            isOpen ? null : thread.phone,
-                          );
-                        }}
-                        className="border border-black px-4 py-2 text-sm font-bold hover:bg-black hover:text-white"
-                      >
-                        {isOpen
-                          ? "Close Chat"
-                          : "View Chat"}
-                      </button>
-
-                      {leadId && !preview && (
-                        <Link
-                          href={`/crm/leads/${encodeURIComponent(leadId)}`}
-                          className="border border-black px-4 py-2 text-sm font-bold hover:bg-black hover:text-white"
-                        >
-                          View Lead
-                        </Link>
-                      )}
-
-                      {leadId && preview && !isTest && (
-                        <button
-                          type="button"
-                          disabled
-                          title="Available with real CRM leads"
-                          className="border border-black px-4 py-2 text-sm opacity-40"
-                        >
-                          View Lead
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Individual AI Toggle */}
-
-                    {leadId ? (
-                      <LeadAiPauseToggle
-                        key={`${leadId}-${thread.aiAutoReplyPaused}`}
-                        leadId={leadId}
-                        initialPaused={
-                          thread.aiAutoReplyPaused
-                        }
-                        preview={preview}
-                        onStatusChange={(paused) => {
-                          if (isTest) return onTestPause(paused);
-                          handleStatusChange(
-                            leadId,
-                            paused,
-                          );
-                        }}
-                      />
-                    ) : (
-                      <p className="text-sm">
-                        No CRM lead linked.
-                      </p>
-                    )}
+                  <div className="flex flex-wrap gap-x-2 text-xs text-[var(--admin-text-muted)] sm:flex-col sm:text-right">
+                    <span>{thread.messageCount} {thread.messageCount === 1 ? "message" : "messages"}</span>
+                    <span>{thread.lastMessageAt}</span>
                   </div>
                 </div>
-
-                {/* Expandable Message History */}
-
-                {isOpen && (
-                  <ConversationHistory
-                    testHistory={isTest ? testHistory : undefined}
-                    key={`${thread.phone}-${refreshCount}`}
-                    phone={thread.phone}
-                    preview={preview}
-                  />
+                {isTest && (
+                  <p className="text-xs text-[var(--admin-text-muted)]">
+                    Destination: {lead.destination ?? "—"} · Travel dates: {lead.travelDates ?? "—"} · Travelers: {lead.numTravelers ?? "—"}
+                  </p>
                 )}
-              </article>
-            );
-          })}
-        </div>
-      )}
+
+                <div className="border-l-2 border-[var(--admin-accent)] pl-3">
+                  <p className="text-xs font-semibold text-[var(--admin-primary)]">{senderLabels[thread.lastSenderType]}</p>
+                  <p className="mt-1 line-clamp-2 [overflow-wrap:anywhere]">{thread.lastMessage}</p>
+                </div>
+
+                <div className="flex flex-wrap items-start justify-between gap-3 border-t border-[var(--admin-border)] pt-3">
+                  <div className="flex flex-wrap gap-1">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setSelectedPhone(isOpen ? null : thread.phone)}
+                      className={actionClass + " bg-[var(--admin-primary-soft)]"}
+                    >
+                      {isOpen ? "Close Chat" : "View Chat"}
+                      <ChevronDown size={16} aria-hidden="true" className={isOpen ? "rotate-180" : ""} />
+                    </button>
+                    {leadId && !preview && (
+                      <Link href={`/crm/leads/${encodeURIComponent(leadId)}`} className={actionClass}>
+                        View Lead
+                      </Link>
+                    )}
+                    {leadId && preview && !isTest && (
+                      <button type="button" disabled title="Available with real CRM leads" className={actionClass}>
+                        View Lead
+                      </button>
+                    )}
+                  </div>
+
+                  {leadId ? (
+                    <div
+                      className={`w-full text-[var(--admin-text-muted)] sm:w-auto sm:max-w-xs
+                        [&_[role=status]]:rounded-full [&_[role=status]]:border-transparent
+                        [&_button]:min-h-11 [&_button]:w-full [&_button]:rounded-lg [&_button]:border-transparent
+                        [&_button]:bg-[var(--admin-primary)] [&_button]:text-white [&_button:hover]:bg-[var(--admin-primary-hover)]
+                        [&_[role=alert]]:text-[var(--admin-danger)] ${
+                          paused
+                            ? "[&_[role=status]]:bg-[var(--admin-accent-soft)] [&_[role=status]]:text-[var(--admin-accent-text)]"
+                            : "[&_[role=status]]:bg-[var(--admin-success-bg)] [&_[role=status]]:text-[var(--admin-success)]"
+                        }`}
+                    >
+                      <LeadAiPauseToggle
+                        key={`${leadId}-${paused}`}
+                        leadId={leadId}
+                        initialPaused={paused}
+                        preview={preview}
+                        onStatusChange={(updated) => {
+                          if (isTest) return onTestPause(updated);
+                          handleStatusChange(leadId, updated);
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-sm text-[var(--admin-text-muted)]">No CRM lead linked.</p>
+                  )}
+                </div>
+              </CardContent>
+
+              {isOpen && (
+                <ConversationHistory
+                  testHistory={isTest ? testHistory : undefined}
+                  key={`${thread.phone}-${refreshCount}`}
+                  phone={thread.phone}
+                  preview={preview}
+                />
+              )}
+            </Card>
+          </article>
+        );
+      })}
     </div>
   );
 }

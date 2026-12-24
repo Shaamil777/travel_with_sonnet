@@ -1,6 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  KeyRound,
+  Bot,
+  Database,
+  Settings2,
+  MessageSquare,
+  MessagesSquare,
+} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { MasterPromptEditor } from "./MasterPromptEditor";
 import { AiTestPlayground, type ChatMessage } from "./AiTestPlayground";
 import { AiConversationsMonitor } from "./AiConversationsMonitor";
@@ -43,9 +52,24 @@ const mockSettings: AiSettingsResponse = {
 };
 
 const tabs = [
-  { id: "settings", label: "Prompt & Practical Settings" },
-  { id: "playground", label: "Test Chat Playground" },
-  { id: "conversations", label: "AI Conversations Monitor" },
+  {
+    id: "settings",
+    label: "Prompt & Practical Settings",
+    shortLabel: "Settings",
+    icon: Settings2,
+  },
+  {
+    id: "playground",
+    label: "Test Chat Playground",
+    shortLabel: "Playground",
+    icon: MessageSquare,
+  },
+  {
+    id: "conversations",
+    label: "AI Conversations Monitor",
+    shortLabel: "Chats",
+    icon: MessagesSquare,
+  },
 ] as const;
 
 function toDraft(config: AiConfig): SettingsDraft {
@@ -231,26 +255,66 @@ export function WhatsAppAiWorkspace({ adminId }: { adminId: string }) {
   const { config, activePackageCount } = settings;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4 border border-black p-4">
-        <div>
-          <h2 className="text-lg font-bold">AI Auto-Reply</h2>
-          <p className="text-sm" role="status">
-            {pending === "toggle" ? "Updating..." : config.isEnabled ? "AI is enabled" : "AI is disabled"}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleToggle}
-          disabled={!!pending}
-          aria-label="AI Auto-Reply"
-          aria-pressed={config.isEnabled}
-          className={`border border-black px-6 py-2 font-bold disabled:opacity-50 ${
-            config.isEnabled ? "bg-black text-white" : "bg-white text-black"
+      <Card>
+  <CardContent className="flex flex-wrap items-center justify-between gap-4">
+    <div className="min-w-0 flex-1">
+      <h2 className="text-lg font-bold text-[var(--admin-text)]">
+        AI Auto-Reply
+      </h2>
+
+      <p role="status" className="mt-1 text-sm text-gray-600">
+        {pending === "toggle"
+          ? "Updating..."
+          : config.isEnabled
+          ? "Automatic replies are enabled"
+          : "Automatic replies are disabled"}
+      </p>
+    </div>
+
+    <div className="flex items-center gap-3">
+      <span
+        className={`text-sm font-semibold ${
+          config.isEnabled
+            ? "text-[var(--admin-primary)]"
+            : "text-gray-500"
+        }`}
+      >
+        {config.isEnabled ? "ON" : "OFF"}
+      </span>
+
+      <button
+        type="button"
+        role="switch"
+        aria-label="AI Auto-Reply"
+        aria-checked={config.isEnabled}
+        onClick={handleToggle}
+        disabled={!!pending}
+        className={`relative inline-flex h-7 w-14 shrink-0
+          cursor-pointer items-center rounded-full
+          transition-colors duration-300
+          focus-visible:outline-2
+          focus-visible:outline-offset-4
+          focus-visible:outline-[var(--admin-primary)]
+          disabled:cursor-not-allowed disabled:opacity-50
+          ${
+            config.isEnabled
+              ? "bg-[var(--admin-primary)]"
+              : "bg-gray-300"
           }`}
-        >
-          {config.isEnabled ? "ON" : "OFF"}
-        </button>
-      </div>
+      >
+        <span
+          className={`inline-block h-5 w-5 rounded-full
+            bg-white shadow-sm transition-transform duration-300
+            ${
+              config.isEnabled
+                ? "translate-x-8"
+                : "translate-x-1"
+            }`}
+        />
+      </button>
+    </div>
+  </CardContent>
+</Card>
       {toggleFailed && <p role="alert">Could not update auto-reply. Please try again.</p>}
       {preview && (
         <p className="text-xs">
@@ -258,37 +322,154 @@ export function WhatsAppAiWorkspace({ adminId }: { adminId: string }) {
         </p>
       )}
 
-      <dl className="grid gap-4 md:grid-cols-3">
-        {[
-          ["OpenRouter Key", config.hasApiKey ? "Configured" : "Missing"],
-          ["Active Model", config.modelId],
-          ["Synced DB Packages", config.useDatabasePackages ? String(activePackageCount) : "Sync off"],
-        ].map(([label, value]) => (
-          <div key={label} className="min-w-0 border border-black p-4">
-            <dt className="text-xs font-bold uppercase">{label}</dt>
-            <dd className="mt-2 break-all text-sm">{value}</dd>
-          </div>
-        ))}
-      </dl>
+     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
 
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              if (tab.id === "conversations") setSearch("");
-              setActiveTab(tab.id);
-            }}
-            aria-pressed={activeTab === tab.id}
-            className={`border border-black px-4 py-2 text-sm font-bold ${
-              activeTab === tab.id ? "bg-black text-white" : "bg-white text-black"
+  {/* OpenRouter Key Card */}
+  <Card className="min-w-0 transition-shadow duration-300 hover:shadow-md">
+    <CardContent className="space-y-3">
+
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--admin-surface-creme)]">
+        <KeyRound
+          size={20}
+          className="text-[var(--admin-primary)]"
+        />
+      </div>
+
+      <div>
+        <p className="text-sm font-medium text-gray-500">
+          OpenRouter Key
+        </p>
+
+        <div className="mt-2 flex items-center gap-2">
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${
+              config.hasApiKey
+                ? "bg-green-500"
+                : "bg-red-500"
+            }`}
+          />
+
+          <p
+            className={`text-lg font-bold ${
+              config.hasApiKey
+                ? "text-green-700"
+                : "text-red-700"
             }`}
           >
-            {tab.label}
-          </button>
-        ))}
+            {config.hasApiKey ? "Configured" : "Missing"}
+          </p>
+        </div>
       </div>
+
+    </CardContent>
+  </Card>
+
+  {/* Active Model Card */}
+  <Card className="min-w-0 transition-shadow duration-300 hover:shadow-md">
+    <CardContent className="space-y-3">
+
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--admin-surface-creme)]">
+        <Bot
+          size={20}
+          className="text-[var(--admin-primary)]"
+        />
+      </div>
+
+      <div>
+        <p className="text-sm font-medium text-gray-500">
+          Active Model
+        </p>
+
+        <p className="mt-2 break-words text-lg font-bold text-[var(--admin-text)]">
+          {modelOptions.find(
+            (model) => model.id === config.modelId
+          )?.name ?? config.modelId}
+        </p>
+      </div>
+
+    </CardContent>
+  </Card>
+
+  {/* Synced Database Packages Card */}
+  <Card className="min-w-0 transition-shadow duration-300 hover:shadow-md">
+    <CardContent className="space-y-3">
+
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--admin-surface-creme)]">
+        <Database
+          size={20}
+          className="text-[var(--admin-primary)]"
+        />
+      </div>
+
+      <div>
+        <p className="text-sm font-medium text-gray-500">
+          Synced DB Packages
+        </p>
+
+        <p className="mt-2 text-2xl font-bold text-[var(--admin-primary)]">
+          {config.useDatabasePackages
+            ? activePackageCount
+            : "Sync off"}
+        </p>
+      </div>
+
+    </CardContent>
+  </Card>
+
+</div>
+
+     <div
+  role="group"
+  aria-label="WhatsApp AI sections"
+  className="grid grid-cols-3 gap-1 rounded-2xl
+    bg-[var(--admin-surface-creme)] p-1.5 sm:gap-2"
+>
+  {tabs.map((tab) => {
+    const Icon = tab.icon;
+    const isActive = activeTab === tab.id;
+
+    return (
+      <button
+        key={tab.id}
+        type="button"
+        onClick={() => {
+          if (tab.id === "conversations") setSearch("");
+          setActiveTab(tab.id);
+        }}
+        aria-pressed={isActive}
+        aria-label={tab.label}
+        className={`flex min-w-0 cursor-pointer
+          flex-col items-center justify-center
+          gap-1 rounded-xl px-1 py-3
+          text-xs font-semibold
+          transition-colors duration-200
+          focus-visible:outline-2
+          focus-visible:outline-offset-2
+          focus-visible:outline-[var(--admin-primary)]
+          sm:flex-row sm:gap-2 sm:px-3 sm:text-sm
+          ${
+            isActive
+              ? "bg-[var(--admin-primary)] text-white shadow-sm"
+              : "text-[var(--admin-text)] hover:bg-white/70 hover:text-[var(--admin-primary)]"
+          }`}
+      >
+        <Icon
+          size={18}
+          className="shrink-0"
+          aria-hidden="true"
+        />
+
+        <span className="hidden lg:inline">
+          {tab.label}
+        </span>
+
+        <span className="lg:hidden">
+          {tab.shortLabel}
+        </span>
+      </button>
+    );
+  })}
+</div>
 
       <div className="border border-black p-4 sm:p-6">
         {activeTab === "settings" && (
