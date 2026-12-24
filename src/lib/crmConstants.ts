@@ -164,7 +164,7 @@ export function renderTemplatePreview(
 export function getFollowupState(
   nextFollowupDate: string | null | undefined,
   status: LeadStageValue,
-  referenceDate = "2026-12-17",
+  referenceDate = new Date().toISOString().slice(0, 10),
 ): "OVERDUE" | "TODAY" | "UPCOMING" | "NONE" {
   if (!nextFollowupDate || status === "CONVERTED" || status === "LOST") {
     return "NONE";
