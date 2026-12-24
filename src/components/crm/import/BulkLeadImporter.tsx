@@ -624,7 +624,7 @@ export function BulkLeadImporter({
           </div>
 
           {sourceTab === "GOOGLE_SHEET" ? (
-            <div className="min-w-0 space-y-3">
+            <div key="sheet-source" className="min-w-0 space-y-3">
               <label
                 htmlFor="google-sheet-url"
                 className="block text-xs font-semibold uppercase tracking-wide text-[var(--admin-text)]"
@@ -656,7 +656,7 @@ export function BulkLeadImporter({
               </Button>
             </div>
           ) : (
-            <div className="min-w-0 space-y-3">
+            <div key="csv-source" className="min-w-0 space-y-3">
               <label
                 htmlFor="csv-upload-input"
                 className="block text-xs font-semibold uppercase tracking-wide text-[var(--admin-text)]"
@@ -812,7 +812,7 @@ export function BulkLeadImporter({
                       </Badge>
                     </div>
 
-                    <div className="grid min-w-0 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-2">
+                    <div className="grid min-w-0 grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
                       <AdminSelect
                         id={`map-${key}`}
                         ariaLabel={`Map column for ${IMPORT_FIELD_LABELS[key]}`}
