@@ -12,6 +12,13 @@ import {
   serializeWhatsAppMessage,
 } from "@/lib/crmSerializers";
 import { LeadDetailWorkspace } from "@/components/crm/leads/LeadDetailWorkspace";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export const instant = false;
 
@@ -60,16 +67,25 @@ export default async function CrmLeadDetailPage({
 
   if (!canAccessLead(user, lead)) {
     return (
-      <div className="space-y-4 border border-black bg-white p-6 text-black">
-        <p className="text-xs font-bold uppercase">403 — Restricted Access</p>
-        <h1 className="text-xl font-bold">Lead Not Assigned to You</h1>
-        <p className="text-sm">
-          You can only view and manage leads assigned to your staff account.
-        </p>
-        <Link href="/crm/leads" className="inline-block border border-black px-4 py-2 text-xs font-bold">
-          ← Back to My Leads
-        </Link>
-      </div>
+      <Card className="mx-auto max-w-lg border-[var(--admin-danger)]/40">
+        <CardHeader>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--admin-danger)]">
+            403 — Restricted Access
+          </p>
+          <CardTitle className="text-xl">Lead Not Assigned to You</CardTitle>
+          <CardDescription>
+            You can only view and manage leads assigned to your staff account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link
+            href="/crm/leads"
+            className="inline-flex items-center rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--admin-primary-hover)]"
+          >
+            ← Back to My Leads
+          </Link>
+        </CardContent>
+      </Card>
     );
   }
 

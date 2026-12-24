@@ -7,6 +7,7 @@ export interface PackageDestinationPickerProps {
   value: string;
   onChange: (value: string) => void;
   label: string;
+  variant?: "default" | "admin";
 }
 
 interface PickerPackage {
@@ -64,7 +65,27 @@ export function PackageDestinationPicker({
   value,
   onChange,
   label,
+  variant = "default",
 }: PackageDestinationPickerProps) {
+  const isAdminTheme = variant === "admin";
+  const labelClass = isAdminTheme
+    ? "mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]"
+    : "mb-1 block text-xs font-bold uppercase";
+  const fieldClass = isAdminTheme
+    ? "w-full min-w-0 max-w-full rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]/15"
+    : "w-full min-w-0 max-w-full border border-black bg-white px-3 py-2 text-sm text-black";
+  const helperClass = isAdminTheme
+    ? "mt-1 text-xs text-[var(--admin-text-muted)]"
+    : "mt-1 text-xs text-black/70";
+  const chipClass = isAdminTheme
+    ? "inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--admin-primary)]/25 bg-[var(--admin-primary-soft)] px-2.5 py-1 text-xs font-medium text-[var(--admin-primary)]"
+    : "inline-flex max-w-full items-center gap-2 border border-black bg-white px-2.5 py-1 text-xs font-medium text-black";
+  const backBtnClass = isAdminTheme
+    ? "rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1 font-medium text-[var(--admin-text)] transition-colors hover:border-[var(--admin-primary)] hover:text-[var(--admin-primary)]"
+    : "border border-black bg-white px-3 py-1 font-medium text-black hover:opacity-70";
+  const errorClass = isAdminTheme
+    ? "mt-2 rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/40 bg-[var(--admin-danger-bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--admin-danger)]"
+    : "mt-2 border border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black";
   const [packages, setPackages] = useState<PickerPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchFailed, setFetchFailed] = useState(false);
@@ -194,8 +215,8 @@ export function PackageDestinationPicker({
   };
 
   return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-xs font-bold uppercase">
+    <div className="min-w-0">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
 
@@ -208,9 +229,9 @@ export function PackageDestinationPicker({
             readOnly
             disabled
             placeholder="Loading packages..."
-            className="w-full border border-black bg-white px-3 py-2 text-sm text-black disabled:opacity-60"
+            className={`${fieldClass} disabled:opacity-60`}
           />
-          <p className="mt-1 text-xs text-black/70">Loading packages...</p>
+          <p className={helperClass}>Loading packages...</p>
         </div>
       ) : fetchFailed ? (
         <div>
@@ -221,9 +242,9 @@ export function PackageDestinationPicker({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder="Enter destination"
-            className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            className={fieldClass}
           />
-          <p className="mt-1 text-xs text-black/70">
+          <p className={helperClass}>
             Could not load packages — enter your destination manually.
           </p>
         </div>
@@ -236,17 +257,17 @@ export function PackageDestinationPicker({
             value={value}
             onChange={handleCustomChange}
             placeholder="Enter custom destination"
-            className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            className={fieldClass}
           />
           <div className="flex items-center justify-between gap-2 text-xs">
             <button
               type="button"
               onClick={handleBackToPackages}
-              className="border border-black bg-white px-3 py-1 font-medium text-black hover:opacity-70"
+              className={backBtnClass}
             >
               Back to packages
             </button>
-            <span className="text-black/70">
+            <span className={isAdminTheme ? "text-[var(--admin-text-muted)]" : "text-black/70"}>
               {value.length}/{MAX_DESTINATION_LENGTH}
             </span>
           </div>
@@ -256,16 +277,17 @@ export function PackageDestinationPicker({
           {selectedTitles.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
               {selectedTitles.map((title) => (
-                <span
-                  key={title}
-                  className="inline-flex items-center gap-2 border border-black bg-white px-2.5 py-1 text-xs font-medium text-black"
-                >
-                  <span className="break-words">{title}</span>
+                <span key={title} className={chipClass}>
+                  <span className="min-w-0 break-words">{title}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveTitle(title)}
                     aria-label={`Remove ${title}`}
-                    className="font-bold leading-none hover:opacity-60"
+                    className={
+                      isAdminTheme
+                        ? "rounded-full px-0.5 font-bold leading-none transition-colors hover:bg-[var(--admin-primary)]/15"
+                        : "font-bold leading-none hover:opacity-60"
+                    }
                   >
                     ×
                   </button>
@@ -278,7 +300,7 @@ export function PackageDestinationPicker({
             id={id}
             value=""
             onChange={handleSelectChange}
-            className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            className={fieldClass}
           >
             <option value="">
               {selectedTitles.length >= MAX_PACKAGES
@@ -304,16 +326,13 @@ export function PackageDestinationPicker({
           </select>
 
           {packages.length === 0 && (
-            <p className="mt-1 text-xs text-black/70">
+            <p className={helperClass}>
               No active packages available — choose Custom / Other Destination.
             </p>
           )}
 
           {limitError && (
-            <p
-              role="alert"
-              className="mt-2 border border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black"
-            >
+            <p role="alert" className={errorClass}>
               {limitError}
             </p>
           )}
