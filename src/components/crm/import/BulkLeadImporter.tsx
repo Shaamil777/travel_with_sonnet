@@ -12,6 +12,10 @@ import {
   type LeadColumnMapping,
   type MappingMatchSource,
 } from "@/lib/leadImport";
+import { AdminSelect } from "@/components/admin/AdminSelect";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export interface StaffOption {
   id: string;
@@ -91,6 +95,23 @@ const MAPPING_FIELDS: { key: ImportFieldKey; required: boolean }[] = [
   { key: "additionalDetails", required: false },
 ];
 
+const DUPLICATE_POLICY_OPTIONS = [
+  { value: "SKIP", label: "Skip Duplicates (Default)" },
+  { value: "UPDATE", label: "Update Existing Lead" },
+  { value: "IMPORT_ANYWAY", label: "Import Anyway" },
+];
+
+const LEAD_SOURCE_OPTIONS = LEAD_SOURCES.map((src) => ({
+  value: src.value,
+  label: src.label,
+}));
+
+const PRIMARY_BTN_CLASS =
+  "rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] text-xs font-semibold text-white shadow-[var(--admin-shadow-sm)] hover:bg-[var(--admin-primary-hover)] disabled:opacity-50";
+
+const SECONDARY_BTN_CLASS =
+  "rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)] text-xs font-semibold text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] hover:border-[var(--admin-primary)] hover:bg-[var(--admin-primary-soft)] hover:text-[var(--admin-primary)] disabled:opacity-50";
+
 function truncateSample(value: string, maxLen = 40): string {
   if (value.length <= maxLen) return value;
   return `${value.slice(0, maxLen - 3)}...`;
@@ -105,29 +126,27 @@ function getFieldMatchBadge(
     if (required) {
       return {
         label: "Needs Selection",
-        className: "border border-black bg-black text-white",
+        className:
+          "border-[var(--admin-accent)]/60 bg-[var(--admin-accent-soft)] text-[var(--admin-accent-text)]",
       };
     }
     return {
       label: "Optional",
-      className: "border border-neutral-400 bg-white text-neutral-700",
-    };
-  }
-  if (source === "value") {
-    return {
-      label: "Auto (Value)",
-      className: "border border-black bg-neutral-200 text-black",
+      className:
+        "border-[var(--admin-border)] bg-[var(--admin-surface-creme)] text-[var(--admin-text-muted)]",
     };
   }
   if (source === "manual") {
     return {
       label: "Manual",
-      className: "border border-black bg-white text-black",
+      className:
+        "border-[var(--admin-primary)]/25 bg-[var(--admin-primary-soft)] text-[var(--admin-primary)]",
     };
   }
   return {
     label: "Auto-matched",
-    className: "border border-black bg-neutral-100 text-black",
+    className:
+      "border-[var(--admin-success)]/30 bg-[var(--admin-success-bg)] text-[var(--admin-success)]",
   };
 }
 
@@ -158,23 +177,27 @@ function getStatusBadge(status: ImportRowStatus): {
   switch (status) {
     case "VALID":
       return {
-        label: "[VALID]",
-        className: "border border-black bg-white text-black",
+        label: "Valid",
+        className:
+          "border-[var(--admin-success)]/30 bg-[var(--admin-success-bg)] text-[var(--admin-success)]",
       };
     case "DUPLICATE_DB":
       return {
-        label: "[DUPLICATE: DB]",
-        className: "border border-black bg-neutral-200 text-black",
+        label: "Duplicate: DB",
+        className:
+          "border-[var(--admin-warning)]/35 bg-[var(--admin-warning-bg)] text-[var(--admin-warning)]",
       };
     case "DUPLICATE_IN_FILE":
       return {
-        label: "[DUPLICATE: FILE]",
-        className: "border border-black bg-neutral-200 text-black",
+        label: "Duplicate: File",
+        className:
+          "border-[var(--admin-warning)]/35 bg-[var(--admin-warning-bg)] text-[var(--admin-warning)]",
       };
     case "INVALID":
       return {
-        label: "[INVALID]",
-        className: "border border-black bg-black text-white",
+        label: "Invalid",
+        className:
+          "border-[var(--admin-danger)]/30 bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]",
       };
   }
 }
@@ -228,6 +251,34 @@ export function BulkLeadImporter({
     [mapping],
   );
 
+  const staffSelectOptions = useMemo(
+    () => [
+      { value: "", label: "Unassigned" },
+      ...staffUsers.map((staff) => ({
+        value: staff.id,
+        label: `${staff.name} (${staff.role})`,
+      })),
+    ],
+    [staffUsers],
+  );
+
+  const mappingSelectOptions = useMemo(() => {
+    if (!preview) return [];
+    return [
+      { value: "", label: "— Not Mapped —" },
+      ...preview.headers.map((header) => {
+        const optSample = preview.columnSamples?.[header];
+        const shortSample = optSample
+          ? ` (e.g., ${truncateSample(optSample, 24)})`
+          : "";
+        return {
+          value: header,
+          label: `${header}${shortSample}`,
+        };
+      }),
+    ];
+  }, [preview]);
+
   const handleDownloadSampleCsv = () => {
     const blob = new Blob([SAMPLE_CSV_CONTENT], {
       type: "text/csv;charset=utf-8;",
@@ -262,7 +313,9 @@ export function BulkLeadImporter({
     const text = await file.text();
     setCsvFileName(file.name);
     setCsvText(text);
-    setNotice(`Loaded "${file.name}" (${Math.max(1, Math.round(file.size / 1024))} KB). Click Preview CSV to check rows.`);
+    setNotice(
+      `Loaded "${file.name}" (${Math.max(1, Math.round(file.size / 1024))} KB). Click Preview CSV to check rows.`,
+    );
   };
 
   const runPreview = async (
@@ -383,7 +436,9 @@ export function BulkLeadImporter({
       }));
 
     if (rowsToSend.length === 0) {
-      setError("No valid rows available to import. Fix invalid rows or adjust column mapping.");
+      setError(
+        "No valid rows available to import. Fix invalid rows or adjust column mapping.",
+      );
       return;
     }
 
@@ -437,116 +492,142 @@ export function BulkLeadImporter({
     : 0;
 
   return (
-    <div className="space-y-6 bg-white text-black">
+    <div className="min-w-0 max-w-full space-y-6 text-[var(--admin-text)]">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black pb-4">
-        <div>
-          <p className="text-xs">
-            <Link href="/crm" className="underline">
+      <div className="flex flex-col gap-3 border-b border-[var(--admin-border)] pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium text-[var(--admin-text-muted)]">
+            <Link
+              href="/crm"
+              className="underline decoration-[var(--admin-border)] underline-offset-2 hover:text-[var(--admin-primary)]"
+            >
               CRM
             </Link>{" "}
             /{" "}
-            <Link href="/crm/leads" className="underline">
+            <Link
+              href="/crm/leads"
+              className="underline decoration-[var(--admin-border)] underline-offset-2 hover:text-[var(--admin-primary)]"
+            >
               Leads
             </Link>{" "}
-            / <span>Bulk Import</span>
+            / <span className="text-[var(--admin-text)]">Bulk Import</span>
           </p>
-          <h1 className="mt-1 text-2xl font-bold">Bulk Lead Import</h1>
-          <p className="mt-1 text-xs">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--admin-text)]">
+            Bulk Lead Import
+          </h1>
+          <p className="mt-1 text-xs text-[var(--admin-text-muted)]">
             Import leads from a Google Sheets link or CSV file with automatic duplicate checks.
           </p>
         </div>
-        <Link
-          href="/crm/leads"
-          className="border border-black px-3 py-1.5 text-xs font-bold"
-        >
-          ← Back to Leads
-        </Link>
+        <Button asChild size="sm" variant="secondary" className={SECONDARY_BTN_CLASS}>
+          <Link href="/crm/leads">← Back to Leads</Link>
+        </Button>
       </div>
 
       {/* Stepper */}
-      <div className="grid grid-cols-3 border border-black text-xs">
+      <div
+        aria-label="Import steps"
+        className="grid grid-cols-1 overflow-hidden rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] text-xs shadow-[var(--admin-shadow-sm)] sm:grid-cols-3"
+      >
         {[
           { num: 1 as const, label: "01. Source" },
           { num: 2 as const, label: "02. Preview & Duplicates" },
           { num: 3 as const, label: "03. Result Summary" },
-        ].map((item, idx) => (
-          <div
-            key={item.num}
-            className={`px-3 py-2.5 font-bold ${idx > 0 ? "border-l border-black" : ""} ${
-              step === item.num ? "bg-black text-white" : "bg-white text-black"
-            }`}
-          >
-            {item.label}
-          </div>
-        ))}
+        ].map((item, idx) => {
+          const isActive = step === item.num;
+          const isCompleted = step > item.num;
+          return (
+            <div
+              key={item.num}
+              className={`px-3.5 py-2.5 font-semibold transition-colors ${
+                idx > 0
+                  ? "border-t border-[var(--admin-border)] sm:border-t-0 sm:border-l"
+                  : ""
+              } ${
+                isActive
+                  ? "bg-[var(--admin-primary)] text-white"
+                  : isCompleted
+                    ? "bg-[var(--admin-primary-soft)] text-[var(--admin-primary)]"
+                    : "bg-[var(--admin-surface-creme)]/60 text-[var(--admin-text-muted)]"
+              }`}
+            >
+              {item.label}
+            </div>
+          );
+        })}
       </div>
 
       {/* Feedback banners */}
       {error && (
         <div
           role="alert"
-          className="border-2 border-black bg-neutral-100 px-4 py-3 text-xs font-bold"
+          className="break-words rounded-[var(--admin-radius-md)] border border-[var(--admin-danger)]/35 bg-[var(--admin-danger-bg)] px-4 py-3 text-xs font-semibold text-[var(--admin-danger)] shadow-[var(--admin-shadow-sm)]"
         >
-          [ERROR] {error}
+          {error}
         </div>
       )}
       {notice && !error && (
-        <div className="border border-black bg-white px-4 py-2.5 text-xs">
-          [INFO] {notice}
+        <div
+          role="status"
+          className="break-words rounded-[var(--admin-radius-md)] border border-[var(--admin-primary)]/20 bg-[var(--admin-primary-soft)] px-4 py-2.5 text-xs text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)]"
+        >
+          <strong className="font-semibold text-[var(--admin-primary)]">Note:</strong>{" "}
+          {notice}
         </div>
       )}
 
       {/* STEP 1: SOURCE */}
       {step === 1 && (
-        <div className="space-y-4 border border-black bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black pb-3">
-            <div className="flex gap-2">
-              <button
+        <Card className="min-w-0 gap-4 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] sm:p-5">
+          <div className="flex flex-col gap-3 border-b border-[var(--admin-border)] pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex flex-wrap gap-2">
+              <Button
                 type="button"
+                size="sm"
+                variant={sourceTab === "GOOGLE_SHEET" ? "default" : "secondary"}
                 onClick={() => {
                   setSourceTab("GOOGLE_SHEET");
                   setError(null);
                   setNotice(null);
                 }}
-                className={`border border-black px-3 py-1.5 text-xs font-bold ${
-                  sourceTab === "GOOGLE_SHEET"
-                    ? "bg-black text-white"
-                    : "bg-white text-black"
-                }`}
+                className={
+                  sourceTab === "GOOGLE_SHEET" ? PRIMARY_BTN_CLASS : SECONDARY_BTN_CLASS
+                }
               >
                 Paste Google Sheets Link
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                size="sm"
+                variant={sourceTab === "CSV_FILE" ? "default" : "secondary"}
                 onClick={() => {
                   setSourceTab("CSV_FILE");
                   setError(null);
                   setNotice(null);
                 }}
-                className={`border border-black px-3 py-1.5 text-xs font-bold ${
-                  sourceTab === "CSV_FILE"
-                    ? "bg-black text-white"
-                    : "bg-white text-black"
-                }`}
+                className={
+                  sourceTab === "CSV_FILE" ? PRIMARY_BTN_CLASS : SECONDARY_BTN_CLASS
+                }
               >
                 Upload CSV File
-              </button>
+              </Button>
             </div>
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="secondary"
               onClick={handleDownloadSampleCsv}
-              className="border border-black px-3 py-1.5 text-xs underline"
+              className={SECONDARY_BTN_CLASS}
             >
               Download Sample CSV Template
-            </button>
+            </Button>
           </div>
 
           {sourceTab === "GOOGLE_SHEET" ? (
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               <label
                 htmlFor="google-sheet-url"
-                className="block text-xs font-bold uppercase"
+                className="block text-xs font-semibold uppercase tracking-wide text-[var(--admin-text)]"
               >
                 Google Sheets URL
               </label>
@@ -556,26 +637,29 @@ export function BulkLeadImporter({
                 value={sheetUrl}
                 onChange={(e) => setSheetUrl(e.target.value)}
                 placeholder="https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
-                className="w-full border border-black px-3 py-2 text-sm"
+                className="w-full min-w-0 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-sm text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] placeholder:text-[var(--admin-text-muted)] transition-colors hover:border-[var(--admin-primary)] focus:border-[var(--admin-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--admin-primary)]/15"
               />
-              <p className="text-xs">
+              <p className="text-xs text-[var(--admin-text-muted)]">
                 Tip: In Google Sheets, set sharing to{" "}
-                <strong>&quot;Anyone with the link → Viewer&quot;</strong> so the CRM can fetch rows.
+                <strong className="text-[var(--admin-text)]">
+                  &quot;Anyone with the link → Viewer&quot;
+                </strong>{" "}
+                so the CRM can fetch rows.
               </p>
-              <button
+              <Button
                 type="button"
                 disabled={busy}
                 onClick={() => runPreview()}
-                className="border border-black bg-black px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                className={PRIMARY_BTN_CLASS}
               >
                 {busy ? "Fetching & Checking..." : "Preview Google Sheet →"}
-              </button>
+              </Button>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               <label
                 htmlFor="csv-upload-input"
-                className="block text-xs font-bold uppercase"
+                className="block text-xs font-semibold uppercase tracking-wide text-[var(--admin-text)]"
               >
                 Choose CSV File (.csv, max 5 MB, max 1,000 rows)
               </label>
@@ -584,36 +668,39 @@ export function BulkLeadImporter({
                 type="file"
                 accept=".csv,text/csv"
                 onChange={handleCsvFileChange}
-                className="block w-full border border-black p-2 text-xs"
+                className="block w-full min-w-0 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/50 p-2 text-xs text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] file:mr-3 file:rounded-[var(--admin-radius-sm)] file:border file:border-[var(--admin-border)] file:bg-[var(--admin-surface)] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[var(--admin-primary)] hover:border-[var(--admin-primary)]"
               />
               {csvFileName && (
-                <p className="text-xs">
-                  Selected file: <strong>{csvFileName}</strong>
+                <p className="break-all text-xs text-[var(--admin-text-muted)]">
+                  Selected file:{" "}
+                  <strong className="text-[var(--admin-text)]">{csvFileName}</strong>
                 </p>
               )}
-              <button
+              <Button
                 type="button"
                 disabled={busy || !csvText}
                 onClick={() => runPreview()}
-                className="border border-black bg-black px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                className={PRIMARY_BTN_CLASS}
               >
                 {busy ? "Analyzing CSV..." : "Preview CSV →"}
-              </button>
+              </Button>
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* STEP 2: PREVIEW & DUPLICATE REVIEW */}
       {step === 2 && preview && (
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {/* Plain-English alert for unmapped required columns */}
           {missingRequiredMappings.length > 0 && (
             <div
               role="alert"
-              className="space-y-1 border-2 border-black bg-neutral-100 px-4 py-3 text-xs"
+              className="space-y-1 break-words rounded-[var(--admin-radius-md)] border border-[var(--admin-accent)]/60 bg-[var(--admin-accent-soft)] px-4 py-3 text-xs text-[var(--admin-accent-text)] shadow-[var(--admin-shadow-sm)]"
             >
-              <p className="font-bold uppercase">Action Required — Column Matching</p>
+              <p className="font-bold uppercase tracking-wide">
+                Action Required — Column Matching
+              </p>
               {missingRequiredMappings.map((label) => (
                 <p key={label}>
                   Could not detect <strong>{label}</strong> column — please select it below.
@@ -624,49 +711,70 @@ export function BulkLeadImporter({
 
           {/* Summary counters */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="border border-black bg-white p-4">
-              <p className="text-[11px] font-bold uppercase">Total Rows</p>
-              <p className="mt-1 text-2xl font-bold">{preview.totalRows}</p>
-            </div>
-            <div className="border border-black bg-white p-4">
-              <p className="text-[11px] font-bold uppercase">Ready to Import</p>
-              <p className="mt-1 text-2xl font-bold">{preview.validCount}</p>
-            </div>
-            <div className="border border-black bg-neutral-100 p-4">
-              <p className="text-[11px] font-bold uppercase">Duplicates Found</p>
-              <p className="mt-1 text-2xl font-bold">{preview.duplicateCount}</p>
-              <p className="text-[11px]">
+            <Card className="gap-1 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-[var(--admin-shadow-sm)]">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                Total Rows
+              </p>
+              <p className="text-2xl font-bold text-[var(--admin-text)]">
+                {preview.totalRows}
+              </p>
+            </Card>
+            <Card className="gap-1 rounded-[var(--admin-radius-md)] border border-[var(--admin-success)]/30 bg-[var(--admin-success-bg)]/60 p-4 shadow-[var(--admin-shadow-sm)]">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-success)]">
+                Ready to Import
+              </p>
+              <p className="text-2xl font-bold text-[var(--admin-success)]">
+                {preview.validCount}
+              </p>
+            </Card>
+            <Card className="gap-1 rounded-[var(--admin-radius-md)] border border-[var(--admin-warning)]/35 bg-[var(--admin-warning-bg)]/60 p-4 shadow-[var(--admin-shadow-sm)]">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-warning)]">
+                Duplicates Found
+              </p>
+              <p className="text-2xl font-bold text-[var(--admin-warning)]">
+                {preview.duplicateCount}
+              </p>
+              <p className="text-[11px] text-[var(--admin-warning)]/90">
                 {preview.duplicateDbCount} DB / {preview.duplicateInFileCount} in file
               </p>
-            </div>
-            <div className="border border-black bg-white p-4">
-              <p className="text-[11px] font-bold uppercase">Invalid Rows</p>
-              <p className="mt-1 text-2xl font-bold">{preview.invalidCount}</p>
-            </div>
+            </Card>
+            <Card className="gap-1 rounded-[var(--admin-radius-md)] border border-[var(--admin-danger)]/30 bg-[var(--admin-danger-bg)]/60 p-4 shadow-[var(--admin-shadow-sm)]">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-danger)]">
+                Invalid Rows
+              </p>
+              <p className="text-2xl font-bold text-[var(--admin-danger)]">
+                {preview.invalidCount}
+              </p>
+            </Card>
           </div>
 
           {/* Column mapping */}
-          <div className="space-y-3 border border-black bg-white p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-2">
-              <div>
-                <h2 className="text-sm font-bold uppercase">Column Mapping</h2>
-                <p className="text-[11px] text-neutral-700">
+          <Card className="min-w-0 gap-3 overflow-visible rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-border)] pb-2.5">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--admin-text)]">
+                  Column Mapping
+                </h2>
+                <p className="text-[11px] text-[var(--admin-text-muted)]">
                   Preview updates automatically when you change a dropdown.
                   {(preview.skippedLeadingRows ?? 0) > 0
                     ? ` (Header detected on row ${preview.headerRowNumber})`
                     : ""}
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="secondary"
                 disabled={busy}
                 onClick={() => runPreview(mapping)}
-                className="border border-black px-3 py-1 text-xs font-bold disabled:opacity-50"
+                className={SECONDARY_BTN_CLASS}
               >
                 {busy ? "Re-checking..." : "Re-check Preview"}
-              </button>
+              </Button>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+
+            <div className="grid grid-cols-1 gap-3 overflow-visible md:grid-cols-2">
               {MAPPING_FIELDS.map(({ key, required }) => {
                 const selectedHeader = mapping[key] ?? "";
                 const badge = getFieldMatchBadge(
@@ -674,154 +782,140 @@ export function BulkLeadImporter({
                   Boolean(selectedHeader),
                   required,
                 );
-                const sampleText = selectedHeader
-                  ? preview.columnSamples?.[selectedHeader] ?? ""
-                  : "";
+                const firstRowValue =
+                  selectedHeader && preview.rows[0]
+                    ? (preview.rows[0].raw[selectedHeader] ?? "").trim()
+                    : "";
 
                 return (
-                  <div
+                  <Card
                     key={key}
-                    className={`border p-2.5 ${
+                    className={`min-w-0 gap-2 overflow-visible rounded-[var(--admin-radius-sm)] border p-3 shadow-none ${
                       required && !selectedHeader
-                        ? "border-2 border-black bg-neutral-100"
-                        : "border-neutral-300 bg-white"
+                        ? "border-[var(--admin-accent)] bg-[var(--admin-accent-soft)]/50"
+                        : "border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/40"
                     }`}
                   >
-                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <label
                         htmlFor={`map-${key}`}
-                        className="text-xs font-bold"
+                        className="text-xs font-semibold text-[var(--admin-text)]"
                       >
                         {IMPORT_FIELD_LABELS[key]}
                         {required ? " *" : ""}
                       </label>
-                      <span
-                        className={`px-1.5 py-0.5 font-mono text-[10px] font-bold ${badge.className}`}
+                      <Badge
+                        variant="outline"
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}
                       >
                         {badge.label}
+                      </Badge>
+                    </div>
+
+                    <div className="grid min-w-0 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-2">
+                      <AdminSelect
+                        id={`map-${key}`}
+                        ariaLabel={`Map column for ${IMPORT_FIELD_LABELS[key]}`}
+                        value={selectedHeader}
+                        onChange={(val) => handleMappingChange(key, val)}
+                        options={mappingSelectOptions}
+                        placeholder="— Not Mapped —"
+                        className="min-w-0"
+                      />
+                      <span
+                        title={firstRowValue || undefined}
+                        className="min-w-0 truncate rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-1.5 text-[11px] text-[var(--admin-text-muted)]"
+                      >
+                        {selectedHeader ? (
+                          <>
+                            <span className="font-semibold text-[var(--admin-text)]">
+                              Row 1:
+                            </span>{" "}
+                            {firstRowValue || "(empty)"}
+                          </>
+                        ) : required ? (
+                          "Select column"
+                        ) : (
+                          "Optional"
+                        )}
                       </span>
                     </div>
-                    <select
-                      id={`map-${key}`}
-                      value={selectedHeader}
-                      onChange={(e) => handleMappingChange(key, e.target.value)}
-                      className="w-full border border-black bg-white px-2 py-1.5 text-xs"
-                    >
-                      <option value="">— Not Mapped —</option>
-                      {preview.headers.map((header) => {
-                        const optSample = preview.columnSamples?.[header];
-                        const shortSample = optSample
-                          ? ` (e.g., ${truncateSample(optSample, 24)})`
-                          : "";
-                        return (
-                          <option key={header} value={header}>
-                            {header}
-                            {shortSample}
-                          </option>
-                        );
-                      })}
-                    </select>
-                    <p
-                      className="mt-1 truncate text-[11px] text-neutral-700"
-                      title={sampleText || undefined}
-                    >
-                      {selectedHeader
-                        ? sampleText
-                          ? `Sample: ${sampleText}`
-                          : "Sample: (empty values)"
-                        : required
-                          ? "Select the matching column above."
-                          : "Optional — leave unmapped if not in sheet."}
-                    </p>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
-          </div>
+          </Card>
 
           {/* Import options */}
-          <div className="space-y-3 border border-black bg-white p-4">
-            <h2 className="border-b border-black pb-2 text-sm font-bold uppercase">
+          <Card className="min-w-0 gap-3 overflow-visible rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)]">
+            <h2 className="border-b border-[var(--admin-border)] pb-2 text-sm font-bold uppercase tracking-wide text-[var(--admin-text)]">
               Import Options
             </h2>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div>
+            <div className="grid grid-cols-1 gap-4 overflow-visible md:grid-cols-3">
+              <div className="min-w-0">
                 <label
                   htmlFor="duplicate-policy"
-                  className="mb-1 block text-xs font-bold"
+                  className="mb-1 block text-xs font-semibold text-[var(--admin-text)]"
                 >
                   Duplicate Policy
                 </label>
-                <select
+                <AdminSelect
                   id="duplicate-policy"
+                  ariaLabel="Duplicate policy"
                   value={duplicatePolicy}
-                  onChange={(e) =>
-                    setDuplicatePolicy(e.target.value as DuplicatePolicy)
-                  }
-                  className="w-full border border-black bg-white px-2 py-1.5 text-xs"
-                >
-                  <option value="SKIP">Skip Duplicates (Default)</option>
-                  <option value="UPDATE">Update Existing Lead</option>
-                  <option value="IMPORT_ANYWAY">Import Anyway</option>
-                </select>
+                  onChange={(val) => setDuplicatePolicy(val as DuplicatePolicy)}
+                  options={DUPLICATE_POLICY_OPTIONS}
+                  className="w-full"
+                />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="default-source"
-                  className="mb-1 block text-xs font-bold"
+                  className="mb-1 block text-xs font-semibold text-[var(--admin-text)]"
                 >
                   Default Lead Source
                 </label>
-                <select
+                <AdminSelect
                   id="default-source"
+                  ariaLabel="Default lead source"
                   value={defaultSource}
-                  onChange={(e) =>
-                    setDefaultSource(e.target.value as LeadSourceValue)
-                  }
-                  className="w-full border border-black bg-white px-2 py-1.5 text-xs"
-                >
-                  {LEAD_SOURCES.map((src) => (
-                    <option key={src.value} value={src.value}>
-                      {src.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setDefaultSource(val as LeadSourceValue)}
+                  options={LEAD_SOURCE_OPTIONS}
+                  className="w-full"
+                />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="assign-staff"
-                  className="mb-1 block text-xs font-bold"
+                  className="mb-1 block text-xs font-semibold text-[var(--admin-text)]"
                 >
                   Assign to Staff (Optional)
                 </label>
-                <select
+                <AdminSelect
                   id="assign-staff"
+                  ariaLabel="Assign to staff"
                   value={assignedToUserId}
-                  onChange={(e) => setAssignedToUserId(e.target.value)}
-                  className="w-full border border-black bg-white px-2 py-1.5 text-xs"
-                >
-                  <option value="">Unassigned</option>
-                  {staffUsers.map((staff) => (
-                    <option key={staff.id} value={staff.id}>
-                      {staff.name} ({staff.role})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAssignedToUserId}
+                  options={staffSelectOptions}
+                  placeholder="Unassigned"
+                  className="w-full"
+                />
               </div>
             </div>
-            <label className="flex items-center gap-2 pt-1 text-xs">
+            <label className="flex items-center gap-2 pt-1 text-xs text-[var(--admin-text)]">
               <input
                 type="checkbox"
                 checked={enrollInDrip}
                 onChange={(e) => setEnrollInDrip(e.target.checked)}
+                className="accent-[var(--admin-primary)]"
               />
               <span>Enroll imported leads in active drip sequence</span>
             </label>
-          </div>
+          </Card>
 
-          {/* Filterable preview table */}
-          <div className="border border-black bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black p-3">
+          {/* Filterable preview table / mobile cards */}
+          <Card className="min-w-0 gap-0 overflow-hidden rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] py-0 text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)]">
+            <div className="flex flex-col gap-2 border-b border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/60 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
@@ -838,43 +932,71 @@ export function BulkLeadImporter({
                     { key: "INVALID", label: `Invalid (${preview.invalidCount})` },
                   ] as { key: RowFilter; label: string }[]
                 ).map((f) => (
-                  <button
+                  <Button
                     key={f.key}
                     type="button"
+                    size="xs"
+                    variant={rowFilter === f.key ? "default" : "secondary"}
                     onClick={() => setRowFilter(f.key)}
-                    className={`border border-black px-2.5 py-1 text-[11px] font-bold ${
+                    className={`rounded-full px-2.5 text-[11px] font-semibold ${
                       rowFilter === f.key
-                        ? "bg-black text-white"
-                        : "bg-white text-black"
+                        ? "bg-[var(--admin-primary)] text-white hover:bg-[var(--admin-primary-hover)]"
+                        : "border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text)] hover:border-[var(--admin-primary)] hover:bg-[var(--admin-primary-soft)] hover:text-[var(--admin-primary)]"
                     }`}
                   >
                     {f.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
-              <p className="text-[11px]">
-                Source: <strong>{formatSourceLabel(preview.sourceLabel)}</strong>
+              <p
+                className="min-w-0 break-all text-[11px] text-[var(--admin-text-muted)]"
+                title={preview.sourceLabel}
+              >
+                Source:{" "}
+                <strong className="font-semibold text-[var(--admin-text)]">
+                  {formatSourceLabel(preview.sourceLabel)}
+                </strong>
               </p>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-black bg-neutral-100">
-                    <th className="p-2 font-bold">Row</th>
-                    <th className="p-2 font-bold">Status</th>
-                    <th className="p-2 font-bold">Name</th>
-                    <th className="p-2 font-bold">Phone</th>
-                    <th className="p-2 font-bold">Email</th>
-                    <th className="p-2 font-bold">Destination</th>
-                    <th className="p-2 font-bold">Pax</th>
-                    <th className="p-2 font-bold">Details / Reason</th>
+                  <tr className="border-b border-[var(--admin-border)] bg-[var(--admin-surface-creme)]">
+                    <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                      Row
+                    </th>
+                    <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                      Status
+                    </th>
+                    <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                      Name
+                    </th>
+                    <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                      Phone
+                    </th>
+                    <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                      Email
+                    </th>
+                    <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                      Destination
+                    </th>
+                    <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                      Pax
+                    </th>
+                    <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                      Details / Reason
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredRows.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-4 text-center">
+                      <td
+                        colSpan={8}
+                        className="p-6 text-center text-[var(--admin-text-muted)]"
+                      >
                         No rows match this filter.
                       </td>
                     </tr>
@@ -884,30 +1006,47 @@ export function BulkLeadImporter({
                       return (
                         <tr
                           key={row.rowIndex}
-                          className={`border-b border-black last:border-b-0 ${
+                          className={`border-b border-[var(--admin-border)] last:border-b-0 ${
                             row.status === "DUPLICATE_DB" ||
                             row.status === "DUPLICATE_IN_FILE"
-                              ? "bg-neutral-50"
+                              ? "bg-[var(--admin-warning-bg)]/25"
                               : row.status === "INVALID"
-                                ? "bg-neutral-100"
-                                : "bg-white"
+                                ? "bg-[var(--admin-danger-bg)]/25"
+                                : "bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-creme)]/40"
                           }`}
                         >
-                          <td className="p-2 font-mono">{row.rowNumber}</td>
-                          <td className="whitespace-nowrap p-2">
-                            <span
-                              className={`inline-block px-1.5 py-0.5 font-mono text-[10px] font-bold ${badge.className}`}
+                          <td className="px-3 py-2.5 font-mono text-[var(--admin-text-muted)]">
+                            {row.rowNumber}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5">
+                            <Badge
+                              variant="outline"
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}
                             >
                               {badge.label}
-                            </span>
+                            </Badge>
                           </td>
-                          <td className="p-2">{row.data.name || "—"}</td>
-                          <td className="p-2 font-mono">{row.data.phone || "—"}</td>
-                          <td className="p-2">{row.data.email || "—"}</td>
-                          <td className="p-2">{row.data.destination || "—"}</td>
-                          <td className="p-2">{row.data.numTravelers ?? "—"}</td>
+                          <td className="max-w-[160px] break-words px-3 py-2.5 font-medium text-[var(--admin-text)]">
+                            {row.data.name || "—"}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[var(--admin-text)]">
+                            {row.data.phone || "—"}
+                          </td>
+                          <td className="max-w-[180px] break-all px-3 py-2.5 text-[var(--admin-text-muted)]">
+                            {row.data.email || "—"}
+                          </td>
+                          <td className="max-w-[180px] break-words px-3 py-2.5 text-[var(--admin-text)]">
+                            {row.data.destination || "—"}
+                          </td>
+                          <td className="px-3 py-2.5 text-[var(--admin-text)]">
+                            {row.data.numTravelers ?? "—"}
+                          </td>
                           <td
-                            className={`p-2 ${row.status === "INVALID" ? "font-bold" : ""}`}
+                            className={`max-w-[240px] break-words px-3 py-2.5 ${
+                              row.status === "INVALID"
+                                ? "font-semibold text-[var(--admin-danger)]"
+                                : "text-[var(--admin-text-muted)]"
+                            }`}
                           >
                             {row.reason ?? "Ready to import"}
                           </td>
@@ -918,24 +1057,106 @@ export function BulkLeadImporter({
                 </tbody>
               </table>
             </div>
-          </div>
+
+            {/* Mobile stacked cards */}
+            <div className="space-y-2.5 p-3 md:hidden">
+              {filteredRows.length === 0 ? (
+                <p className="py-4 text-center text-xs text-[var(--admin-text-muted)]">
+                  No rows match this filter.
+                </p>
+              ) : (
+                filteredRows.map((row) => {
+                  const badge = getStatusBadge(row.status);
+                  return (
+                    <Card
+                      key={row.rowIndex}
+                      className={`min-w-0 gap-2 rounded-[var(--admin-radius-sm)] border p-3 text-xs shadow-none ${
+                        row.status === "DUPLICATE_DB" ||
+                        row.status === "DUPLICATE_IN_FILE"
+                          ? "border-[var(--admin-warning)]/35 bg-[var(--admin-warning-bg)]/25"
+                          : row.status === "INVALID"
+                            ? "border-[var(--admin-danger)]/35 bg-[var(--admin-danger-bg)]/25"
+                            : "border-[var(--admin-border)] bg-[var(--admin-surface)]"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-semibold text-[var(--admin-text-muted)]">
+                          Row {row.rowNumber}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}
+                        >
+                          {badge.label}
+                        </Badge>
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <p className="break-words font-semibold text-[var(--admin-text)]">
+                          {row.data.name || "—"}
+                        </p>
+                        <p className="break-all font-mono text-[11px] text-[var(--admin-text)]">
+                          {row.data.phone || "—"}
+                        </p>
+                        {row.data.email && (
+                          <p className="break-all text-[11px] text-[var(--admin-text-muted)]">
+                            {row.data.email}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--admin-border)] pt-2 text-[11px]">
+                        <span className="min-w-0 break-words text-[var(--admin-text-muted)]">
+                          Dest:{" "}
+                          <strong className="font-medium text-[var(--admin-text)]">
+                            {row.data.destination || "—"}
+                          </strong>
+                        </span>
+                        <span className="text-[var(--admin-text-muted)]">
+                          Pax:{" "}
+                          <strong className="font-medium text-[var(--admin-text)]">
+                            {row.data.numTravelers ?? "—"}
+                          </strong>
+                        </span>
+                      </div>
+                      <p
+                        className={`break-words text-[11px] ${
+                          row.status === "INVALID"
+                            ? "font-semibold text-[var(--admin-danger)]"
+                            : "text-[var(--admin-text-muted)]"
+                        }`}
+                      >
+                        {row.reason ?? "Ready to import"}
+                      </p>
+                    </Card>
+                  );
+                })
+              )}
+            </div>
+          </Card>
 
           {/* Action bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border border-black bg-white p-4">
-            <button
+          <Card className="flex flex-col gap-3 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-[var(--admin-shadow-sm)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <Button
               type="button"
+              variant="secondary"
               disabled={busy}
               onClick={() => setStep(1)}
-              className="border border-black px-4 py-2 text-xs font-bold disabled:opacity-50"
+              className={SECONDARY_BTN_CLASS}
             >
               ← Change Source
-            </button>
+            </Button>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs">
-                Sending <strong>{eligibleRowCount}</strong> non-invalid row(s) with{" "}
-                <strong>{duplicatePolicy}</strong> policy.
+              <span className="text-xs text-[var(--admin-text-muted)]">
+                Sending{" "}
+                <strong className="text-[var(--admin-text)]">
+                  {eligibleRowCount}
+                </strong>{" "}
+                non-invalid row(s) with{" "}
+                <strong className="text-[var(--admin-text)]">
+                  {duplicatePolicy}
+                </strong>{" "}
+                policy.
               </span>
-              <button
+              <Button
                 type="button"
                 disabled={
                   busy ||
@@ -943,119 +1164,197 @@ export function BulkLeadImporter({
                   missingRequiredMappings.length > 0
                 }
                 onClick={handleCommit}
-                className="border border-black bg-black px-5 py-2 text-xs font-bold text-white disabled:opacity-50"
+                className={PRIMARY_BTN_CLASS}
               >
                 {busy ? "Importing Leads..." : "Import Leads"}
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {/* STEP 3: RESULT SUMMARY */}
       {step === 3 && commitResult && (
-        <div className="space-y-5 border border-black bg-white p-5">
-          <div className="border-b border-black pb-3">
-            <p className="text-xs font-bold uppercase">Import Complete</p>
-            <h2 className="mt-1 text-xl font-bold">
+        <Card className="min-w-0 gap-5 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] sm:p-5">
+          <div className="border-b border-[var(--admin-border)] pb-3">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-success)]">
+              Import Complete
+            </p>
+            <h2 className="mt-1 break-all text-xl font-bold text-[var(--admin-text)]">
               Batch Summary — {formatSourceLabel(commitResult.batch.sourceLabel)}
             </h2>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="border border-black p-4">
-              <p className="text-[11px] font-bold uppercase">Imported</p>
-              <p className="mt-1 text-2xl font-bold">{commitResult.imported}</p>
-            </div>
-            <div className="border border-black p-4">
-              <p className="text-[11px] font-bold uppercase">Updated</p>
-              <p className="mt-1 text-2xl font-bold">{commitResult.updated}</p>
-            </div>
-            <div className="border border-black p-4">
-              <p className="text-[11px] font-bold uppercase">Skipped</p>
-              <p className="mt-1 text-2xl font-bold">{commitResult.skipped}</p>
-            </div>
-            <div className="border border-black p-4">
-              <p className="text-[11px] font-bold uppercase">Failed</p>
-              <p className="mt-1 text-2xl font-bold">{commitResult.failed}</p>
-            </div>
+            <Card className="gap-1 rounded-[var(--admin-radius-md)] border border-[var(--admin-success)]/30 bg-[var(--admin-success-bg)]/60 p-4 shadow-none">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-success)]">
+                Imported
+              </p>
+              <p className="text-2xl font-bold text-[var(--admin-success)]">
+                {commitResult.imported}
+              </p>
+            </Card>
+            <Card className="gap-1 rounded-[var(--admin-radius-md)] border border-[var(--admin-primary)]/25 bg-[var(--admin-primary-soft)]/70 p-4 shadow-none">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-primary)]">
+                Updated
+              </p>
+              <p className="text-2xl font-bold text-[var(--admin-primary)]">
+                {commitResult.updated}
+              </p>
+            </Card>
+            <Card className="gap-1 rounded-[var(--admin-radius-md)] border border-[var(--admin-warning)]/35 bg-[var(--admin-warning-bg)]/60 p-4 shadow-none">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-warning)]">
+                Skipped
+              </p>
+              <p className="text-2xl font-bold text-[var(--admin-warning)]">
+                {commitResult.skipped}
+              </p>
+            </Card>
+            <Card className="gap-1 rounded-[var(--admin-radius-md)] border border-[var(--admin-danger)]/30 bg-[var(--admin-danger-bg)]/60 p-4 shadow-none">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-danger)]">
+                Failed
+              </p>
+              <p className="text-2xl font-bold text-[var(--admin-danger)]">
+                {commitResult.failed}
+              </p>
+            </Card>
           </div>
 
           {commitResult.rowErrors.length > 0 && (
-            <div className="border border-black">
-              <p className="border-b border-black bg-neutral-100 px-3 py-2 text-xs font-bold uppercase">
+            <Card className="min-w-0 gap-0 overflow-hidden rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/30 bg-[var(--admin-surface)] py-0 shadow-none">
+              <p className="border-b border-[var(--admin-danger)]/25 bg-[var(--admin-danger-bg)] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--admin-danger)]">
                 Row Errors ({commitResult.rowErrors.length})
               </p>
-              <div className="overflow-x-auto">
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-black">
-                      <th className="p-2 font-bold">Row</th>
-                      <th className="p-2 font-bold">Name</th>
-                      <th className="p-2 font-bold">Reason</th>
+                    <tr className="border-b border-[var(--admin-border)] bg-[var(--admin-surface-creme)]">
+                      <th className="px-3 py-2 text-[11px] font-semibold uppercase text-[var(--admin-text-muted)]">
+                        Row
+                      </th>
+                      <th className="px-3 py-2 text-[11px] font-semibold uppercase text-[var(--admin-text-muted)]">
+                        Name
+                      </th>
+                      <th className="px-3 py-2 text-[11px] font-semibold uppercase text-[var(--admin-text-muted)]">
+                        Reason
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {commitResult.rowErrors.map((err, idx) => (
                       <tr
                         key={`${err.rowNumber}-${idx}`}
-                        className="border-b border-black last:border-b-0"
+                        className="border-b border-[var(--admin-border)] last:border-b-0"
                       >
-                        <td className="p-2 font-mono">{err.rowNumber}</td>
-                        <td className="p-2">{err.name}</td>
-                        <td className="p-2">{err.reason}</td>
+                        <td className="px-3 py-2 font-mono text-[var(--admin-text-muted)]">
+                          {err.rowNumber}
+                        </td>
+                        <td className="break-words px-3 py-2 font-medium text-[var(--admin-text)]">
+                          {err.name}
+                        </td>
+                        <td className="break-words px-3 py-2 text-[var(--admin-danger)]">
+                          {err.reason}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </div>
+              <div className="space-y-2 p-3 md:hidden">
+                {commitResult.rowErrors.map((err, idx) => (
+                  <div
+                    key={`${err.rowNumber}-${idx}`}
+                    className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/25 bg-[var(--admin-danger-bg)]/20 p-2.5 text-xs"
+                  >
+                    <p className="font-semibold text-[var(--admin-text)] break-words">
+                      <span className="font-mono text-[var(--admin-text-muted)]">
+                        Row {err.rowNumber} ·
+                      </span>{" "}
+                      {err.name}
+                    </p>
+                    <p className="mt-1 break-words text-[var(--admin-danger)]">
+                      {err.reason}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </Card>
           )}
 
           <div className="flex flex-wrap gap-3 pt-1">
-            <Link
-              href="/crm/leads"
-              className="border border-black bg-black px-4 py-2 text-xs font-bold text-white"
-            >
-              View Leads →
-            </Link>
-            <button
+            <Button asChild className={PRIMARY_BTN_CLASS}>
+              <Link href="/crm/leads">View Leads →</Link>
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
               onClick={resetWizard}
-              className="border border-black px-4 py-2 text-xs font-bold"
+              className={SECONDARY_BTN_CLASS}
             >
               Import Another File
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* RECENT IMPORT HISTORY */}
-      <div className="border border-black bg-white">
-        <div className="flex items-center justify-between border-b border-black p-3">
-          <h2 className="text-sm font-bold uppercase">Recent Import History</h2>
-          <span className="text-[11px]">Latest {history.length} batch(es)</span>
+      <Card className="min-w-0 gap-0 overflow-hidden rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] py-0 text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/60 px-4 py-3">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-[var(--admin-text)]">
+            Recent Import History
+          </h2>
+          <Badge
+            variant="outline"
+            className="rounded-full border-[var(--admin-border)] bg-[var(--admin-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--admin-text-muted)]"
+          >
+            Latest {history.length} batch(es)
+          </Badge>
         </div>
-        <div className="overflow-x-auto">
+
+        {/* Desktop table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-black bg-neutral-100">
-                <th className="p-2 font-bold">Date</th>
-                <th className="p-2 font-bold">Source</th>
-                <th className="p-2 font-bold">File / Sheet</th>
-                <th className="p-2 font-bold">Policy</th>
-                <th className="p-2 font-bold">Total</th>
-                <th className="p-2 font-bold">Imported</th>
-                <th className="p-2 font-bold">Updated</th>
-                <th className="p-2 font-bold">Skipped</th>
-                <th className="p-2 font-bold">Failed</th>
-                <th className="p-2 font-bold">By</th>
+              <tr className="border-b border-[var(--admin-border)] bg-[var(--admin-surface-creme)]">
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  Date
+                </th>
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  Source
+                </th>
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  File / Sheet
+                </th>
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  Policy
+                </th>
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  Total
+                </th>
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  Imported
+                </th>
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  Updated
+                </th>
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  Skipped
+                </th>
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  Failed
+                </th>
+                <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+                  By
+                </th>
               </tr>
             </thead>
             <tbody>
               {history.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="p-4 text-center">
+                  <td
+                    colSpan={10}
+                    className="p-6 text-center text-[var(--admin-text-muted)]"
+                  >
                     No bulk imports recorded yet.
                   </td>
                 </tr>
@@ -1063,26 +1362,46 @@ export function BulkLeadImporter({
                 history.map((item) => (
                   <tr
                     key={item.id}
-                    className="border-b border-black last:border-b-0"
+                    className="border-b border-[var(--admin-border)] last:border-b-0 hover:bg-[var(--admin-surface-creme)]/40"
                   >
-                    <td className="whitespace-nowrap p-2 font-mono">
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[var(--admin-text-muted)]">
                       {formatHistoryDate(item.createdAt)}
                     </td>
-                    <td className="whitespace-nowrap p-2">
-                      {item.sourceType === "GOOGLE_SHEET_LINK"
-                        ? "Google Sheet"
-                        : "CSV"}
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      <Badge
+                        variant="outline"
+                        className="rounded-full border-[var(--admin-border)] bg-[var(--admin-surface-creme)] px-2 py-0.5 text-[10px] font-semibold text-[var(--admin-text)]"
+                      >
+                        {item.sourceType === "GOOGLE_SHEET_LINK"
+                          ? "Google Sheet"
+                          : "CSV"}
+                      </Badge>
                     </td>
-                    <td className="p-2" title={item.sourceLabel}>
+                    <td
+                      className="max-w-[220px] break-all px-3 py-2.5 text-[var(--admin-text)]"
+                      title={item.sourceLabel}
+                    >
                       {formatSourceLabel(item.sourceLabel)}
                     </td>
-                    <td className="p-2 font-mono">{item.duplicatePolicy}</td>
-                    <td className="p-2">{item.totalRows}</td>
-                    <td className="p-2 font-bold">{item.importedCount}</td>
-                    <td className="p-2">{item.updatedCount}</td>
-                    <td className="p-2">{item.skippedCount}</td>
-                    <td className="p-2">{item.failedCount}</td>
-                    <td className="whitespace-nowrap p-2">
+                    <td className="px-3 py-2.5 font-mono text-[var(--admin-text-muted)]">
+                      {item.duplicatePolicy}
+                    </td>
+                    <td className="px-3 py-2.5 text-[var(--admin-text)]">
+                      {item.totalRows}
+                    </td>
+                    <td className="px-3 py-2.5 font-semibold text-[var(--admin-success)]">
+                      {item.importedCount}
+                    </td>
+                    <td className="px-3 py-2.5 font-medium text-[var(--admin-primary)]">
+                      {item.updatedCount}
+                    </td>
+                    <td className="px-3 py-2.5 font-medium text-[var(--admin-warning)]">
+                      {item.skippedCount}
+                    </td>
+                    <td className="px-3 py-2.5 font-medium text-[var(--admin-danger)]">
+                      {item.failedCount}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-[var(--admin-text-muted)]">
                       {item.createdByName}
                     </td>
                   </tr>
@@ -1091,7 +1410,89 @@ export function BulkLeadImporter({
             </tbody>
           </table>
         </div>
-      </div>
+
+        {/* Mobile stacked history cards */}
+        <div className="space-y-2.5 p-3 md:hidden">
+          {history.length === 0 ? (
+            <p className="py-4 text-center text-xs text-[var(--admin-text-muted)]">
+              No bulk imports recorded yet.
+            </p>
+          ) : (
+            history.map((item) => (
+              <Card
+                key={item.id}
+                className="min-w-0 gap-2 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3 text-xs shadow-none"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-[var(--admin-text-muted)]">
+                    {formatHistoryDate(item.createdAt)}
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="rounded-full border-[var(--admin-border)] bg-[var(--admin-surface-creme)] px-2 py-0.5 text-[10px] font-semibold text-[var(--admin-text)]"
+                  >
+                    {item.sourceType === "GOOGLE_SHEET_LINK"
+                      ? "Google Sheet"
+                      : "CSV"}
+                  </Badge>
+                </div>
+                <p
+                  className="break-all font-medium text-[var(--admin-text)]"
+                  title={item.sourceLabel}
+                >
+                  {item.sourceLabel}
+                </p>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--admin-text-muted)]">
+                  <span>
+                    Policy:{" "}
+                    <strong className="font-mono text-[var(--admin-text)]">
+                      {item.duplicatePolicy}
+                    </strong>
+                  </span>
+                  <span>
+                    By:{" "}
+                    <strong className="font-medium text-[var(--admin-text)]">
+                      {item.createdByName}
+                    </strong>
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1 border-t border-[var(--admin-border)] pt-2 text-center text-[10px]">
+                  <div className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/60 py-1">
+                    <p className="text-[var(--admin-text-muted)]">Total</p>
+                    <p className="font-bold text-[var(--admin-text)]">
+                      {item.totalRows}
+                    </p>
+                  </div>
+                  <div className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-success)]/25 bg-[var(--admin-success-bg)]/60 py-1">
+                    <p className="text-[var(--admin-success)]">Imp</p>
+                    <p className="font-bold text-[var(--admin-success)]">
+                      {item.importedCount}
+                    </p>
+                  </div>
+                  <div className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-primary)]/20 bg-[var(--admin-primary-soft)]/70 py-1">
+                    <p className="text-[var(--admin-primary)]">Upd</p>
+                    <p className="font-bold text-[var(--admin-primary)]">
+                      {item.updatedCount}
+                    </p>
+                  </div>
+                  <div className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-warning)]/30 bg-[var(--admin-warning-bg)]/60 py-1">
+                    <p className="text-[var(--admin-warning)]">Skip</p>
+                    <p className="font-bold text-[var(--admin-warning)]">
+                      {item.skippedCount}
+                    </p>
+                  </div>
+                  <div className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/25 bg-[var(--admin-danger-bg)]/60 py-1">
+                    <p className="text-[var(--admin-danger)]">Fail</p>
+                    <p className="font-bold text-[var(--admin-danger)]">
+                      {item.failedCount}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            ))
+          )}
+        </div>
+      </Card>
     </div>
   );
 }
