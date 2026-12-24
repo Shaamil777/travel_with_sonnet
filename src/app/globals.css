@@ -17,3 +17,19 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+@theme inline {
+  --color-primary: var(--admin-primary);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--admin-surface-creme);
+  --color-secondary-foreground: var(--admin-text);
+  --color-muted: var(--admin-surface-creme);
+  --color-muted-foreground: var(--admin-text-muted);
+  --color-accent: var(--admin-accent-soft);
+  --color-accent-foreground: var(--admin-accent-text);
+  --color-destructive: var(--admin-danger);
+  --color-card: var(--admin-surface);
+  --color-card-foreground: var(--admin-text);
+  --color-border: var(--admin-border);
+  --color-input: var(--admin-border);
+  --color-ring: var(--admin-primary);
+}

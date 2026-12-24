@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  LEAD_SOURCES,
   LEAD_SOURCE_LABEL,
-  LEAD_STAGES,
   getFollowupState,
   type LeadStageValue,
 } from "@/lib/crmConstants";
 import type { CrmLeadRecord, CrmUserRecord } from "@/data/crm";
 import { ManualLeadModal } from "@/components/crm/leads/ManualLeadModal";
-import { AdminSelect } from "@/components/admin/AdminSelect";
-import { AdminDatePicker } from "@/components/admin/AdminDatePicker";
+import { LeadsToolbar } from "@/components/crm/leads/LeadsToolbar";
+import { LeadsFilterBar } from "@/components/crm/leads/LeadsFilterBar";
+import { LeadsTableView } from "@/components/crm/leads/LeadsTableView";
+import { LeadsPipelineBoard } from "@/components/crm/leads/LeadsPipelineBoard";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 interface LeadsWorkspaceProps {
   initialLeads: CrmLeadRecord[];
@@ -200,41 +201,14 @@ export function LeadsWorkspace({
   return (
     <div className="space-y-6 bg-white text-black">
       {/* 01 / Header & View Toggle */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black pb-4">
-        <div>
-          <p className="text-xs uppercase tracking-wider">02 / Leads &amp; Sales Pipeline</p>
-          <h1 className="mt-1 text-2xl font-bold">Customer Enquiries</h1>
-          <p className="mt-1 text-xs">
-            Track website and manual enquiries across all six sales stages.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => setViewMode("table")}
-            className={`border border-black px-3 py-2 ${viewMode === "table" ? "font-bold underline" : ""}`}
-          >
-            Table View
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("pipeline")}
-            className={`border border-black px-3 py-2 ${viewMode === "pipeline" ? "font-bold underline" : ""}`}
-          >
-            Pipeline Board
-          </button>
-          <button type="button" onClick={exportCsv} className="border border-black px-3 py-2">
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => setAddLeadOpen(true)}
-            className="rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-4 py-2 font-bold text-white transition-colors hover:bg-[var(--admin-primary-hover)]"
-          >
-            + Add Manual Lead
-          </button>
-        </div>
-      </div>
+      <LeadsToolbar
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        onExportCsv={exportCsv}
+        onAddLead={() => setAddLeadOpen(true)}
+        filteredCount={filteredLeads.length}
+        totalCount={leads.length}
+      />
 
       <ManualLeadModal
         open={addLeadOpen}
@@ -244,277 +218,76 @@ export function LeadsWorkspace({
       />
 
       {notice && (
-        <div role="status" className="border border-black p-3 text-xs">
-          <strong>Status:</strong> {notice}
+        <div
+          role="status"
+          className="rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-primary-soft)] px-4 py-3 text-xs text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)]"
+        >
+          <strong className="font-semibold text-[var(--admin-primary)]">Status:</strong> {notice}
         </div>
       )}
 
       {/* 02 / Search & Multi-Filter Bar */}
-      <div className="space-y-3 border border-black p-4">
-        <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
-          <input
-            type="text"
-            aria-label="Search leads"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, phone, email, destination..."
-            className="border border-black bg-white px-3 py-2 text-xs text-black md:col-span-2"
-          />
-          <AdminSelect
-            ariaLabel="Filter by stage"
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={[
-              { value: "ALL", label: "All Stages" },
-              ...LEAD_STAGES.map((s) => ({ value: s.value, label: s.label })),
-            ]}
-          />
-          <AdminSelect
-            ariaLabel="Filter by source"
-            value={sourceFilter}
-            onChange={setSourceFilter}
-            options={[
-              { value: "ALL", label: "All Sources" },
-              ...LEAD_SOURCES.map((s) => ({ value: s.value, label: s.label })),
-            ]}
-          />
-          {isAdmin && (
-            <AdminSelect
-              ariaLabel="Filter by staff"
-              value={staffFilter}
-              onChange={setStaffFilter}
-              options={[
-                { value: "ALL", label: "All Staff" },
-                { value: "UNASSIGNED", label: "Unassigned" },
-                ...staffUsers.map((u) => ({ value: u.id, label: u.name })),
-              ]}
-            />
-          )}
-          <AdminSelect
-            ariaLabel="Filter by follow-up"
-            value={followupFilter}
-            onChange={setFollowupFilter}
-            options={[
-              { value: "ALL", label: "All Follow-ups" },
-              { value: "OVERDUE", label: "Overdue" },
-              { value: "TODAY", label: "Due Today" },
-              { value: "UPCOMING", label: "Upcoming" },
-              { value: "PENDING", label: "Any Pending" },
-              { value: "NONE", label: "No Follow-up" },
-            ]}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black pt-3 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <span>From:</span>
-              <AdminDatePicker
-                ariaLabel="Created from date"
-                compact
-                value={dateFrom}
-                onChange={setDateFrom}
-                placeholder="Start date"
-                className="w-36"
-              />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span>To:</span>
-              <AdminDatePicker
-                ariaLabel="Created to date"
-                compact
-                value={dateTo}
-                onChange={setDateTo}
-                placeholder="End date"
-                className="w-36"
-              />
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <span>
-              Showing <strong>{filteredLeads.length}</strong> of {leads.length} leads
-            </span>
-            {hasFilters && (
-              <button type="button" onClick={resetFilters} className="border border-black px-2 py-0.5 underline">
-                Reset Filters
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      <LeadsFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        sourceFilter={sourceFilter}
+        onSourceFilterChange={setSourceFilter}
+        staffFilter={staffFilter}
+        onStaffFilterChange={setStaffFilter}
+        followupFilter={followupFilter}
+        onFollowupFilterChange={setFollowupFilter}
+        dateFrom={dateFrom}
+        onDateFromChange={setDateFrom}
+        dateTo={dateTo}
+        onDateToChange={setDateTo}
+        staffUsers={staffUsers}
+        isAdmin={isAdmin}
+        filteredCount={filteredLeads.length}
+        totalCount={leads.length}
+        hasFilters={hasFilters}
+        onResetFilters={resetFilters}
+      />
 
       {/* 03 / Table View or 6-Stage Pipeline Board */}
       {filteredLeads.length === 0 ? (
-        <div className="border border-black p-8 text-center text-sm">
-          <p className="font-bold">No leads match your current filters.</p>
+        <Card className="items-center justify-center gap-3 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-6 py-10 text-center text-sm text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)]">
+          <p className="font-semibold text-[var(--admin-text)]">
+            No leads match your current filters.
+          </p>
+          <p className="text-xs text-[var(--admin-text-muted)]">
+            Try adjusting your search or filter criteria to see more enquiries.
+          </p>
           {hasFilters && (
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="secondary"
               onClick={resetFilters}
-              className="mt-3 border border-black px-3 py-1.5 text-xs font-bold"
+              className="mt-1 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)] px-3.5 text-xs font-semibold text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] hover:border-[var(--admin-primary)] hover:bg-[var(--admin-primary-soft)] hover:text-[var(--admin-primary)]"
             >
               Clear Filters
-            </button>
+            </Button>
           )}
-        </div>
+        </Card>
       ) : viewMode === "table" ? (
-        <div className="overflow-x-auto border border-black">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-black">
-                <th className="p-3 font-bold">Customer</th>
-                <th className="p-3 font-bold">Trip Interest</th>
-                <th className="p-3 font-bold">Source</th>
-                <th className="p-3 font-bold">Stage</th>
-                <th className="p-3 font-bold">Assigned To</th>
-                <th className="p-3 font-bold">Next Follow-up</th>
-                <th className="p-3 font-bold">Created</th>
-                <th className="p-3 font-bold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredLeads.map((lead) => {
-                const fState = getFollowupState(lead.nextFollowupDate, lead.status);
-                return (
-                  <tr key={lead.id} className="border-b border-black last:border-b-0">
-                    <td className="p-3">
-                      <p className="font-bold">{lead.name}</p>
-                      <p>{lead.phone}</p>
-                      <p>{lead.email}</p>
-                      {lead.isOptedOut && (
-                        <span className="mt-1 inline-block border border-black px-1 py-0.5 text-[10px]">
-                          WA OPTED OUT
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      <p className="font-bold">{lead.destination || "—"}</p>
-                      <p>{lead.travelDates || "Dates flexible"}</p>
-                      {lead.numTravelers && <p>Group: {lead.numTravelers}</p>}
-                    </td>
-                    <td className="p-3">{LEAD_SOURCE_LABEL[lead.source]}</td>
-                    <td className="p-3">
-                      <AdminSelect
-                        ariaLabel={`Stage for ${lead.name}`}
-                        compact
-                        disabled={busy}
-                        value={lead.status}
-                        onChange={(v) => updateStage(lead.id, v as LeadStageValue)}
-                        options={LEAD_STAGES.map((s) => ({ value: s.value, label: s.label }))}
-                        className="w-32"
-                      />
-                    </td>
-                    <td className="p-3">
-                      {isAdmin ? (
-                        <AdminSelect
-                          ariaLabel={`Assign staff for ${lead.name}`}
-                          compact
-                          disabled={busy}
-                          value={lead.assignedToUserId ?? ""}
-                          onChange={(v) => updateAssignee(lead.id, v)}
-                          options={[
-                            { value: "", label: "Unassigned" },
-                            ...staffUsers.map((u) => ({ value: u.id, label: u.name })),
-                          ]}
-                          className="w-36"
-                        />
-                      ) : (
-                        <span>
-                          {lead.assignedToUserId
-                            ? staffMap.get(lead.assignedToUserId) ?? "Unassigned"
-                            : "Unassigned"}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {lead.nextFollowupDate ? (
-                        <div>
-                          <p>{lead.nextFollowupDate}</p>
-                          {(fState === "OVERDUE" || fState === "TODAY") && (
-                            <span className="mt-1 inline-block border border-black px-1 py-0.5 text-[10px] font-bold">
-                              {fState}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span>—</span>
-                      )}
-                    </td>
-                    <td className="p-3">{lead.createdAt}</td>
-                    <td className="p-3">
-                      <Link
-                        href={`/crm/leads/${lead.id}`}
-                        className="inline-block border border-black px-2.5 py-1 font-bold"
-                      >
-                        Open →
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <LeadsTableView
+          leads={filteredLeads}
+          staffUsers={staffUsers}
+          staffMap={staffMap}
+          isAdmin={isAdmin}
+          busy={busy}
+          onUpdateStage={updateStage}
+          onUpdateAssignee={updateAssignee}
+        />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-          {LEAD_STAGES.map((stage) => {
-            const stageLeads = filteredLeads.filter((l) => l.status === stage.value);
-            return (
-              <div key={stage.value} className="flex flex-col border border-black">
-                <div className="flex items-center justify-between border-b border-black p-3 text-xs font-bold">
-                  <span>{stage.label}</span>
-                  <span>({stageLeads.length})</span>
-                </div>
-                <div className="flex-1 space-y-3 p-3">
-                  {stageLeads.length === 0 ? (
-                    <p className="text-[11px]">No leads</p>
-                  ) : (
-                    stageLeads.map((lead) => {
-                      const fState = getFollowupState(lead.nextFollowupDate, lead.status);
-                      return (
-                        <article key={lead.id} className="space-y-2 border border-black p-3 text-xs">
-                          <div>
-                            <p className="font-bold">{lead.name}</p>
-                            <p className="text-[11px]">{lead.destination || "No destination"}</p>
-                            <p className="text-[11px]">{lead.phone}</p>
-                          </div>
-                          {lead.nextFollowupDate && (
-                            <p className="text-[11px]">
-                              Follow-up: {lead.nextFollowupDate}{" "}
-                              {(fState === "OVERDUE" || fState === "TODAY") && (
-                                <strong className="border border-black px-1">{fState}</strong>
-                              )}
-                            </p>
-                          )}
-                          <p className="text-[11px]">
-                            Staff:{" "}
-                            {lead.assignedToUserId
-                              ? staffMap.get(lead.assignedToUserId) ?? "Unassigned"
-                              : "Unassigned"}
-                          </p>
-                          <div className="flex items-center justify-between gap-1 border-t border-black pt-2">
-                            <AdminSelect
-                              ariaLabel={`Move ${lead.name} stage`}
-                              compact
-                              disabled={busy}
-                              value={lead.status}
-                              onChange={(v) => updateStage(lead.id, v as LeadStageValue)}
-                              options={LEAD_STAGES.map((s) => ({ value: s.value, label: s.label }))}
-                              className="w-28"
-                            />
-                            <Link href={`/crm/leads/${lead.id}`} className="underline font-bold">
-                              Open
-                            </Link>
-                          </div>
-                        </article>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <LeadsPipelineBoard
+          leads={filteredLeads}
+          staffMap={staffMap}
+          busy={busy}
+          onUpdateStage={updateStage}
+        />
       )}
     </div>
   );
