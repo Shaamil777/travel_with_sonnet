@@ -42,7 +42,7 @@ export function CmsContentHealthCard({ issues }: CmsContentHealthCardProps) {
 
   return (
     <section aria-labelledby="cms-health-heading" className="min-w-0">
-      <Card>
+      <Card className="gap-0 pb-0">
         <CardHeader className="flex flex-col gap-2 border-b border-[var(--admin-border)] sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             <CardTitle

@@ -9,6 +9,7 @@ import {
   CmsContentHealthCard,
   type ContentHealthIssue,
 } from "@/components/cms/dashboard/CmsContentHealthCard";
+import { CmsRecentActivityCard } from "@/components/cms/dashboard/CmsRecentActivityCard";
 
 export const instant = false;
 
@@ -261,34 +262,8 @@ export default async function CmsDashboardPage() {
       {/* Content & SEO Health */}
       <CmsContentHealthCard issues={healthIssues} />
 
-      {/* Recent CMS Activity (unchanged for Phase 1; replaced in Phase 3) */}
-      <section aria-labelledby="cms-activity-heading" className="bg-white text-black">
-        <h2 id="cms-activity-heading" className="mb-4 text-lg font-bold">
-          Recent CMS Activity
-        </h2>
-        <div className="overflow-x-auto border border-black">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-black">
-                <th className="p-3 font-bold">Action</th>
-                <th className="p-3 font-bold">Item</th>
-                <th className="p-3 font-bold">User</th>
-                <th className="p-3 font-bold">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {store.activity.map((item) => (
-                <tr key={item.id} className="border-b border-black last:border-b-0">
-                  <td className="p-3 font-medium">{item.action}</td>
-                  <td className="p-3">{item.target}</td>
-                  <td className="p-3">{item.actor}</td>
-                  <td className="p-3 text-xs">{item.timestamp}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {/* Recent CMS Activity */}
+      <CmsRecentActivityCard activity={store.activity} />
     </div>
   );
 }
