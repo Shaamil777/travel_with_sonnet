@@ -5,6 +5,10 @@ import { PUBLIC_PACKAGE_STATUSES, readCmsStore } from "@/lib/cmsStore";
 import { getCurrentCrmUser } from "@/lib/crmAuth";
 import { Card, CardContent } from "@/components/ui/card";
 import { CmsDashboardStats } from "@/components/cms/dashboard/CmsDashboardStats";
+import {
+  CmsContentHealthCard,
+  type ContentHealthIssue,
+} from "@/components/cms/dashboard/CmsContentHealthCard";
 
 export const instant = false;
 
@@ -47,6 +51,145 @@ export default async function CmsDashboardPage() {
     total: store.media.length,
     missingAltCount: store.media.filter((item) => !item.altText?.trim()).length,
   };
+
+  const healthIssues: ContentHealthIssue[] = [];
+
+  for (const pkg of store.packages) {
+    if (pkg.status === "Archived") continue;
+    const href = `/cms/packages/${pkg.slug}/edit`;
+
+    if (pkg.status === "Draft") {
+      healthIssues.push({
+        id: `pkg-draft-${pkg.slug}`,
+        category: "Package",
+        name: pkg.title,
+        problem: "Draft status — not visible on the public website.",
+        href,
+        severity: "draft",
+      });
+    }
+
+    const missingTitle = !pkg.seo?.metaTitle?.trim();
+    const missingDesc = !pkg.seo?.metaDescription?.trim();
+    if (missingTitle || missingDesc) {
+      healthIssues.push({
+        id: `pkg-seo-${pkg.slug}`,
+        category: "Package",
+        name: pkg.title,
+        problem:
+          missingTitle && missingDesc
+            ? "Missing SEO meta title and meta description."
+            : missingTitle
+              ? "Missing SEO meta title."
+              : "Missing SEO meta description.",
+        href,
+        severity: "seo",
+      });
+    }
+
+    if (!pkg.featuredImageAlt?.trim()) {
+      healthIssues.push({
+        id: `pkg-alt-${pkg.slug}`,
+        category: "Package",
+        name: pkg.title,
+        problem: "Missing featured image alt text.",
+        href,
+        severity: "alt",
+      });
+    }
+  }
+
+  for (const post of store.blogPosts) {
+    const href = `/cms/blog/${post.slug}/edit`;
+
+    if (post.status === "Draft") {
+      healthIssues.push({
+        id: `blog-draft-${post.slug}`,
+        category: "Blog Post",
+        name: post.title,
+        problem: "Draft status — not visible on the public website.",
+        href,
+        severity: "draft",
+      });
+    }
+
+    const missingTitle = !post.seo?.metaTitle?.trim();
+    const missingDesc = !post.seo?.metaDescription?.trim();
+    if (missingTitle || missingDesc) {
+      healthIssues.push({
+        id: `blog-seo-${post.slug}`,
+        category: "Blog Post",
+        name: post.title,
+        problem:
+          missingTitle && missingDesc
+            ? "Missing SEO meta title and meta description."
+            : missingTitle
+              ? "Missing SEO meta title."
+              : "Missing SEO meta description.",
+        href,
+        severity: "seo",
+      });
+    }
+  }
+
+  for (const page of store.pages) {
+    const href = `/cms/pages/${page.slug}/edit`;
+
+    if (page.status === "Draft") {
+      healthIssues.push({
+        id: `page-draft-${page.slug}`,
+        category: "Page",
+        name: page.title,
+        problem: "Draft status — not visible on the public website.",
+        href,
+        severity: "draft",
+      });
+    }
+
+    const missingTitle = !page.seo?.metaTitle?.trim();
+    const missingDesc = !page.seo?.metaDescription?.trim();
+    if (missingTitle || missingDesc) {
+      healthIssues.push({
+        id: `page-seo-${page.slug}`,
+        category: "Page",
+        name: page.title,
+        problem:
+          missingTitle && missingDesc
+            ? "Missing SEO meta title and meta description."
+            : missingTitle
+              ? "Missing SEO meta title."
+              : "Missing SEO meta description.",
+        href,
+        severity: "seo",
+      });
+    }
+  }
+
+  for (const banner of store.banners) {
+    if (!banner.altText?.trim()) {
+      healthIssues.push({
+        id: `banner-alt-${banner.id}`,
+        category: "Banner",
+        name: banner.headline?.trim() || "Untitled Banner",
+        problem: "Missing banner alt text.",
+        href: "/cms/banners",
+        severity: "alt",
+      });
+    }
+  }
+
+  for (const item of store.media) {
+    if (!item.altText?.trim()) {
+      healthIssues.push({
+        id: `media-alt-${item.id}`,
+        category: "Media",
+        name: item.filename?.trim() || "Untitled Media",
+        problem: "Missing image alt text.",
+        href: "/cms/media",
+        severity: "alt",
+      });
+    }
+  }
 
   return (
     <div className="min-w-0 max-w-full space-y-6">
@@ -114,6 +257,9 @@ export default async function CmsDashboardPage() {
         banners={bannerStats}
         media={mediaStats}
       />
+
+      {/* Content & SEO Health */}
+      <CmsContentHealthCard issues={healthIssues} />
 
       {/* Recent CMS Activity (unchanged for Phase 1; replaced in Phase 3) */}
       <section aria-labelledby="cms-activity-heading" className="bg-white text-black">
