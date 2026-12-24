@@ -1,0 +1,2368 @@
+{
+  "pages": [
+    {
+      "slug": "home",
+      "title": "Homepage",
+      "liveHref": "/",
+      "status": "Published",
+      "lastUpdated": "2026-12-07",
+      "editableScope": "Hero copy, intro pillars, Strangers Camps text, Meet Sonnet bio, destinations, and SEO metadata.",
+      "headline": "Not just a trip. A journey worth remembering.",
+      "bodySummary": "Discover thoughtfully planned journeys across India, meet new people, explore unfamiliar places, and create memories along the way. Every journey personally planned and led by Sonnet.",
+      "metaTitle": "Travel with Sonnet — Journeys that stay with you",
+      "metaDescription": "Discover thoughtfully planned group journeys, strangers camps, and customised holidays across India, personally planned and led by Sonnet.",
+      "versions": [
+        {
+          "id": "v-home-1",
+          "versionNumber": 1,
+          "savedAt": "2026-12-07",
+          "savedBy": "Admin (Sonnet)",
+          "status": "Published",
+          "note": "Initial baseline version",
+          "headline": "Not just a trip. A journey worth remembering.",
+          "bodySummary": "Discover thoughtfully planned journeys across India, meet new people, explore unfamiliar places, and create memories along the way. Every journey personally planned and led by Sonnet.",
+          "homeContent": {
+            "hero": {
+              "eyebrow": "Travel with Sonnet — Journeys that stay with you.",
+              "headline": "Not just a trip. A journey worth remembering.",
+              "supportingCopy": "Discover thoughtfully planned journeys across India, meet new people, explore unfamiliar places, and create memories along the way. Every journey personally planned and led by Sonnet.",
+              "primaryCtaLabel": "Explore Journeys",
+              "primaryCtaHref": "/packages",
+              "secondaryCtaLabel": "Plan Your Trip",
+              "secondaryCtaHref": "/contact"
+            },
+            "introduction": {
+              "heading": "Travel with someone who personally cares about your journey.",
+              "paragraphs": [
+                "Travel with Sonnet is a founder-led travel experience company offering thoughtfully organised group journeys, customised holidays, and opportunities for strangers to travel together and become companions.",
+                "Sonnet is not simply selling travel packages. She personally plans, coordinates, and leads the journeys, supported by trusted local connections and travel partners across India."
+              ],
+              "pillars": [
+                {
+                  "title": "Personally led journeys",
+                  "description": "Sonnet personally plans, manages, and accompanies the trips."
+                },
+                {
+                  "title": "Travel with new people",
+                  "description": "Shared experiences through strangers camps and group journeys."
+                },
+                {
+                  "title": "Thoughtfully organised",
+                  "description": "Accommodation, transport, local guides, and activities coordinated through Sonnet's network."
+                },
+                {
+                  "title": "Travel for different people",
+                  "description": "Experiences for students, women, families, older adults, and working professionals."
+                }
+              ]
+            },
+            "strangersCamps": {
+              "heading": "Arrive as strangers. Return as travel companions.",
+              "description": "Many people want to travel but don't always have a group ready to go. Our Strangers Camps bring together like-minded solo travellers and small groups on personally led journeys across India.",
+              "highlightsHeading": "What makes Strangers Camps special",
+              "highlights": [
+                "Open to solo travellers, friends, and working professionals",
+                "Personally hosted and coordinated by Sonnet from start to finish",
+                "Shared stays, local food experiences, and group conversations",
+                "Safe, respectful, and welcoming group environment"
+              ],
+              "stepsHeading": "How it works",
+              "steps": [
+                {
+                  "step": "1",
+                  "title": "Pick an upcoming camp",
+                  "detail": "Browse open group departures or enquire for upcoming dates."
+                },
+                {
+                  "step": "2",
+                  "title": "Speak with Sonnet",
+                  "detail": "Understand the itinerary, group vibe, and travel details directly."
+                },
+                {
+                  "step": "3",
+                  "title": "Join the journey",
+                  "detail": "Meet fellow travellers, explore together, and make memories."
+                }
+              ],
+              "primaryCtaLabel": "Explore Group Trips",
+              "primaryCtaHref": "/packages?category=group-trips",
+              "secondaryCtaLabel": "Enquire Now",
+              "secondaryCtaHref": "/contact"
+            },
+            "meetSonnet": {
+              "heading": "Meet Sonnet — The Founder & Trip Leader",
+              "leadQuote": "Travel with someone who personally cares about your journey.",
+              "story": [
+                "Travel with Sonnet was built on a simple belief: a great journey is shaped by the people who plan it and the care put into every detail.",
+                "Unlike large travel corporations that hand you off to anonymous call centres, Sonnet personally designs each itinerary, coordinates stays and local guides through trusted networks, and accompanies groups on the road."
+              ],
+              "keyPoints": [
+                "Personally plans and coordinates every itinerary",
+                "Accompanies group journeys as trip leader",
+                "Backed by trusted local connections and travel partners across India",
+                "Confirmed trip/group milestone metric to be added once finalised"
+              ],
+              "portraitImage": "",
+              "portraitAlt": "Founder Portrait Placeholder: Sonnet leading a group journey",
+              "ctaLabel": "Read Sonnet's Story",
+              "ctaHref": "/about"
+            },
+            "whyTravelWithUs": {
+              "heading": "Personal coordination, trusted local connections.",
+              "reasons": [
+                {
+                  "title": "Direct Founder Involvement",
+                  "description": "From your first enquiry to the final day of the trip, Sonnet is personally involved in planning and coordination."
+                },
+                {
+                  "title": "Trusted Local Network",
+                  "description": "Accommodation, transport, local guides, and on-ground activities are arranged through reliable local partners."
+                },
+                {
+                  "title": "Thoughtfully Paced Itineraries",
+                  "description": "Journeys are designed for real experiences rather than rushed checklists, adapted to the group travelling."
+                },
+                {
+                  "title": "Inclusive for Every Traveller",
+                  "description": "Dedicated trip formats for students, women, families, working professionals, solo travellers, and senior citizens."
+                },
+                {
+                  "title": "Transparent Communication",
+                  "description": "Clear inclusions, exclusions, and personalised quotations discussed directly over WhatsApp, call, or form."
+                },
+                {
+                  "title": "Community & Companionship",
+                  "description": "Small-group warmth and strangers camps that make even solo travellers feel right at home."
+                }
+              ]
+            },
+            "destinations": {
+              "heading": "Discover Travel Destinations Across India",
+              "ctaLabel": "View All Packages",
+              "ctaHref": "/packages",
+              "groups": [
+                {
+                  "region": "Northeast India",
+                  "description": "Misty hills, living root bridges, rivers, and vibrant local cultures.",
+                  "places": [
+                    {
+                      "name": "Meghalaya",
+                      "highlight": "Meghalaya group tours & waterfalls"
+                    },
+                    {
+                      "name": "Assam",
+                      "highlight": "Assam travel packages & wildlife"
+                    },
+                    {
+                      "name": "Arunachal Pradesh",
+                      "highlight": "Arunachal Pradesh mountain tours"
+                    }
+                  ]
+                },
+                {
+                  "region": "Kerala",
+                  "description": "Hill stations, backwaters, tea estates, and customised holidays.",
+                  "places": [
+                    {
+                      "name": "Munnar",
+                      "highlight": "Munnar travel packages & tea hills"
+                    },
+                    {
+                      "name": "Wayanad",
+                      "highlight": "Wayanad group trips & forest stays"
+                    },
+                    {
+                      "name": "Kerala Customised Holidays",
+                      "highlight": "Tailor-made family & group journeys"
+                    }
+                  ]
+                },
+                {
+                  "region": "Other Indian Destinations",
+                  "description": "Curated domestic group tours and customised holidays across India.",
+                  "places": [
+                    {
+                      "name": "Kashmir",
+                      "highlight": "Kashmir group tours & valleys"
+                    },
+                    {
+                      "name": "Himachal Pradesh",
+                      "highlight": "Himachal Pradesh mountain trips"
+                    },
+                    {
+                      "name": "Rajasthan",
+                      "highlight": "Rajasthan heritage holidays"
+                    }
+                  ]
+                }
+              ]
+            },
+            "testimonials": {
+              "heading": "Actual Customer Experiences",
+              "items": [
+                {
+                  "id": "t1",
+                  "customerName": "Traveller Name (Placeholder)",
+                  "tripReference": "Meghalaya Group Journey",
+                  "review": "Placeholder for verified customer review — describing personal care, smooth coordination, and memorable group experiences led by Sonnet."
+                },
+                {
+                  "id": "t2",
+                  "customerName": "Traveller Name (Placeholder)",
+                  "tripReference": "Women's Only Trip",
+                  "review": "Placeholder for verified customer review — highlighting safety, comfort, and the warmth of travelling with a welcoming group."
+                },
+                {
+                  "id": "t3",
+                  "customerName": "Traveller Name (Placeholder)",
+                  "tripReference": "Family Customised Holiday",
+                  "review": "Placeholder for verified customer review — noting the relaxed pace, reliable stays, and direct support throughout the journey."
+                }
+              ]
+            },
+            "travelMoments": {
+              "heading": "Previous Trip Photography & Videos",
+              "description": "Real photographs and short video highlights from past group journeys, strangers camps, and customised holidays.",
+              "items": [
+                {
+                  "id": "m1",
+                  "type": "Photo",
+                  "title": "Group sunrise viewpoint",
+                  "location": "Meghalaya"
+                },
+                {
+                  "id": "m2",
+                  "type": "Photo",
+                  "title": "Strangers camp campfire evening",
+                  "location": "Himachal Pradesh"
+                },
+                {
+                  "id": "m3",
+                  "type": "Video",
+                  "title": "Highlights reel from group journey",
+                  "location": "Kerala"
+                },
+                {
+                  "id": "m4",
+                  "type": "Photo",
+                  "title": "Women's only trip tea estate walk",
+                  "location": "Munnar"
+                },
+                {
+                  "id": "m5",
+                  "type": "Photo",
+                  "title": "Local community lunch stop",
+                  "location": "Assam"
+                },
+                {
+                  "id": "m6",
+                  "type": "Video",
+                  "title": "Traveller stories & candid moments",
+                  "location": "Kashmir"
+                }
+              ]
+            },
+            "finalCta": {
+              "heading": "Ready to plan your next journey?",
+              "description": "Whether you want to join an upcoming group departure, experience a strangers camp, or plan a customised holiday for your family or team, start a conversation directly with Sonnet.",
+              "primaryCtaLabel": "Plan Your Trip",
+              "primaryCtaHref": "/contact",
+              "secondaryCtaLabel": "Explore Packages",
+              "secondaryCtaHref": "/packages",
+              "whatsappCtaLabel": "Enquire on WhatsApp",
+              "whatsappCtaHref": "https://wa.me/910000000000"
+            }
+          },
+          "seo": {
+            "metaTitle": "Travel with Sonnet — Journeys that stay with you",
+            "metaDescription": "Discover thoughtfully planned group journeys, strangers camps, and customised holidays across India, personally planned and led by Sonnet.",
+            "metaKeywords": "",
+            "canonicalUrl": "https://travelsonnet.com/",
+            "ogTitle": "Travel with Sonnet — Journeys that stay with you",
+            "ogDescription": "Discover thoughtfully planned group journeys, strangers camps, and customised holidays across India, personally planned and led by Sonnet.",
+            "ogImage": ""
+          }
+        }
+      ],
+      "seo": {
+        "metaTitle": "Travel with Sonnet — Journeys that stay with you",
+        "metaDescription": "Discover thoughtfully planned group journeys, strangers camps, and customised holidays across India, personally planned and led by Sonnet.",
+        "metaKeywords": "",
+        "canonicalUrl": "https://travelsonnet.com/",
+        "ogTitle": "Travel with Sonnet — Journeys that stay with you",
+        "ogDescription": "Discover thoughtfully planned group journeys, strangers camps, and customised holidays across India, personally planned and led by Sonnet.",
+        "ogImage": ""
+      },
+      "homeContent": {
+        "hero": {
+          "eyebrow": "Travel with Sonnet — Journeys that stay with you.",
+          "headline": "Not just a trip. A journey worth remembering.",
+          "supportingCopy": "Discover thoughtfully planned journeys across India, meet new people, explore unfamiliar places, and create memories along the way. Every journey personally planned and led by Sonnet.",
+          "primaryCtaLabel": "Explore Journeys",
+          "primaryCtaHref": "/packages",
+          "secondaryCtaLabel": "Plan Your Trip",
+          "secondaryCtaHref": "/contact"
+        },
+        "introduction": {
+          "heading": "Travel with someone who personally cares about your journey.",
+          "paragraphs": [
+            "Travel with Sonnet is a founder-led travel experience company offering thoughtfully organised group journeys, customised holidays, and opportunities for strangers to travel together and become companions.",
+            "Sonnet is not simply selling travel packages. She personally plans, coordinates, and leads the journeys, supported by trusted local connections and travel partners across India."
+          ],
+          "pillars": [
+            {
+              "title": "Personally led journeys",
+              "description": "Sonnet personally plans, manages, and accompanies the trips."
+            },
+            {
+              "title": "Travel with new people",
+              "description": "Shared experiences through strangers camps and group journeys."
+            },
+            {
+              "title": "Thoughtfully organised",
+              "description": "Accommodation, transport, local guides, and activities coordinated through Sonnet's network."
+            },
+            {
+              "title": "Travel for different people",
+              "description": "Experiences for students, women, families, older adults, and working professionals."
+            }
+          ]
+        },
+        "strangersCamps": {
+          "heading": "Arrive as strangers. Return as travel companions.",
+          "description": "Many people want to travel but don't always have a group ready to go. Our Strangers Camps bring together like-minded solo travellers and small groups on personally led journeys across India.",
+          "highlightsHeading": "What makes Strangers Camps special",
+          "highlights": [
+            "Open to solo travellers, friends, and working professionals",
+            "Personally hosted and coordinated by Sonnet from start to finish",
+            "Shared stays, local food experiences, and group conversations",
+            "Safe, respectful, and welcoming group environment"
+          ],
+          "stepsHeading": "How it works",
+          "steps": [
+            {
+              "step": "1",
+              "title": "Pick an upcoming camp",
+              "detail": "Browse open group departures or enquire for upcoming dates."
+            },
+            {
+              "step": "2",
+              "title": "Speak with Sonnet",
+              "detail": "Understand the itinerary, group vibe, and travel details directly."
+            },
+            {
+              "step": "3",
+              "title": "Join the journey",
+              "detail": "Meet fellow travellers, explore together, and make memories."
+            }
+          ],
+          "primaryCtaLabel": "Explore Group Trips",
+          "primaryCtaHref": "/packages?category=group-trips",
+          "secondaryCtaLabel": "Enquire Now",
+          "secondaryCtaHref": "/contact"
+        },
+        "meetSonnet": {
+          "heading": "Meet Sonnet — The Founder & Trip Leader",
+          "leadQuote": "Travel with someone who personally cares about your journey.",
+          "story": [
+            "Travel with Sonnet was built on a simple belief: a great journey is shaped by the people who plan it and the care put into every detail.",
+            "Unlike large travel corporations that hand you off to anonymous call centres, Sonnet personally designs each itinerary, coordinates stays and local guides through trusted networks, and accompanies groups on the road."
+          ],
+          "keyPoints": [
+            "Personally plans and coordinates every itinerary",
+            "Accompanies group journeys as trip leader",
+            "Backed by trusted local connections and travel partners across India",
+            "Confirmed trip/group milestone metric to be added once finalised"
+          ],
+          "portraitImage": "",
+          "portraitAlt": "Founder Portrait Placeholder: Sonnet leading a group journey",
+          "ctaLabel": "Read Sonnet's Story",
+          "ctaHref": "/about"
+        },
+        "whyTravelWithUs": {
+          "heading": "Personal coordination, trusted local connections.",
+          "reasons": [
+            {
+              "title": "Direct Founder Involvement",
+              "description": "From your first enquiry to the final day of the trip, Sonnet is personally involved in planning and coordination."
+            },
+            {
+              "title": "Trusted Local Network",
+              "description": "Accommodation, transport, local guides, and on-ground activities are arranged through reliable local partners."
+            },
+            {
+              "title": "Thoughtfully Paced Itineraries",
+              "description": "Journeys are designed for real experiences rather than rushed checklists, adapted to the group travelling."
+            },
+            {
+              "title": "Inclusive for Every Traveller",
+              "description": "Dedicated trip formats for students, women, families, working professionals, solo travellers, and senior citizens."
+            },
+            {
+              "title": "Transparent Communication",
+              "description": "Clear inclusions, exclusions, and personalised quotations discussed directly over WhatsApp, call, or form."
+            },
+            {
+              "title": "Community & Companionship",
+              "description": "Small-group warmth and strangers camps that make even solo travellers feel right at home."
+            }
+          ]
+        },
+        "destinations": {
+          "heading": "Discover Travel Destinations Across India",
+          "ctaLabel": "View All Packages",
+          "ctaHref": "/packages",
+          "groups": [
+            {
+              "region": "Northeast India",
+              "description": "Misty hills, living root bridges, rivers, and vibrant local cultures.",
+              "places": [
+                {
+                  "name": "Meghalaya",
+                  "highlight": "Meghalaya group tours & waterfalls"
+                },
+                {
+                  "name": "Assam",
+                  "highlight": "Assam travel packages & wildlife"
+                },
+                {
+                  "name": "Arunachal Pradesh",
+                  "highlight": "Arunachal Pradesh mountain tours"
+                }
+              ]
+            },
+            {
+              "region": "Kerala",
+              "description": "Hill stations, backwaters, tea estates, and customised holidays.",
+              "places": [
+                {
+                  "name": "Munnar",
+                  "highlight": "Munnar travel packages & tea hills"
+                },
+                {
+                  "name": "Wayanad",
+                  "highlight": "Wayanad group trips & forest stays"
+                },
+                {
+                  "name": "Kerala Customised Holidays",
+                  "highlight": "Tailor-made family & group journeys"
+                }
+              ]
+            },
+            {
+              "region": "Other Indian Destinations",
+              "description": "Curated domestic group tours and customised holidays across India.",
+              "places": [
+                {
+                  "name": "Kashmir",
+                  "highlight": "Kashmir group tours & valleys"
+                },
+                {
+                  "name": "Himachal Pradesh",
+                  "highlight": "Himachal Pradesh mountain trips"
+                },
+                {
+                  "name": "Rajasthan",
+                  "highlight": "Rajasthan heritage holidays"
+                }
+              ]
+            }
+          ]
+        },
+        "testimonials": {
+          "heading": "Actual Customer Experiences",
+          "items": [
+            {
+              "id": "t1",
+              "customerName": "Traveller Name (Placeholder)",
+              "tripReference": "Meghalaya Group Journey",
+              "review": "Placeholder for verified customer review — describing personal care, smooth coordination, and memorable group experiences led by Sonnet."
+            },
+            {
+              "id": "t2",
+              "customerName": "Traveller Name (Placeholder)",
+              "tripReference": "Women's Only Trip",
+              "review": "Placeholder for verified customer review — highlighting safety, comfort, and the warmth of travelling with a welcoming group."
+            },
+            {
+              "id": "t3",
+              "customerName": "Traveller Name (Placeholder)",
+              "tripReference": "Family Customised Holiday",
+              "review": "Placeholder for verified customer review — noting the relaxed pace, reliable stays, and direct support throughout the journey."
+            }
+          ]
+        },
+        "travelMoments": {
+          "heading": "Previous Trip Photography & Videos",
+          "description": "Real photographs and short video highlights from past group journeys, strangers camps, and customised holidays.",
+          "items": [
+            {
+              "id": "m1",
+              "type": "Photo",
+              "title": "Group sunrise viewpoint",
+              "location": "Meghalaya"
+            },
+            {
+              "id": "m2",
+              "type": "Photo",
+              "title": "Strangers camp campfire evening",
+              "location": "Himachal Pradesh"
+            },
+            {
+              "id": "m3",
+              "type": "Video",
+              "title": "Highlights reel from group journey",
+              "location": "Kerala"
+            },
+            {
+              "id": "m4",
+              "type": "Photo",
+              "title": "Women's only trip tea estate walk",
+              "location": "Munnar"
+            },
+            {
+              "id": "m5",
+              "type": "Photo",
+              "title": "Local community lunch stop",
+              "location": "Assam"
+            },
+            {
+              "id": "m6",
+              "type": "Video",
+              "title": "Traveller stories & candid moments",
+              "location": "Kashmir"
+            }
+          ]
+        },
+        "finalCta": {
+          "heading": "Ready to plan your next journey?",
+          "description": "Whether you want to join an upcoming group departure, experience a strangers camp, or plan a customised holiday for your family or team, start a conversation directly with Sonnet.",
+          "primaryCtaLabel": "Plan Your Trip",
+          "primaryCtaHref": "/contact",
+          "secondaryCtaLabel": "Explore Packages",
+          "secondaryCtaHref": "/packages",
+          "whatsappCtaLabel": "Enquire on WhatsApp",
+          "whatsappCtaHref": "https://wa.me/910000000000"
+        }
+      }
+    },
+    {
+      "slug": "about",
+      "title": "About Us",
+      "liveHref": "/about",
+      "status": "Published",
+      "lastUpdated": "2026-12-07",
+      "editableScope": "Brand intro, founder story, planning approach, operations, travel philosophy, milestone metric, and SEO.",
+      "headline": "Travel with Sonnet — Journeys that stay with you.",
+      "bodySummary": "Travel with Sonnet is a founder-led travel experience company offering thoughtfully organised group journeys, strangers camps, and customised holidays across India.",
+      "metaTitle": "About Travel with Sonnet | Founder-Led Group Journeys",
+      "metaDescription": "Meet Sonnet and learn how Travel with Sonnet personally plans, coordinates, and leads group journeys, strangers camps, and customised holidays across India.",
+      "versions": [
+        {
+          "id": "v-about-1",
+          "versionNumber": 1,
+          "savedAt": "2026-12-07",
+          "savedBy": "Admin (Sonnet)",
+          "status": "Published",
+          "note": "Initial baseline version",
+          "headline": "Travel with Sonnet — Journeys that stay with you.",
+          "bodySummary": "Travel with Sonnet is a founder-led travel experience company offering thoughtfully organised group journeys, strangers camps, and customised holidays across India.",
+          "aboutContent": {
+            "brandIntro": {
+              "heading": "Travel with Sonnet — Journeys that stay with you.",
+              "centralIdea": "Travel with someone who personally cares about your journey.",
+              "description": "Travel with Sonnet is a founder-led travel experience company offering thoughtfully organised group journeys, strangers camps, and customised holidays across India. Rather than operating as a large impersonal travel corporation, every trip is built around personal care, human connection, and reliable local coordination."
+            },
+            "story": {
+              "heading": "How Travel with Sonnet Began",
+              "paragraphs": [
+                "Travel with Sonnet grew out of a simple observation: many people want to explore India in a meaningful way, but hesitate because of planning stress, safety concerns, or not having the right companions to travel with.",
+                "What started as organising thoughtful group trips for people who wanted real experiences—not rushed tourist checklists—evolved into a dedicated travel community spanning students, women travellers, families, working professionals, solo explorers, and senior citizens."
+              ]
+            },
+            "founder": {
+              "heading": "Sonnet — Founder & Personal Trip Leader",
+              "paragraphs": [
+                "Sonnet is not simply selling travel packages from behind a desk. She personally designs itineraries, vets local stays and transport partners, speaks directly with travellers before departure, and accompanies groups on the road.",
+                "Her hands-on leadership gives first-time solo travellers, women-only groups, families, and senior camps the confidence to travel comfortably and focus on the experience."
+              ],
+              "portraitImage": "",
+              "portraitAlt": "Founder Portrait Placeholder — Sonnet on a group journey"
+            },
+            "approach": {
+              "heading": "How Sonnet Plans & Leads Every Trip",
+              "steps": [
+                {
+                  "title": "Personal Consultation",
+                  "detail": "Every enquiry starts with understanding who is travelling, comfort expectations, dates, and interests."
+                },
+                {
+                  "title": "Thoughtful Itinerary Design",
+                  "detail": "Routes are paced for real exploration, local food, and rest rather than overcrowded schedules."
+                },
+                {
+                  "title": "Vetted Local Partnerships",
+                  "detail": "Accommodation, transport, guides, and activities are coordinated through Sonnet's trusted local network."
+                },
+                {
+                  "title": "On-Ground Presence & Care",
+                  "detail": "Personal leadership and responsive support throughout the journey so travellers feel looked after."
+                }
+              ]
+            },
+            "operations": {
+              "heading": "Simple, Transparent & People-First Operations",
+              "points": [
+                "Curated group departures and Strangers Camps announced regularly across Indian destinations.",
+                "Customised holidays built on request for families, corporate teams, schools, colleges, and private groups.",
+                "Direct communication via WhatsApp, phone, or enquiry form—no automated call-centre handoffs.",
+                "Clear inclusions, exclusions, and personalised quotations shared before any booking confirmation."
+              ]
+            },
+            "philosophy": {
+              "heading": "Our Travel Philosophy",
+              "pillars": [
+                {
+                  "title": "Connection over checklists",
+                  "detail": "Travel is remembered for the conversations, shared meals, and places you had time to actually feel."
+                },
+                {
+                  "title": "Safety & comfort for everyone",
+                  "detail": "Whether it is a women-only trip, a school tour, or a senior camp, comfort and safety come first."
+                },
+                {
+                  "title": "Strangers can become companions",
+                  "detail": "Shared journeys create space for solo travellers and small groups to build genuine friendships."
+                },
+                {
+                  "title": "Respect for local places",
+                  "detail": "Working closely with local hosts, drivers, and guides brings authenticity to every destination."
+                }
+              ]
+            },
+            "milestone": {
+              "heading": "Experience Built One Journey at a Time",
+              "metricTitle": "Trips / Groups Milestone (Pending Confirmation)",
+              "metricNote": "[Confirmed metric placeholder — e.g., '100+ trips/groups organised' to be published only once the exact number is confirmed by Sonnet.]",
+              "highlights": [
+                "Founder-led group journeys across Northeast India, Kerala, Himachal Pradesh, Kashmir, and Rajasthan",
+                "Dedicated formats for students, women, families, corporate teams, solo travellers, and older adults",
+                "Repeat travellers and word-of-mouth referrals from past groups"
+              ]
+            },
+            "testimonialsHeading": "What Travellers Say"
+          },
+          "seo": {
+            "metaTitle": "About Travel with Sonnet | Founder-Led Group Journeys",
+            "metaDescription": "Meet Sonnet and learn how Travel with Sonnet personally plans, coordinates, and leads group journeys, strangers camps, and customised holidays across India.",
+            "metaKeywords": "",
+            "canonicalUrl": "https://travelsonnet.com/about",
+            "ogTitle": "About Travel with Sonnet | Founder-Led Group Journeys",
+            "ogDescription": "Meet Sonnet and learn how Travel with Sonnet personally plans, coordinates, and leads group journeys, strangers camps, and customised holidays across India.",
+            "ogImage": ""
+          }
+        }
+      ],
+      "seo": {
+        "metaTitle": "About Travel with Sonnet | Founder-Led Group Journeys",
+        "metaDescription": "Meet Sonnet and learn how Travel with Sonnet personally plans, coordinates, and leads group journeys, strangers camps, and customised holidays across India.",
+        "metaKeywords": "",
+        "canonicalUrl": "https://travelsonnet.com/about",
+        "ogTitle": "About Travel with Sonnet | Founder-Led Group Journeys",
+        "ogDescription": "Meet Sonnet and learn how Travel with Sonnet personally plans, coordinates, and leads group journeys, strangers camps, and customised holidays across India.",
+        "ogImage": ""
+      },
+      "aboutContent": {
+        "brandIntro": {
+          "heading": "Travel with Sonnet — Journeys that stay with you.",
+          "centralIdea": "Travel with someone who personally cares about your journey.",
+          "description": "Travel with Sonnet is a founder-led travel experience company offering thoughtfully organised group journeys, strangers camps, and customised holidays across India. Rather than operating as a large impersonal travel corporation, every trip is built around personal care, human connection, and reliable local coordination."
+        },
+        "story": {
+          "heading": "How Travel with Sonnet Began",
+          "paragraphs": [
+            "Travel with Sonnet grew out of a simple observation: many people want to explore India in a meaningful way, but hesitate because of planning stress, safety concerns, or not having the right companions to travel with.",
+            "What started as organising thoughtful group trips for people who wanted real experiences—not rushed tourist checklists—evolved into a dedicated travel community spanning students, women travellers, families, working professionals, solo explorers, and senior citizens."
+          ]
+        },
+        "founder": {
+          "heading": "Sonnet — Founder & Personal Trip Leader",
+          "paragraphs": [
+            "Sonnet is not simply selling travel packages from behind a desk. She personally designs itineraries, vets local stays and transport partners, speaks directly with travellers before departure, and accompanies groups on the road.",
+            "Her hands-on leadership gives first-time solo travellers, women-only groups, families, and senior camps the confidence to travel comfortably and focus on the experience."
+          ],
+          "portraitImage": "",
+          "portraitAlt": "Founder Portrait Placeholder — Sonnet on a group journey"
+        },
+        "approach": {
+          "heading": "How Sonnet Plans & Leads Every Trip",
+          "steps": [
+            {
+              "title": "Personal Consultation",
+              "detail": "Every enquiry starts with understanding who is travelling, comfort expectations, dates, and interests."
+            },
+            {
+              "title": "Thoughtful Itinerary Design",
+              "detail": "Routes are paced for real exploration, local food, and rest rather than overcrowded schedules."
+            },
+            {
+              "title": "Vetted Local Partnerships",
+              "detail": "Accommodation, transport, guides, and activities are coordinated through Sonnet's trusted local network."
+            },
+            {
+              "title": "On-Ground Presence & Care",
+              "detail": "Personal leadership and responsive support throughout the journey so travellers feel looked after."
+            }
+          ]
+        },
+        "operations": {
+          "heading": "Simple, Transparent & People-First Operations",
+          "points": [
+            "Curated group departures and Strangers Camps announced regularly across Indian destinations.",
+            "Customised holidays built on request for families, corporate teams, schools, colleges, and private groups.",
+            "Direct communication via WhatsApp, phone, or enquiry form—no automated call-centre handoffs.",
+            "Clear inclusions, exclusions, and personalised quotations shared before any booking confirmation."
+          ]
+        },
+        "philosophy": {
+          "heading": "Our Travel Philosophy",
+          "pillars": [
+            {
+              "title": "Connection over checklists",
+              "detail": "Travel is remembered for the conversations, shared meals, and places you had time to actually feel."
+            },
+            {
+              "title": "Safety & comfort for everyone",
+              "detail": "Whether it is a women-only trip, a school tour, or a senior camp, comfort and safety come first."
+            },
+            {
+              "title": "Strangers can become companions",
+              "detail": "Shared journeys create space for solo travellers and small groups to build genuine friendships."
+            },
+            {
+              "title": "Respect for local places",
+              "detail": "Working closely with local hosts, drivers, and guides brings authenticity to every destination."
+            }
+          ]
+        },
+        "milestone": {
+          "heading": "Experience Built One Journey at a Time",
+          "metricTitle": "Trips / Groups Milestone (Pending Confirmation)",
+          "metricNote": "[Confirmed metric placeholder — e.g., '100+ trips/groups organised' to be published only once the exact number is confirmed by Sonnet.]",
+          "highlights": [
+            "Founder-led group journeys across Northeast India, Kerala, Himachal Pradesh, Kashmir, and Rajasthan",
+            "Dedicated formats for students, women, families, corporate teams, solo travellers, and older adults",
+            "Repeat travellers and word-of-mouth referrals from past groups"
+          ]
+        },
+        "testimonialsHeading": "What Travellers Say"
+      }
+    },
+    {
+      "slug": "contact",
+      "title": "Contact",
+      "liveHref": "/contact",
+      "status": "Published",
+      "lastUpdated": "2026-12-07",
+      "editableScope": "Intro text, phone, WhatsApp number, email, office/service area, map link, and SEO. (Enquiry form is system-managed.)",
+      "headline": "Start a Conversation About Your Next Journey",
+      "bodySummary": "Reach out directly to Sonnet via WhatsApp, phone, email, or the travel enquiry form to join a group trip or plan a customised holiday.",
+      "metaTitle": "Contact & Travel Enquiries | Travel with Sonnet",
+      "metaDescription": "Start a conversation with Sonnet via WhatsApp, phone, email, or the travel enquiry form to join a group trip or plan a customised holiday.",
+      "versions": [
+        {
+          "id": "v-contact-1",
+          "versionNumber": 1,
+          "savedAt": "2026-12-07",
+          "savedBy": "Admin (Sonnet)",
+          "status": "Published",
+          "note": "Initial baseline version",
+          "headline": "Start a Conversation About Your Next Journey",
+          "bodySummary": "Reach out directly to Sonnet via WhatsApp, phone, email, or the travel enquiry form to join a group trip or plan a customised holiday.",
+          "contactContent": {
+            "intro": {
+              "heading": "Start a Conversation About Your Next Journey",
+              "description": "Have a destination in mind, want to join an upcoming Strangers Camp or Women's Only trip, or need a customised itinerary for your family, college, or team? Reach out directly to Sonnet via WhatsApp, phone, email, or the enquiry form below."
+            },
+            "channels": {
+              "heading": "Reach Travel with Sonnet Directly",
+              "whatsappTitle": "WhatsApp (Primary)",
+              "whatsappDescription": "Fastest way to discuss dates, itineraries, and pricing.",
+              "whatsappCtaLabel": "Chat on WhatsApp",
+              "whatsappHref": "https://wa.me/910000000000",
+              "phoneTitle": "Phone",
+              "phoneNumber": "+91 XXXXX XXXXX (To be confirmed)",
+              "phoneNote": "Direct call for trip queries and group planning.",
+              "emailTitle": "Email",
+              "emailAddress": "hello@travelsonnet.com",
+              "emailNote": "For institutional, corporate, and detailed requests.",
+              "locationTitle": "Location & Social",
+              "locationText": "Service area / business location (To be confirmed)",
+              "socialLinks": [
+                {
+                  "label": "Instagram",
+                  "href": "https://instagram.com"
+                },
+                {
+                  "label": "Facebook",
+                  "href": "https://facebook.com"
+                },
+                {
+                  "label": "YouTube",
+                  "href": "https://youtube.com"
+                }
+              ]
+            },
+            "formSection": {
+              "heading": "Plan Your Trip or Enquire About a Package",
+              "description": "Fill in your details below. Submissions will automatically create a CRM lead and trigger the WhatsApp acknowledgement workflow once the backend is connected.",
+              "submitLabel": "Submit Travel Enquiry"
+            },
+            "mapSection": {
+              "heading": "Business Location & Service Area",
+              "mapHref": "https://maps.google.com/?q=India",
+              "serviceAreaNote": "Organising group journeys and customised holidays across India."
+            }
+          },
+          "seo": {
+            "metaTitle": "Contact & Travel Enquiries | Travel with Sonnet",
+            "metaDescription": "Start a conversation with Sonnet via WhatsApp, phone, email, or the travel enquiry form to join a group trip or plan a customised holiday.",
+            "metaKeywords": "",
+            "canonicalUrl": "https://travelsonnet.com/contact",
+            "ogTitle": "Contact & Travel Enquiries | Travel with Sonnet",
+            "ogDescription": "Start a conversation with Sonnet via WhatsApp, phone, email, or the travel enquiry form to join a group trip or plan a customised holiday.",
+            "ogImage": ""
+          }
+        }
+      ],
+      "seo": {
+        "metaTitle": "Contact & Travel Enquiries | Travel with Sonnet",
+        "metaDescription": "Start a conversation with Sonnet via WhatsApp, phone, email, or the travel enquiry form to join a group trip or plan a customised holiday.",
+        "metaKeywords": "",
+        "canonicalUrl": "https://travelsonnet.com/contact",
+        "ogTitle": "Contact & Travel Enquiries | Travel with Sonnet",
+        "ogDescription": "Start a conversation with Sonnet via WhatsApp, phone, email, or the travel enquiry form to join a group trip or plan a customised holiday.",
+        "ogImage": ""
+      },
+      "contactContent": {
+        "intro": {
+          "heading": "Start a Conversation About Your Next Journey",
+          "description": "Have a destination in mind, want to join an upcoming Strangers Camp or Women's Only trip, or need a customised itinerary for your family, college, or team? Reach out directly to Sonnet via WhatsApp, phone, email, or the enquiry form below."
+        },
+        "channels": {
+          "heading": "Reach Travel with Sonnet Directly",
+          "whatsappTitle": "WhatsApp (Primary)",
+          "whatsappDescription": "Fastest way to discuss dates, itineraries, and pricing.",
+          "whatsappCtaLabel": "Chat on WhatsApp",
+          "whatsappHref": "https://wa.me/910000000000",
+          "phoneTitle": "Phone",
+          "phoneNumber": "+91 XXXXX XXXXX (To be confirmed)",
+          "phoneNote": "Direct call for trip queries and group planning.",
+          "emailTitle": "Email",
+          "emailAddress": "hello@travelsonnet.com",
+          "emailNote": "For institutional, corporate, and detailed requests.",
+          "locationTitle": "Location & Social",
+          "locationText": "Service area / business location (To be confirmed)",
+          "socialLinks": [
+            {
+              "label": "Instagram",
+              "href": "https://instagram.com"
+            },
+            {
+              "label": "Facebook",
+              "href": "https://facebook.com"
+            },
+            {
+              "label": "YouTube",
+              "href": "https://youtube.com"
+            }
+          ]
+        },
+        "formSection": {
+          "heading": "Plan Your Trip or Enquire About a Package",
+          "description": "Fill in your details below. Submissions will automatically create a CRM lead and trigger the WhatsApp acknowledgement workflow once the backend is connected.",
+          "submitLabel": "Submit Travel Enquiry"
+        },
+        "mapSection": {
+          "heading": "Business Location & Service Area",
+          "mapHref": "https://maps.google.com/?q=India",
+          "serviceAreaNote": "Organising group journeys and customised holidays across India."
+        }
+      }
+    }
+  ],
+  "packages": [
+    {
+      "slug": "meghalaya-group-journey",
+      "title": "Meghalaya Hills & Living Root Bridges",
+      "destination": "Meghalaya",
+      "region": "Northeast India",
+      "duration": "6 Days / 5 Nights",
+      "category": "Group Customised Trips",
+      "categorySlug": "group-trips",
+      "isStrangersCamp": true,
+      "isFeatured": true,
+      "upcomingDeparture": "Upcoming batch — Dates on enquiry",
+      "startingPrice": null,
+      "priceLabel": "Enquire for pricing",
+      "status": "Upcoming",
+      "summary": "Explore Shillong, Cherrapunji, Dawki, and Mawlynnong in a small, personally led group journey.",
+      "groupType": "Group Customised Trips (Open to Solo Travellers & Strangers Camp)",
+      "overview": [
+        "Explore Shillong, Cherrapunji, Dawki, and Mawlynnong in a small, personally led group journey.",
+        "This journey to Meghalaya is personally planned and coordinated by Sonnet with trusted local accommodation, transport, and guide partners so you can focus on the experience."
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "title": "Arrival in Guwahati & Transfer to Shillong",
+          "description": "Group meetup, briefing with Sonnet, Umiam Lake stop, and check-in at Shillong."
+        },
+        {
+          "day": 2,
+          "title": "Shillong to Cherrapunji (Sohra)",
+          "description": "Scenic drive past waterfalls, viewpoints, and limestone caves with local guide support."
+        },
+        {
+          "day": 3,
+          "title": "Double Decker Living Root Bridge Trek",
+          "description": "Guided village trail to Nongriat and relaxed evening with the group."
+        },
+        {
+          "day": 4,
+          "title": "Mawlynnong & Dawki",
+          "description": "Visit Asia's cleanest village and Umngot River with local lunch stop."
+        },
+        {
+          "day": 5,
+          "title": "Krang Suri Waterfall & Return to Shillong",
+          "description": "Morning visit to Krang Suri, free time at Police Bazar, and farewell group dinner."
+        },
+        {
+          "day": 6,
+          "title": "Departure from Guwahati",
+          "description": "Breakfast, group wrap-up, and drop-off at Guwahati airport/railway station."
+        }
+      ],
+      "gallery": [
+        {
+          "id": "g1",
+          "caption": "Meghalaya — Landscape highlight",
+          "url": ""
+        },
+        {
+          "id": "g2",
+          "caption": "Meghalaya — Group travel moment",
+          "url": ""
+        },
+        {
+          "id": "g3",
+          "caption": "Meghalaya — Stay & local hospitality",
+          "url": ""
+        },
+        {
+          "id": "g4",
+          "caption": "Meghalaya — Cultural & food experience",
+          "url": ""
+        }
+      ],
+      "inclusions": [
+        "Curated accommodation on sharing/customised basis as agreed",
+        "Local ground transport as per the confirmed itinerary",
+        "Meals as specified in the final trip quotation",
+        "Local guides and planned group activities",
+        "Personal trip planning, coordination, and leadership by Sonnet"
+      ],
+      "exclusions": [
+        "Flights or train tickets to and from the trip starting point (unless requested)",
+        "Personal expenses, shopping, and optional paid activities not listed",
+        "Meals not explicitly mentioned in the confirmed itinerary",
+        "Travel insurance and expenses arising from weather or unforeseen delays"
+      ],
+      "importantInfo": [
+        "Exact departure dates and final quotation are confirmed upon enquiry.",
+        "Itinerary order may be adjusted slightly based on local weather and road conditions.",
+        "Valid government photo ID is required for all travellers during check-in and permits.",
+        "Group size and pacing are tailored to ensure comfort for everyone travelling."
+      ],
+      "featuredImage": "",
+      "featuredImageAlt": "Meghalaya travel package cover photo",
+      "tripLeader": {
+        "name": "Sonnet",
+        "role": "Founder & Personal Trip Leader",
+        "description": "Sonnet personally plans the itinerary, vets local stays and transport partners, coordinates pre-trip preparation, and leads the journey so every traveller feels supported from start to finish."
+      },
+      "faqs": [
+        {
+          "question": "What is the price for Meghalaya Hills & Living Root Bridges?",
+          "answer": "Pricing depends on travel season, group size, and stay preferences. Submit an enquiry below or message on WhatsApp to receive a clear, personalised quotation."
+        },
+        {
+          "question": "Can this itinerary be customised for my group?",
+          "answer": "Yes. Private family, college, corporate, and friend groups can customise dates, pacing, and inclusions directly with Sonnet."
+        },
+        {
+          "question": "How do I confirm my spot?",
+          "answer": "Use the enquiry form below, call, or send a WhatsApp message. Sonnet will discuss your requirements and share the next steps for confirmation."
+        }
+      ],
+      "seo": {
+        "metaTitle": "Meghalaya Hills & Living Root Bridges | Travel with Sonnet",
+        "metaDescription": "Explore Shillong, Cherrapunji, Dawki, and Mawlynnong in a small, personally led group journey.",
+        "metaKeywords": "Meghalaya, Group Customised Trips",
+        "canonicalUrl": "https://travelsonnet.com/packages/meghalaya-group-journey",
+        "ogTitle": "Meghalaya Hills & Living Root Bridges",
+        "ogDescription": "Explore Shillong, Cherrapunji, Dawki, and Mawlynnong in a small, personally led group journey.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "slug": "munnar-wayanad-womens-retreat",
+      "title": "Munnar & Wayanad Women's Only Escape",
+      "destination": "Munnar & Wayanad",
+      "region": "Kerala",
+      "duration": "4 Days / 3 Nights",
+      "category": "Women's Only Trips",
+      "categorySlug": "women-only-trips",
+      "isStrangersCamp": false,
+      "isFeatured": true,
+      "upcomingDeparture": "Upcoming batch — Dates on enquiry",
+      "startingPrice": null,
+      "priceLabel": "Enquire for pricing",
+      "status": "Upcoming",
+      "summary": "A safe, welcoming women-only group journey through tea gardens, misty hills, and local Kerala culture.",
+      "groupType": "Women's Only Trips",
+      "overview": [
+        "A safe, welcoming women-only group journey through tea gardens, misty hills, and local Kerala culture.",
+        "This journey to Munnar & Wayanad is personally planned and coordinated by Sonnet with trusted local accommodation, transport, and guide partners so you can focus on the experience."
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "title": "Arrival & Munnar Tea Estates",
+          "description": "Welcome meetup with Sonnet, transfer to Munnar, and sunset walk through tea gardens."
+        },
+        {
+          "day": 2,
+          "title": "Munnar Hills & Local Experiences",
+          "description": "Eravikulam viewpoints, spice plantation visit, and relaxed group conversations."
+        },
+        {
+          "day": 3,
+          "title": "Transfer to Wayanad & Forest Stay",
+          "description": "Scenic drive to Wayanad, check-in at curated stay, and evening gathering."
+        },
+        {
+          "day": 4,
+          "title": "Wayanad Morning Trail & Departure",
+          "description": "Easy morning sightseeing, local lunch, and onward departure."
+        }
+      ],
+      "gallery": [
+        {
+          "id": "g1",
+          "caption": "Munnar & Wayanad — Landscape highlight",
+          "url": ""
+        },
+        {
+          "id": "g2",
+          "caption": "Munnar & Wayanad — Group travel moment",
+          "url": ""
+        },
+        {
+          "id": "g3",
+          "caption": "Munnar & Wayanad — Stay & local hospitality",
+          "url": ""
+        },
+        {
+          "id": "g4",
+          "caption": "Munnar & Wayanad — Cultural & food experience",
+          "url": ""
+        }
+      ],
+      "inclusions": [
+        "Curated accommodation on sharing/customised basis as agreed",
+        "Local ground transport as per the confirmed itinerary",
+        "Meals as specified in the final trip quotation",
+        "Local guides and planned group activities",
+        "Personal trip planning, coordination, and leadership by Sonnet"
+      ],
+      "exclusions": [
+        "Flights or train tickets to and from the trip starting point (unless requested)",
+        "Personal expenses, shopping, and optional paid activities not listed",
+        "Meals not explicitly mentioned in the confirmed itinerary",
+        "Travel insurance and expenses arising from weather or unforeseen delays"
+      ],
+      "importantInfo": [
+        "Exact departure dates and final quotation are confirmed upon enquiry.",
+        "Itinerary order may be adjusted slightly based on local weather and road conditions.",
+        "Valid government photo ID is required for all travellers during check-in and permits.",
+        "Group size and pacing are tailored to ensure comfort for everyone travelling."
+      ],
+      "featuredImage": "",
+      "featuredImageAlt": "Munnar & Wayanad travel package cover photo",
+      "tripLeader": {
+        "name": "Sonnet",
+        "role": "Founder & Personal Trip Leader",
+        "description": "Sonnet personally plans the itinerary, vets local stays and transport partners, coordinates pre-trip preparation, and leads the journey so every traveller feels supported from start to finish."
+      },
+      "faqs": [
+        {
+          "question": "What is the price for Munnar & Wayanad Women's Only Escape?",
+          "answer": "Pricing depends on travel season, group size, and stay preferences. Submit an enquiry below or message on WhatsApp to receive a clear, personalised quotation."
+        },
+        {
+          "question": "Can this itinerary be customised for my group?",
+          "answer": "Yes. Private family, college, corporate, and friend groups can customise dates, pacing, and inclusions directly with Sonnet."
+        },
+        {
+          "question": "How do I confirm my spot?",
+          "answer": "Use the enquiry form below, call, or send a WhatsApp message. Sonnet will discuss your requirements and share the next steps for confirmation."
+        }
+      ],
+      "seo": {
+        "metaTitle": "Munnar & Wayanad Women's Only Escape | Travel with Sonnet",
+        "metaDescription": "A safe, welcoming women-only group journey through tea gardens, misty hills, and local Kerala culture.",
+        "metaKeywords": "Munnar & Wayanad, Women's Only Trips",
+        "canonicalUrl": "https://travelsonnet.com/packages/munnar-wayanad-womens-retreat",
+        "ogTitle": "Munnar & Wayanad Women's Only Escape",
+        "ogDescription": "A safe, welcoming women-only group journey through tea gardens, misty hills, and local Kerala culture.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "slug": "himachal-strangers-camp",
+      "title": "Himachal Mountain Strangers Camp",
+      "destination": "Himachal Pradesh",
+      "region": "Other Indian Destinations",
+      "duration": "7 Days / 6 Nights",
+      "category": "Group Customised Trips",
+      "categorySlug": "group-trips",
+      "isStrangersCamp": true,
+      "isFeatured": true,
+      "upcomingDeparture": "Next batch opening soon",
+      "startingPrice": null,
+      "priceLabel": "Enquire for pricing",
+      "status": "Upcoming",
+      "summary": "Join solo travellers and new companions for shared mountain stays, scenic trails, and campfire evenings.",
+      "groupType": "Group Customised Trips (Open to Solo Travellers & Strangers Camp)",
+      "overview": [
+        "Join solo travellers and new companions for shared mountain stays, scenic trails, and campfire evenings.",
+        "This journey to Himachal Pradesh is personally planned and coordinated by Sonnet with trusted local accommodation, transport, and guide partners so you can focus on the experience."
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "title": "Arrival & Group Icebreaker",
+          "description": "Meet fellow travellers and Sonnet, check-in, and welcome evening session."
+        },
+        {
+          "day": 2,
+          "title": "Mountain Village Exploration",
+          "description": "Guided village walk, local café stops, and panoramic valley views."
+        },
+        {
+          "day": 3,
+          "title": "Scenic Trail & Campfire Night",
+          "description": "Moderate mountain hike followed by shared dinner and campfire stories."
+        },
+        {
+          "day": 4,
+          "title": "Valley Transfer & River Stop",
+          "description": "Scenic road journey to the next valley with riverside relaxation."
+        },
+        {
+          "day": 5,
+          "title": "Local Culture & Craft Experience",
+          "description": "Explore heritage temples, local markets, and regional cuisine."
+        },
+        {
+          "day": 6,
+          "title": "Free Exploration & Farewell Gathering",
+          "description": "Slow morning, optional local activities, and final group celebration."
+        },
+        {
+          "day": 7,
+          "title": "Departure",
+          "description": "Breakfast, group photos, and onward return journey."
+        }
+      ],
+      "gallery": [
+        {
+          "id": "g1",
+          "caption": "Himachal Pradesh — Landscape highlight",
+          "url": ""
+        },
+        {
+          "id": "g2",
+          "caption": "Himachal Pradesh — Group travel moment",
+          "url": ""
+        },
+        {
+          "id": "g3",
+          "caption": "Himachal Pradesh — Stay & local hospitality",
+          "url": ""
+        },
+        {
+          "id": "g4",
+          "caption": "Himachal Pradesh — Cultural & food experience",
+          "url": ""
+        }
+      ],
+      "inclusions": [
+        "Curated accommodation on sharing/customised basis as agreed",
+        "Local ground transport as per the confirmed itinerary",
+        "Meals as specified in the final trip quotation",
+        "Local guides and planned group activities",
+        "Personal trip planning, coordination, and leadership by Sonnet"
+      ],
+      "exclusions": [
+        "Flights or train tickets to and from the trip starting point (unless requested)",
+        "Personal expenses, shopping, and optional paid activities not listed",
+        "Meals not explicitly mentioned in the confirmed itinerary",
+        "Travel insurance and expenses arising from weather or unforeseen delays"
+      ],
+      "importantInfo": [
+        "Exact departure dates and final quotation are confirmed upon enquiry.",
+        "Itinerary order may be adjusted slightly based on local weather and road conditions.",
+        "Valid government photo ID is required for all travellers during check-in and permits.",
+        "Group size and pacing are tailored to ensure comfort for everyone travelling."
+      ],
+      "featuredImage": "",
+      "featuredImageAlt": "Himachal Pradesh travel package cover photo",
+      "tripLeader": {
+        "name": "Sonnet",
+        "role": "Founder & Personal Trip Leader",
+        "description": "Sonnet personally plans the itinerary, vets local stays and transport partners, coordinates pre-trip preparation, and leads the journey so every traveller feels supported from start to finish."
+      },
+      "faqs": [
+        {
+          "question": "What is the price for Himachal Mountain Strangers Camp?",
+          "answer": "Pricing depends on travel season, group size, and stay preferences. Submit an enquiry below or message on WhatsApp to receive a clear, personalised quotation."
+        },
+        {
+          "question": "Can this itinerary be customised for my group?",
+          "answer": "Yes. Private family, college, corporate, and friend groups can customise dates, pacing, and inclusions directly with Sonnet."
+        },
+        {
+          "question": "How do I confirm my spot?",
+          "answer": "Use the enquiry form below, call, or send a WhatsApp message. Sonnet will discuss your requirements and share the next steps for confirmation."
+        }
+      ],
+      "seo": {
+        "metaTitle": "Himachal Mountain Strangers Camp | Travel with Sonnet",
+        "metaDescription": "Join solo travellers and new companions for shared mountain stays, scenic trails, and campfire evenings.",
+        "metaKeywords": "Himachal Pradesh, Group Customised Trips",
+        "canonicalUrl": "https://travelsonnet.com/packages/himachal-strangers-camp",
+        "ogTitle": "Himachal Mountain Strangers Camp",
+        "ogDescription": "Join solo travellers and new companions for shared mountain stays, scenic trails, and campfire evenings.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "slug": "kashmir-family-custom-holiday",
+      "title": "Kashmir Valley Customised Family Holiday",
+      "destination": "Kashmir",
+      "region": "Other Indian Destinations",
+      "duration": "6 Days / 5 Nights",
+      "category": "Family Customised Trips",
+      "categorySlug": "family-trips",
+      "isStrangersCamp": false,
+      "isFeatured": true,
+      "startingPrice": null,
+      "priceLabel": "Enquire for pricing",
+      "status": "Published",
+      "summary": "A relaxed, tailor-made itinerary through Srinagar, Gulmarg, and Pahalgam designed around your family's pace.",
+      "groupType": "Family Customised Trips",
+      "overview": [
+        "A relaxed, tailor-made itinerary through Srinagar, Gulmarg, and Pahalgam designed around your family's pace.",
+        "This journey to Kashmir is personally planned and coordinated by Sonnet with trusted local accommodation, transport, and guide partners so you can focus on the experience."
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "title": "Arrival in Kashmir & Group Orientation",
+          "description": "Meet Sonnet and the group, transfer to your stay in Kashmir, and settle in for the journey."
+        },
+        {
+          "day": 2,
+          "title": "Day 2 — Curated Kashmir Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 3,
+          "title": "Day 3 — Curated Kashmir Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 4,
+          "title": "Day 4 — Curated Kashmir Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 5,
+          "title": "Day 5 — Curated Kashmir Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 6,
+          "title": "Final Morning & Departure from Kashmir",
+          "description": "Breakfast, final group wrap-up, and coordinated transfer for your onward departure."
+        }
+      ],
+      "gallery": [
+        {
+          "id": "g1",
+          "caption": "Kashmir — Landscape highlight",
+          "url": ""
+        },
+        {
+          "id": "g2",
+          "caption": "Kashmir — Group travel moment",
+          "url": ""
+        },
+        {
+          "id": "g3",
+          "caption": "Kashmir — Stay & local hospitality",
+          "url": ""
+        },
+        {
+          "id": "g4",
+          "caption": "Kashmir — Cultural & food experience",
+          "url": ""
+        }
+      ],
+      "inclusions": [
+        "Curated accommodation on sharing/customised basis as agreed",
+        "Local ground transport as per the confirmed itinerary",
+        "Meals as specified in the final trip quotation",
+        "Local guides and planned group activities",
+        "Personal trip planning, coordination, and leadership by Sonnet"
+      ],
+      "exclusions": [
+        "Flights or train tickets to and from the trip starting point (unless requested)",
+        "Personal expenses, shopping, and optional paid activities not listed",
+        "Meals not explicitly mentioned in the confirmed itinerary",
+        "Travel insurance and expenses arising from weather or unforeseen delays"
+      ],
+      "importantInfo": [
+        "Exact departure dates and final quotation are confirmed upon enquiry.",
+        "Itinerary order may be adjusted slightly based on local weather and road conditions.",
+        "Valid government photo ID is required for all travellers during check-in and permits.",
+        "Group size and pacing are tailored to ensure comfort for everyone travelling."
+      ],
+      "featuredImage": "",
+      "featuredImageAlt": "Kashmir travel package cover photo",
+      "tripLeader": {
+        "name": "Sonnet",
+        "role": "Founder & Personal Trip Leader",
+        "description": "Sonnet personally plans the itinerary, vets local stays and transport partners, coordinates pre-trip preparation, and leads the journey so every traveller feels supported from start to finish."
+      },
+      "faqs": [
+        {
+          "question": "What is the price for Kashmir Valley Customised Family Holiday?",
+          "answer": "Pricing depends on travel season, group size, and stay preferences. Submit an enquiry below or message on WhatsApp to receive a clear, personalised quotation."
+        },
+        {
+          "question": "Can this itinerary be customised for my group?",
+          "answer": "Yes. Private family, college, corporate, and friend groups can customise dates, pacing, and inclusions directly with Sonnet."
+        },
+        {
+          "question": "How do I confirm my spot?",
+          "answer": "Use the enquiry form below, call, or send a WhatsApp message. Sonnet will discuss your requirements and share the next steps for confirmation."
+        }
+      ],
+      "seo": {
+        "metaTitle": "Kashmir Valley Customised Family Holiday | Travel with Sonnet",
+        "metaDescription": "A relaxed, tailor-made itinerary through Srinagar, Gulmarg, and Pahalgam designed around your family's pace.",
+        "metaKeywords": "Kashmir, Family Customised Trips",
+        "canonicalUrl": "https://travelsonnet.com/packages/kashmir-family-custom-holiday",
+        "ogTitle": "Kashmir Valley Customised Family Holiday",
+        "ogDescription": "A relaxed, tailor-made itinerary through Srinagar, Gulmarg, and Pahalgam designed around your family's pace.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "slug": "assam-arunachal-educational-tour",
+      "title": "Assam & Arunachal Heritage & Nature Tour",
+      "destination": "Assam & Arunachal Pradesh",
+      "region": "Northeast India",
+      "duration": "7 Days / 6 Nights",
+      "category": "School & College Tours",
+      "categorySlug": "school-college-tours",
+      "isStrangersCamp": false,
+      "isFeatured": false,
+      "startingPrice": null,
+      "priceLabel": "Enquire for pricing",
+      "status": "Published",
+      "summary": "Structured educational and cultural exploration designed for school and college student groups with full supervision.",
+      "groupType": "School & College Tours",
+      "overview": [
+        "Structured educational and cultural exploration designed for school and college student groups with full supervision.",
+        "This journey to Assam & Arunachal Pradesh is personally planned and coordinated by Sonnet with trusted local accommodation, transport, and guide partners so you can focus on the experience."
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "title": "Arrival in Assam & Arunachal Pradesh & Group Orientation",
+          "description": "Meet Sonnet and the group, transfer to your stay in Assam & Arunachal Pradesh, and settle in for the journey."
+        },
+        {
+          "day": 2,
+          "title": "Day 2 — Curated Assam & Arunachal Pradesh Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 3,
+          "title": "Day 3 — Curated Assam & Arunachal Pradesh Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 4,
+          "title": "Day 4 — Curated Assam & Arunachal Pradesh Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 5,
+          "title": "Day 5 — Curated Assam & Arunachal Pradesh Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 6,
+          "title": "Day 6 — Curated Assam & Arunachal Pradesh Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 7,
+          "title": "Final Morning & Departure from Assam & Arunachal Pradesh",
+          "description": "Breakfast, final group wrap-up, and coordinated transfer for your onward departure."
+        }
+      ],
+      "gallery": [
+        {
+          "id": "g1",
+          "caption": "Assam & Arunachal Pradesh — Landscape highlight",
+          "url": ""
+        },
+        {
+          "id": "g2",
+          "caption": "Assam & Arunachal Pradesh — Group travel moment",
+          "url": ""
+        },
+        {
+          "id": "g3",
+          "caption": "Assam & Arunachal Pradesh — Stay & local hospitality",
+          "url": ""
+        },
+        {
+          "id": "g4",
+          "caption": "Assam & Arunachal Pradesh — Cultural & food experience",
+          "url": ""
+        }
+      ],
+      "inclusions": [
+        "Curated accommodation on sharing/customised basis as agreed",
+        "Local ground transport as per the confirmed itinerary",
+        "Meals as specified in the final trip quotation",
+        "Local guides and planned group activities",
+        "Personal trip planning, coordination, and leadership by Sonnet"
+      ],
+      "exclusions": [
+        "Flights or train tickets to and from the trip starting point (unless requested)",
+        "Personal expenses, shopping, and optional paid activities not listed",
+        "Meals not explicitly mentioned in the confirmed itinerary",
+        "Travel insurance and expenses arising from weather or unforeseen delays"
+      ],
+      "importantInfo": [
+        "Exact departure dates and final quotation are confirmed upon enquiry.",
+        "Itinerary order may be adjusted slightly based on local weather and road conditions.",
+        "Valid government photo ID is required for all travellers during check-in and permits.",
+        "Group size and pacing are tailored to ensure comfort for everyone travelling."
+      ],
+      "featuredImage": "",
+      "featuredImageAlt": "Assam & Arunachal Pradesh travel package cover photo",
+      "tripLeader": {
+        "name": "Sonnet",
+        "role": "Founder & Personal Trip Leader",
+        "description": "Sonnet personally plans the itinerary, vets local stays and transport partners, coordinates pre-trip preparation, and leads the journey so every traveller feels supported from start to finish."
+      },
+      "faqs": [
+        {
+          "question": "What is the price for Assam & Arunachal Heritage & Nature Tour?",
+          "answer": "Pricing depends on travel season, group size, and stay preferences. Submit an enquiry below or message on WhatsApp to receive a clear, personalised quotation."
+        },
+        {
+          "question": "Can this itinerary be customised for my group?",
+          "answer": "Yes. Private family, college, corporate, and friend groups can customise dates, pacing, and inclusions directly with Sonnet."
+        },
+        {
+          "question": "How do I confirm my spot?",
+          "answer": "Use the enquiry form below, call, or send a WhatsApp message. Sonnet will discuss your requirements and share the next steps for confirmation."
+        }
+      ],
+      "seo": {
+        "metaTitle": "Assam & Arunachal Heritage & Nature Tour | Travel with Sonnet",
+        "metaDescription": "Structured educational and cultural exploration designed for school and college student groups with full supervision.",
+        "metaKeywords": "Assam & Arunachal Pradesh, School & College Tours",
+        "canonicalUrl": "https://travelsonnet.com/packages/assam-arunachal-educational-tour",
+        "ogTitle": "Assam & Arunachal Heritage & Nature Tour",
+        "ogDescription": "Structured educational and cultural exploration designed for school and college student groups with full supervision.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "slug": "wayanad-corporate-team-retreat",
+      "title": "Wayanad Corporate Offsite & Nature Retreat",
+      "destination": "Wayanad",
+      "region": "Kerala",
+      "duration": "3 Days / 2 Nights",
+      "category": "Corporate Tours",
+      "categorySlug": "corporate-tours",
+      "isStrangersCamp": false,
+      "isFeatured": false,
+      "startingPrice": null,
+      "priceLabel": "Enquire for pricing",
+      "status": "Published",
+      "summary": "Well-coordinated team retreat combining comfortable stays, outdoor activities, and smooth group logistics.",
+      "groupType": "Corporate Tours",
+      "overview": [
+        "Well-coordinated team retreat combining comfortable stays, outdoor activities, and smooth group logistics.",
+        "This journey to Wayanad is personally planned and coordinated by Sonnet with trusted local accommodation, transport, and guide partners so you can focus on the experience."
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "title": "Arrival in Wayanad & Group Orientation",
+          "description": "Meet Sonnet and the group, transfer to your stay in Wayanad, and settle in for the journey."
+        },
+        {
+          "day": 2,
+          "title": "Day 2 — Curated Wayanad Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 3,
+          "title": "Final Morning & Departure from Wayanad",
+          "description": "Breakfast, final group wrap-up, and coordinated transfer for your onward departure."
+        }
+      ],
+      "gallery": [
+        {
+          "id": "g1",
+          "caption": "Wayanad — Landscape highlight",
+          "url": ""
+        },
+        {
+          "id": "g2",
+          "caption": "Wayanad — Group travel moment",
+          "url": ""
+        },
+        {
+          "id": "g3",
+          "caption": "Wayanad — Stay & local hospitality",
+          "url": ""
+        },
+        {
+          "id": "g4",
+          "caption": "Wayanad — Cultural & food experience",
+          "url": ""
+        }
+      ],
+      "inclusions": [
+        "Curated accommodation on sharing/customised basis as agreed",
+        "Local ground transport as per the confirmed itinerary",
+        "Meals as specified in the final trip quotation",
+        "Local guides and planned group activities",
+        "Personal trip planning, coordination, and leadership by Sonnet"
+      ],
+      "exclusions": [
+        "Flights or train tickets to and from the trip starting point (unless requested)",
+        "Personal expenses, shopping, and optional paid activities not listed",
+        "Meals not explicitly mentioned in the confirmed itinerary",
+        "Travel insurance and expenses arising from weather or unforeseen delays"
+      ],
+      "importantInfo": [
+        "Exact departure dates and final quotation are confirmed upon enquiry.",
+        "Itinerary order may be adjusted slightly based on local weather and road conditions.",
+        "Valid government photo ID is required for all travellers during check-in and permits.",
+        "Group size and pacing are tailored to ensure comfort for everyone travelling."
+      ],
+      "featuredImage": "",
+      "featuredImageAlt": "Wayanad travel package cover photo",
+      "tripLeader": {
+        "name": "Sonnet",
+        "role": "Founder & Personal Trip Leader",
+        "description": "Sonnet personally plans the itinerary, vets local stays and transport partners, coordinates pre-trip preparation, and leads the journey so every traveller feels supported from start to finish."
+      },
+      "faqs": [
+        {
+          "question": "What is the price for Wayanad Corporate Offsite & Nature Retreat?",
+          "answer": "Pricing depends on travel season, group size, and stay preferences. Submit an enquiry below or message on WhatsApp to receive a clear, personalised quotation."
+        },
+        {
+          "question": "Can this itinerary be customised for my group?",
+          "answer": "Yes. Private family, college, corporate, and friend groups can customise dates, pacing, and inclusions directly with Sonnet."
+        },
+        {
+          "question": "How do I confirm my spot?",
+          "answer": "Use the enquiry form below, call, or send a WhatsApp message. Sonnet will discuss your requirements and share the next steps for confirmation."
+        }
+      ],
+      "seo": {
+        "metaTitle": "Wayanad Corporate Offsite & Nature Retreat | Travel with Sonnet",
+        "metaDescription": "Well-coordinated team retreat combining comfortable stays, outdoor activities, and smooth group logistics.",
+        "metaKeywords": "Wayanad, Corporate Tours",
+        "canonicalUrl": "https://travelsonnet.com/packages/wayanad-corporate-team-retreat",
+        "ogTitle": "Wayanad Corporate Offsite & Nature Retreat",
+        "ogDescription": "Well-coordinated team retreat combining comfortable stays, outdoor activities, and smooth group logistics.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "slug": "rajasthan-senior-citizens-camp",
+      "title": "Rajasthan Heritage & Comfort Senior Camp",
+      "destination": "Rajasthan",
+      "region": "Other Indian Destinations",
+      "duration": "5 Days / 4 Nights",
+      "category": "Old Age Camp",
+      "categorySlug": "old-age-camps",
+      "isStrangersCamp": false,
+      "isFeatured": false,
+      "upcomingDeparture": "Seasonal departure — Dates on enquiry",
+      "startingPrice": null,
+      "priceLabel": "Enquire for pricing",
+      "status": "Published",
+      "summary": "Thoughtfully paced cultural journey tailored for older adults with comfortable transport, accessible stays, and attentive care.",
+      "groupType": "Old Age Camp",
+      "overview": [
+        "Thoughtfully paced cultural journey tailored for older adults with comfortable transport, accessible stays, and attentive care.",
+        "This journey to Rajasthan is personally planned and coordinated by Sonnet with trusted local accommodation, transport, and guide partners so you can focus on the experience."
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "title": "Arrival in Rajasthan & Group Orientation",
+          "description": "Meet Sonnet and the group, transfer to your stay in Rajasthan, and settle in for the journey."
+        },
+        {
+          "day": 2,
+          "title": "Day 2 — Curated Rajasthan Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 3,
+          "title": "Day 3 — Curated Rajasthan Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 4,
+          "title": "Day 4 — Curated Rajasthan Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 5,
+          "title": "Final Morning & Departure from Rajasthan",
+          "description": "Breakfast, final group wrap-up, and coordinated transfer for your onward departure."
+        }
+      ],
+      "gallery": [
+        {
+          "id": "g1",
+          "caption": "Rajasthan — Landscape highlight",
+          "url": ""
+        },
+        {
+          "id": "g2",
+          "caption": "Rajasthan — Group travel moment",
+          "url": ""
+        },
+        {
+          "id": "g3",
+          "caption": "Rajasthan — Stay & local hospitality",
+          "url": ""
+        },
+        {
+          "id": "g4",
+          "caption": "Rajasthan — Cultural & food experience",
+          "url": ""
+        }
+      ],
+      "inclusions": [
+        "Curated accommodation on sharing/customised basis as agreed",
+        "Local ground transport as per the confirmed itinerary",
+        "Meals as specified in the final trip quotation",
+        "Local guides and planned group activities",
+        "Personal trip planning, coordination, and leadership by Sonnet"
+      ],
+      "exclusions": [
+        "Flights or train tickets to and from the trip starting point (unless requested)",
+        "Personal expenses, shopping, and optional paid activities not listed",
+        "Meals not explicitly mentioned in the confirmed itinerary",
+        "Travel insurance and expenses arising from weather or unforeseen delays"
+      ],
+      "importantInfo": [
+        "Exact departure dates and final quotation are confirmed upon enquiry.",
+        "Itinerary order may be adjusted slightly based on local weather and road conditions.",
+        "Valid government photo ID is required for all travellers during check-in and permits.",
+        "Group size and pacing are tailored to ensure comfort for everyone travelling."
+      ],
+      "featuredImage": "",
+      "featuredImageAlt": "Rajasthan travel package cover photo",
+      "tripLeader": {
+        "name": "Sonnet",
+        "role": "Founder & Personal Trip Leader",
+        "description": "Sonnet personally plans the itinerary, vets local stays and transport partners, coordinates pre-trip preparation, and leads the journey so every traveller feels supported from start to finish."
+      },
+      "faqs": [
+        {
+          "question": "What is the price for Rajasthan Heritage & Comfort Senior Camp?",
+          "answer": "Pricing depends on travel season, group size, and stay preferences. Submit an enquiry below or message on WhatsApp to receive a clear, personalised quotation."
+        },
+        {
+          "question": "Can this itinerary be customised for my group?",
+          "answer": "Yes. Private family, college, corporate, and friend groups can customise dates, pacing, and inclusions directly with Sonnet."
+        },
+        {
+          "question": "How do I confirm my spot?",
+          "answer": "Use the enquiry form below, call, or send a WhatsApp message. Sonnet will discuss your requirements and share the next steps for confirmation."
+        }
+      ],
+      "seo": {
+        "metaTitle": "Rajasthan Heritage & Comfort Senior Camp | Travel with Sonnet",
+        "metaDescription": "Thoughtfully paced cultural journey tailored for older adults with comfortable transport, accessible stays, and attentive care.",
+        "metaKeywords": "Rajasthan, Old Age Camp",
+        "canonicalUrl": "https://travelsonnet.com/packages/rajasthan-senior-citizens-camp",
+        "ogTitle": "Rajasthan Heritage & Comfort Senior Camp",
+        "ogDescription": "Thoughtfully paced cultural journey tailored for older adults with comfortable transport, accessible stays, and attentive care.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "slug": "kerala-customised-family-getaway",
+      "title": "Kerala Backwaters & Hills Customised Holiday",
+      "destination": "Kerala",
+      "region": "Kerala",
+      "duration": "5 Days / 4 Nights",
+      "category": "Family Customised Trips",
+      "categorySlug": "family-trips",
+      "isStrangersCamp": false,
+      "isFeatured": false,
+      "startingPrice": null,
+      "priceLabel": "Enquire for pricing",
+      "status": "Published",
+      "summary": "Flexible family itinerary covering Munnar, Alleppey, and Kochi with trusted local stays and transport.",
+      "groupType": "Family Customised Trips",
+      "overview": [
+        "Flexible family itinerary covering Munnar, Alleppey, and Kochi with trusted local stays and transport.",
+        "This journey to Kerala is personally planned and coordinated by Sonnet with trusted local accommodation, transport, and guide partners so you can focus on the experience."
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "title": "Arrival in Kerala & Group Orientation",
+          "description": "Meet Sonnet and the group, transfer to your stay in Kerala, and settle in for the journey."
+        },
+        {
+          "day": 2,
+          "title": "Day 2 — Curated Kerala Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 3,
+          "title": "Day 3 — Curated Kerala Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 4,
+          "title": "Day 4 — Curated Kerala Exploration",
+          "description": "Thoughtfully paced sightseeing, local experiences, and shared meals coordinated through Sonnet's local partner network."
+        },
+        {
+          "day": 5,
+          "title": "Final Morning & Departure from Kerala",
+          "description": "Breakfast, final group wrap-up, and coordinated transfer for your onward departure."
+        }
+      ],
+      "gallery": [
+        {
+          "id": "g1",
+          "caption": "Kerala — Landscape highlight",
+          "url": ""
+        },
+        {
+          "id": "g2",
+          "caption": "Kerala — Group travel moment",
+          "url": ""
+        },
+        {
+          "id": "g3",
+          "caption": "Kerala — Stay & local hospitality",
+          "url": ""
+        },
+        {
+          "id": "g4",
+          "caption": "Kerala — Cultural & food experience",
+          "url": ""
+        }
+      ],
+      "inclusions": [
+        "Curated accommodation on sharing/customised basis as agreed",
+        "Local ground transport as per the confirmed itinerary",
+        "Meals as specified in the final trip quotation",
+        "Local guides and planned group activities",
+        "Personal trip planning, coordination, and leadership by Sonnet"
+      ],
+      "exclusions": [
+        "Flights or train tickets to and from the trip starting point (unless requested)",
+        "Personal expenses, shopping, and optional paid activities not listed",
+        "Meals not explicitly mentioned in the confirmed itinerary",
+        "Travel insurance and expenses arising from weather or unforeseen delays"
+      ],
+      "importantInfo": [
+        "Exact departure dates and final quotation are confirmed upon enquiry.",
+        "Itinerary order may be adjusted slightly based on local weather and road conditions.",
+        "Valid government photo ID is required for all travellers during check-in and permits.",
+        "Group size and pacing are tailored to ensure comfort for everyone travelling."
+      ],
+      "featuredImage": "",
+      "featuredImageAlt": "Kerala travel package cover photo",
+      "tripLeader": {
+        "name": "Sonnet",
+        "role": "Founder & Personal Trip Leader",
+        "description": "Sonnet personally plans the itinerary, vets local stays and transport partners, coordinates pre-trip preparation, and leads the journey so every traveller feels supported from start to finish."
+      },
+      "faqs": [
+        {
+          "question": "What is the price for Kerala Backwaters & Hills Customised Holiday?",
+          "answer": "Pricing depends on travel season, group size, and stay preferences. Submit an enquiry below or message on WhatsApp to receive a clear, personalised quotation."
+        },
+        {
+          "question": "Can this itinerary be customised for my group?",
+          "answer": "Yes. Private family, college, corporate, and friend groups can customise dates, pacing, and inclusions directly with Sonnet."
+        },
+        {
+          "question": "How do I confirm my spot?",
+          "answer": "Use the enquiry form below, call, or send a WhatsApp message. Sonnet will discuss your requirements and share the next steps for confirmation."
+        }
+      ],
+      "seo": {
+        "metaTitle": "Kerala Backwaters & Hills Customised Holiday | Travel with Sonnet",
+        "metaDescription": "Flexible family itinerary covering Munnar, Alleppey, and Kochi with trusted local stays and transport.",
+        "metaKeywords": "Kerala, Family Customised Trips",
+        "canonicalUrl": "https://travelsonnet.com/packages/kerala-customised-family-getaway",
+        "ogTitle": "Kerala Backwaters & Hills Customised Holiday",
+        "ogDescription": "Flexible family itinerary covering Munnar, Alleppey, and Kochi with trusted local stays and transport.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-12-23"
+    }
+  ],
+  "blogPosts": [
+    {
+      "slug": "best-time-to-visit-meghalaya",
+      "title": "Best Time to Visit Meghalaya",
+      "category": "Destination Guides",
+      "author": "Sonnet",
+      "publishedDate": "2026-11-15",
+      "readTime": "5 min read",
+      "excerpt": "Season-by-season guide to waterfalls, living root bridges, weather, and what to expect when planning a Meghalaya trip.",
+      "introduction": "Meghalaya looks completely different depending on when you travel. From crystal-clear rivers in winter to dramatic waterfalls during the monsoon, choosing the right window makes your journey much smoother.",
+      "featuredImageCaption": "Meghalaya misty hills and waterfall landscape",
+      "sections": [
+        {
+          "id": "winter-and-post-monsoon",
+          "heading": "October to February: Clear Skies & Umngot River",
+          "paragraphs": [
+            "Post-monsoon and winter months bring pleasant daytime temperatures, clear roads, and the famous glass-like clarity of the Umngot River in Dawki.",
+            "This is the most comfortable season for group journeys, family trips, and first-time visitors to Northeast India."
+          ]
+        },
+        {
+          "id": "spring-and-early-summer",
+          "heading": "March to May: Warm Days & Trekking Trails",
+          "paragraphs": [
+            "Spring offers mild mountain weather before heavy rains arrive, making trails like the Double Decker Living Root Bridge in Nongriat easier to navigate."
+          ]
+        },
+        {
+          "id": "monsoon-season",
+          "heading": "June to September: Peak Waterfalls & Rain",
+          "paragraphs": [
+            "Monsoon transforms Cherrapunji and Mawsynram into lush green valleys with roaring waterfalls, though travellers should plan for wet trails and flexible sightseeing."
+          ]
+        }
+      ],
+      "supportingPhotos": [
+        "Shillong & Umiam Lake morning view",
+        "Nongriat Double Decker Living Root Bridge trail",
+        "Dawki Umngot River boat stop"
+      ],
+      "practicalTips": [
+        "Carry comfortable non-slip walking shoes for stone steps and forest trails.",
+        "Pack a light rain jacket even outside peak monsoon months.",
+        "Keep buffer time for hill road drives between Guwahati, Shillong, and Sohra."
+      ],
+      "relatedPackageSlugs": [
+        "meghalaya-group-journey",
+        "assam-arunachal-educational-tour"
+      ],
+      "status": "Published",
+      "featuredImage": "",
+      "featuredImageAlt": "Meghalaya misty hills and waterfall landscape",
+      "content": "## October to February: Clear Skies & Umngot River\nPost-monsoon and winter months bring pleasant daytime temperatures, clear roads, and the famous glass-like clarity of the Umngot River in Dawki.\n\nThis is the most comfortable season for group journeys, family trips, and first-time visitors to Northeast India.\n\n## March to May: Warm Days & Trekking Trails\nSpring offers mild mountain weather before heavy rains arrive, making trails like the Double Decker Living Root Bridge in Nongriat easier to navigate.\n\n## June to September: Peak Waterfalls & Rain\nMonsoon transforms Cherrapunji and Mawsynram into lush green valleys with roaring waterfalls, though travellers should plan for wet trails and flexible sightseeing.",
+      "tags": [
+        "Destination Guides",
+        "India travel"
+      ],
+      "seo": {
+        "metaTitle": "Best Time to Visit Meghalaya | Travel with Sonnet Blog",
+        "metaDescription": "Season-by-season guide to waterfalls, living root bridges, weather, and what to expect when planning a Meghalaya trip.",
+        "metaKeywords": "Destination Guides",
+        "canonicalUrl": "https://travelsonnet.com/blog/best-time-to-visit-meghalaya",
+        "ogTitle": "Best Time to Visit Meghalaya",
+        "ogDescription": "Season-by-season guide to waterfalls, living root bridges, weather, and what to expect when planning a Meghalaya trip.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-11-15"
+    },
+    {
+      "slug": "things-to-know-before-joining-a-group-trip",
+      "title": "Things to Know Before Joining a Group Trip",
+      "category": "Group Travel",
+      "author": "Sonnet",
+      "publishedDate": "2026-11-10",
+      "readTime": "4 min read",
+      "excerpt": "Practical tips on group etiquette, packing, itineraries, and getting the most out of travelling with a curated group.",
+      "introduction": "Joining an organised group trip takes away the stress of bookings and logistics, while giving you built-in company along the way. Knowing what to expect helps you enjoy the experience from day one.",
+      "featuredImageCaption": "Group of travellers sharing a scenic viewpoint",
+      "sections": [
+        {
+          "id": "how-group-pacing-works",
+          "heading": "Understanding Group Pacing & Flexibility",
+          "paragraphs": [
+            "A well-led group trip balances planned highlights with enough breathing room so nobody feels rushed.",
+            "Being punctual for morning departures keeps the whole group relaxed and on schedule."
+          ]
+        },
+        {
+          "id": "room-sharing-and-comfort",
+          "heading": "Accommodation & Shared Spaces",
+          "paragraphs": [
+            "Clarify sharing preferences before departure. Personalised group planning makes it easy to accommodate solo travellers, friends, or pairs comfortably."
+          ]
+        }
+      ],
+      "supportingPhotos": [
+        "Morning group briefing before departure",
+        "Shared local meal during a road trip"
+      ],
+      "practicalTips": [
+        "Pack light so loading and unloading group vehicles stays effortless.",
+        "Speak with the trip leader beforehand about dietary needs or medical notes.",
+        "Stay open to conversations—shared bus rides and dinners are where friendships start."
+      ],
+      "relatedPackageSlugs": [
+        "meghalaya-group-journey",
+        "himachal-strangers-camp"
+      ],
+      "status": "Published",
+      "featuredImage": "",
+      "featuredImageAlt": "Group of travellers sharing a scenic viewpoint",
+      "content": "## Understanding Group Pacing & Flexibility\nA well-led group trip balances planned highlights with enough breathing room so nobody feels rushed.\n\nBeing punctual for morning departures keeps the whole group relaxed and on schedule.\n\n## Accommodation & Shared Spaces\nClarify sharing preferences before departure. Personalised group planning makes it easy to accommodate solo travellers, friends, or pairs comfortably.",
+      "tags": [
+        "Group Travel",
+        "India travel"
+      ],
+      "seo": {
+        "metaTitle": "Things to Know Before Joining a Group Trip | Travel with Sonnet Blog",
+        "metaDescription": "Practical tips on group etiquette, packing, itineraries, and getting the most out of travelling with a curated group.",
+        "metaKeywords": "Group Travel",
+        "canonicalUrl": "https://travelsonnet.com/blog/things-to-know-before-joining-a-group-trip",
+        "ogTitle": "Things to Know Before Joining a Group Trip",
+        "ogDescription": "Practical tips on group etiquette, packing, itineraries, and getting the most out of travelling with a curated group.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-11-10"
+    },
+    {
+      "slug": "what-to-pack-for-a-northeast-india-trip",
+      "title": "What to Pack for a Northeast India Trip",
+      "category": "Travel Tips",
+      "author": "Sonnet",
+      "publishedDate": "2026-11-05",
+      "readTime": "4 min read",
+      "excerpt": "Essential clothing layers, footwear, documents, and daypack checklist for travelling comfortably across Northeast India.",
+      "introduction": "Weather in Northeast India can shift from sunny afternoons to misty, cool evenings within hours. Smart layering and practical footwear make all the difference.",
+      "featuredImageCaption": "Travel daypack and mountain road in Northeast India",
+      "sections": [
+        {
+          "id": "clothing-layers",
+          "heading": "Clothing & Weather Layers",
+          "paragraphs": [
+            "Pack breathable base layers, a warm fleece or light jacket for evenings, and a compact waterproof rain shell."
+          ]
+        },
+        {
+          "id": "documents-and-essentials",
+          "heading": "IDs, Permits & Daypack Essentials",
+          "paragraphs": [
+            "Carry original government photo IDs, photocopies for regional permits (such as Arunachal Pradesh ILP where applicable), a power bank, and reusable water bottle."
+          ]
+        }
+      ],
+      "supportingPhotos": [
+        "Layered mountain clothing example",
+        "Essential daypack items for hill treks"
+      ],
+      "practicalTips": [
+        "Keep cash handy for remote villages and local markets with limited network.",
+        "Use a small daypack for daily excursions so main luggage stays at the hotel."
+      ],
+      "relatedPackageSlugs": [
+        "meghalaya-group-journey",
+        "assam-arunachal-educational-tour"
+      ],
+      "status": "Published",
+      "featuredImage": "",
+      "featuredImageAlt": "Travel daypack and mountain road in Northeast India",
+      "content": "## Clothing & Weather Layers\nPack breathable base layers, a warm fleece or light jacket for evenings, and a compact waterproof rain shell.\n\n## IDs, Permits & Daypack Essentials\nCarry original government photo IDs, photocopies for regional permits (such as Arunachal Pradesh ILP where applicable), a power bank, and reusable water bottle.",
+      "tags": [
+        "Travel Tips",
+        "India travel"
+      ],
+      "seo": {
+        "metaTitle": "What to Pack for a Northeast India Trip | Travel with Sonnet Blog",
+        "metaDescription": "Essential clothing layers, footwear, documents, and daypack checklist for travelling comfortably across Northeast India.",
+        "metaKeywords": "Travel Tips",
+        "canonicalUrl": "https://travelsonnet.com/blog/what-to-pack-for-a-northeast-india-trip",
+        "ogTitle": "What to Pack for a Northeast India Trip",
+        "ogDescription": "Essential clothing layers, footwear, documents, and daypack checklist for travelling comfortably across Northeast India.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-11-05"
+    },
+    {
+      "slug": "how-strangers-camps-work",
+      "title": "How Strangers Camps Work",
+      "category": "Travel Experiences",
+      "author": "Sonnet",
+      "publishedDate": "2026-10-28",
+      "readTime": "4 min read",
+      "excerpt": "Curious about joining a trip with people you haven't met yet? Here is how our strangers camps are planned and hosted.",
+      "introduction": "Waiting for friends' schedules to match often means trips never happen. Strangers Camps solve that by bringing together solo travellers and small groups on a personally led journey.",
+      "featuredImageCaption": "Campfire gathering with new travel companions",
+      "sections": [
+        {
+          "id": "who-joins-strangers-camps",
+          "heading": "Who Joins a Strangers Camp?",
+          "paragraphs": [
+            "Working professionals, solo explorers, students, and anyone looking for a respectful, warm group to travel with."
+          ]
+        },
+        {
+          "id": "role-of-the-trip-leader",
+          "heading": "How Sonnet Hosts the Group",
+          "paragraphs": [
+            "From pre-trip introductions to shared meals and icebreaker conversations on day one, Sonnet ensures every traveller feels included and safe."
+          ]
+        }
+      ],
+      "supportingPhotos": [
+        "Day-one welcome circle",
+        "Group hike through mountain trails"
+      ],
+      "practicalTips": [
+        "Ask about the expected group size and age mix during your enquiry call.",
+        "Come with an open mind—most travellers are joining solo for the first time too."
+      ],
+      "relatedPackageSlugs": [
+        "himachal-strangers-camp",
+        "meghalaya-group-journey"
+      ],
+      "status": "Published",
+      "featuredImage": "",
+      "featuredImageAlt": "Campfire gathering with new travel companions",
+      "content": "## Who Joins a Strangers Camp?\nWorking professionals, solo explorers, students, and anyone looking for a respectful, warm group to travel with.\n\n## How Sonnet Hosts the Group\nFrom pre-trip introductions to shared meals and icebreaker conversations on day one, Sonnet ensures every traveller feels included and safe.",
+      "tags": [
+        "Travel Experiences",
+        "India travel"
+      ],
+      "seo": {
+        "metaTitle": "How Strangers Camps Work | Travel with Sonnet Blog",
+        "metaDescription": "Curious about joining a trip with people you haven't met yet? Here is how our strangers camps are planned and hosted.",
+        "metaKeywords": "Travel Experiences",
+        "canonicalUrl": "https://travelsonnet.com/blog/how-strangers-camps-work",
+        "ogTitle": "How Strangers Camps Work",
+        "ogDescription": "Curious about joining a trip with people you haven't met yet? Here is how our strangers camps are planned and hosted.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-10-28"
+    },
+    {
+      "slug": "best-destinations-for-a-family-trip-in-india",
+      "title": "Best Destinations for a Family Trip in India",
+      "category": "Family Travel",
+      "author": "Sonnet",
+      "publishedDate": "2026-10-20",
+      "readTime": "5 min read",
+      "excerpt": "Top family-friendly Indian destinations offering comfortable stays, scenic variety, and relaxed pacing for all age groups.",
+      "introduction": "Planning a trip that works equally well for children, parents, and grandparents requires choosing destinations with good road connectivity, comfortable stays, and flexible itineraries.",
+      "featuredImageCaption": "Family holiday view in Kerala and Kashmir valleys",
+      "sections": [
+        {
+          "id": "kerala-hills-and-backwaters",
+          "heading": "Kerala: Munnar, Wayanad & Backwaters",
+          "paragraphs": [
+            "Short scenic drives, calm resorts, wildlife sanctuaries, and gentle sightseeing make Kerala ideal for multi-generational families."
+          ]
+        },
+        {
+          "id": "kashmir-and-rajasthan",
+          "heading": "Kashmir & Rajasthan: Valleys and Heritage",
+          "paragraphs": [
+            "Kashmir offers meadows, shikara rides, and mountain views, while Rajasthan pairs cultural palaces with easy winter weather."
+          ]
+        }
+      ],
+      "supportingPhotos": [
+        "Munnar tea gardens vista",
+        "Srinagar Dal Lake family boat ride"
+      ],
+      "practicalTips": [
+        "Avoid packing too many hotel changes into a short family holiday.",
+        "Customise daily start times around kids and older family members."
+      ],
+      "relatedPackageSlugs": [
+        "kashmir-family-custom-holiday",
+        "kerala-customised-family-getaway"
+      ],
+      "status": "Published",
+      "featuredImage": "",
+      "featuredImageAlt": "Family holiday view in Kerala and Kashmir valleys",
+      "content": "## Kerala: Munnar, Wayanad & Backwaters\nShort scenic drives, calm resorts, wildlife sanctuaries, and gentle sightseeing make Kerala ideal for multi-generational families.\n\n## Kashmir & Rajasthan: Valleys and Heritage\nKashmir offers meadows, shikara rides, and mountain views, while Rajasthan pairs cultural palaces with easy winter weather.",
+      "tags": [
+        "Family Travel",
+        "India travel"
+      ],
+      "seo": {
+        "metaTitle": "Best Destinations for a Family Trip in India | Travel with Sonnet Blog",
+        "metaDescription": "Top family-friendly Indian destinations offering comfortable stays, scenic variety, and relaxed pacing for all age groups.",
+        "metaKeywords": "Family Travel",
+        "canonicalUrl": "https://travelsonnet.com/blog/best-destinations-for-a-family-trip-in-india",
+        "ogTitle": "Best Destinations for a Family Trip in India",
+        "ogDescription": "Top family-friendly Indian destinations offering comfortable stays, scenic variety, and relaxed pacing for all age groups.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-10-20"
+    },
+    {
+      "slug": "womens-only-group-travel-what-to-expect",
+      "title": "Women-Only Group Travel: What to Expect",
+      "category": "Women's Travel",
+      "author": "Sonnet",
+      "publishedDate": "2026-10-12",
+      "readTime": "5 min read",
+      "excerpt": "Everything first-time women travellers should know about safety, accommodations, group dynamics, and trip leadership.",
+      "introduction": "Women-only group trips create a relaxed, supportive space where women of different ages and backgrounds can explore new places confidently without worrying about logistics.",
+      "featuredImageCaption": "Women's only group walk through tea estates",
+      "sections": [
+        {
+          "id": "safety-and-vetted-stays",
+          "heading": "Vetted Stays, Transport & Personal Leadership",
+          "paragraphs": [
+            "Every stay and local transport partner is selected through Sonnet's trusted network, and Sonnet personally leads the group on the road."
+          ]
+        },
+        {
+          "id": "supportive-group-vibe",
+          "heading": "A Welcoming Space for First-Time Solo Travellers",
+          "paragraphs": [
+            "Many participants join on their own and leave with close friends who plan future trips together."
+          ]
+        }
+      ],
+      "supportingPhotos": [
+        "Munnar women's group morning walk",
+        "Evening tea and group conversations"
+      ],
+      "practicalTips": [
+        "Reach out to Sonnet directly before booking to ask any comfort or itinerary questions.",
+        "Share room-pairing or dietary preferences early during registration."
+      ],
+      "relatedPackageSlugs": [
+        "munnar-wayanad-womens-retreat",
+        "meghalaya-group-journey"
+      ],
+      "status": "Published",
+      "featuredImage": "",
+      "featuredImageAlt": "Women's only group walk through tea estates",
+      "content": "## Vetted Stays, Transport & Personal Leadership\nEvery stay and local transport partner is selected through Sonnet's trusted network, and Sonnet personally leads the group on the road.\n\n## A Welcoming Space for First-Time Solo Travellers\nMany participants join on their own and leave with close friends who plan future trips together.",
+      "tags": [
+        "Women's Travel",
+        "India travel"
+      ],
+      "seo": {
+        "metaTitle": "Women-Only Group Travel: What to Expect | Travel with Sonnet Blog",
+        "metaDescription": "Everything first-time women travellers should know about safety, accommodations, group dynamics, and trip leadership.",
+        "metaKeywords": "Women's Travel",
+        "canonicalUrl": "https://travelsonnet.com/blog/womens-only-group-travel-what-to-expect",
+        "ogTitle": "Women-Only Group Travel: What to Expect",
+        "ogDescription": "Everything first-time women travellers should know about safety, accommodations, group dynamics, and trip leadership.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-10-12"
+    },
+    {
+      "slug": "planning-a-safe-school-and-college-tour",
+      "title": "Planning a Safe & Meaningful School or College Tour",
+      "category": "Educational Travel",
+      "author": "Sonnet",
+      "publishedDate": "2026-10-02",
+      "readTime": "4 min read",
+      "excerpt": "How educational institutions can coordinate safe, engaging, and smoothly managed student tours across India.",
+      "introduction": "Student tours work best when safety protocols, structured learning stops, reliable group transport, and clear communication with faculty are planned well in advance.",
+      "featuredImageCaption": "Student educational tour group",
+      "sections": [
+        {
+          "id": "structured-student-itineraries",
+          "heading": "Balancing Learning, Safety & Fun",
+          "paragraphs": [
+            "Combining heritage sites, nature trails, and local cultural interactions keeps student groups engaged while maintaining clear supervision."
+          ]
+        }
+      ],
+      "supportingPhotos": [
+        "Student group heritage visit"
+      ],
+      "practicalTips": [
+        "Finalise student counts and faculty coordinators early for smooth hotel and transport allocation.",
+        "Share emergency contact lists and dietary requirements ahead of departure."
+      ],
+      "relatedPackageSlugs": [
+        "assam-arunachal-educational-tour",
+        "wayanad-corporate-team-retreat"
+      ],
+      "status": "Published",
+      "featuredImage": "",
+      "featuredImageAlt": "Student educational tour group",
+      "content": "## Balancing Learning, Safety & Fun\nCombining heritage sites, nature trails, and local cultural interactions keeps student groups engaged while maintaining clear supervision.",
+      "tags": [
+        "Educational Travel",
+        "India travel"
+      ],
+      "seo": {
+        "metaTitle": "Planning a Safe & Meaningful School or College Tour | Travel with Sonnet Blog",
+        "metaDescription": "How educational institutions can coordinate safe, engaging, and smoothly managed student tours across India.",
+        "metaKeywords": "Educational Travel",
+        "canonicalUrl": "https://travelsonnet.com/blog/planning-a-safe-school-and-college-tour",
+        "ogTitle": "Planning a Safe & Meaningful School or College Tour",
+        "ogDescription": "How educational institutions can coordinate safe, engaging, and smoothly managed student tours across India.",
+        "ogImage": ""
+      },
+      "updatedAt": "2026-10-02"
+    }
+  ],
+  "banners": [
+    {
+      "id": "banner-1",
+      "headline": "Not just a trip. A journey worth remembering.",
+      "subheadline": "Discover thoughtfully planned journeys across India, personally planned and led by Sonnet.",
+      "ctaText": "Explore Journeys",
+      "ctaLink": "/packages",
+      "desktopImage": "/images/hero-desktop-1.jpg",
+      "mobileImage": "/images/hero-mobile-1.jpg",
+      "altText": "Group of travellers on a misty hill trail in Meghalaya",
+      "active": true
+    },
+    {
+      "id": "banner-2",
+      "headline": "Arrive as strangers. Return as travel companions.",
+      "subheadline": "Join upcoming Strangers Camps and Women's Only journeys across Northeast India, Kerala, and Himachal.",
+      "ctaText": "View Strangers Camps",
+      "ctaLink": "/packages?strangers=true",
+      "desktopImage": "/images/hero-desktop-2.jpg",
+      "mobileImage": "/images/hero-mobile-2.jpg",
+      "altText": "Travellers gathered around a mountain campfire during a strangers camp",
+      "active": true
+    }
+  ],
+  "media": [
+    {
+      "id": "media-1",
+      "filename": "meghalaya-living-root-bridge.jpg",
+      "url": "/images/meghalaya-living-root-bridge.jpg",
+      "altText": "Double decker living root bridge in Nongriat, Meghalaya",
+      "dimensions": "1920 × 1080",
+      "size": "420 KB",
+      "uploadedAt": "2026-12-05",
+      "usedIn": "Package: Meghalaya Hills & Living Root Bridges"
+    },
+    {
+      "id": "media-2",
+      "filename": "munnar-tea-estates-womens-trip.jpg",
+      "url": "/images/munnar-tea-estates-womens-trip.jpg",
+      "altText": "Misty tea gardens in Munnar, Kerala during a women's only group trip",
+      "dimensions": "1600 × 1066",
+      "size": "365 KB",
+      "uploadedAt": "2026-12-05",
+      "usedIn": "Package: Munnar & Wayanad Women's Only Escape"
+    },
+    {
+      "id": "media-3",
+      "filename": "sonnet-founder-portrait.jpg",
+      "url": "/images/sonnet-founder-portrait.jpg",
+      "altText": "Sonnet leading a group journey in the hills",
+      "dimensions": "1200 × 1200",
+      "size": "290 KB",
+      "uploadedAt": "2026-12-06",
+      "usedIn": "Home & About Page"
+    },
+    {
+      "id": "media-4",
+      "filename": "himachal-strangers-camp.jpg",
+      "url": "/images/himachal-strangers-camp.jpg",
+      "altText": "Mountain camp stay and trail view in Himachal Pradesh",
+      "dimensions": "1920 × 1080",
+      "size": "510 KB",
+      "uploadedAt": "2026-12-07",
+      "usedIn": "Package: Himachal Mountain Strangers Camp"
+    }
+  ],
+  "activity": [
+    {
+      "id": "act-1",
+      "action": "Updated Package",
+      "target": "Meghalaya Hills & Living Root Bridges",
+      "actor": "Admin (Sonnet)",
+      "timestamp": "Today, 10:30 AM"
+    },
+    {
+      "id": "act-2",
+      "action": "Published Blog Post",
+      "target": "Best Time to Visit Meghalaya",
+      "actor": "Admin (Sonnet)",
+      "timestamp": "Yesterday, 4:15 PM"
+    },
+    {
+      "id": "act-3",
+      "action": "Updated Page SEO",
+      "target": "Homepage (/)",
+      "actor": "Admin (Sonnet)",
+      "timestamp": "2 days ago"
+    },
+    {
+      "id": "act-4",
+      "action": "Uploaded Media",
+      "target": "himachal-strangers-camp.jpg",
+      "actor": "Admin (Sonnet)",
+      "timestamp": "3 days ago"
+    }
+  ]
+}

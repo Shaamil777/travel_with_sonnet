@@ -36,18 +36,9 @@ export async function GET() {
       },
       orderBy: { nextFollowupDate: "asc" },
     }),
-    prisma.lead.count({
-      where: { ...pendingWhere, nextFollowupDate: { lt: start } },
-    }),
-    prisma.lead.count({
-      where: { ...pendingWhere, nextFollowupDate: { gte: start, lt: end } },
-    }),
-    prisma.sequenceEnrollment.count({
-      where: {
-        status: "ACTIVE",
-        lead: accessWhere,
-      },
-    }),
+    prisma.lead.count({ where: { ...pendingWhere, nextFollowupDate: { lt: start } } }),
+    prisma.lead.count({ where: { ...pendingWhere, nextFollowupDate: { gte: start, lt: end } } }),
+    prisma.sequenceEnrollment.count({ where: { status: "ACTIVE", lead: accessWhere } }),
     prisma.whatsAppMessage.groupBy({ by: ["deliveryStatus"], _count: { _all: true } }),
     prisma.whatsAppMessage.count(),
   ]);
@@ -59,30 +50,16 @@ export async function GET() {
 
   return NextResponse.json({
     leads: leads.filter((lead) => canAccessLead(auth.user, lead)).map((lead) => ({
-      id: lead.id,
-      name: lead.name,
-      destination: lead.destination,
-      status: lead.status,
-      assignedToUserId: lead.assignedToUserId,
-      nextFollowupDate: dateOnly(lead.nextFollowupDate),
-      lastWhatsAppStatus: lead.whatsappMessages[0]?.deliveryStatus ?? null,
-      optedOut: lead.isOptedOut,
+      id: lead.id, name: lead.name, destination: lead.destination, status: lead.status,
+      assignedToUserId: lead.assignedToUserId, nextFollowupDate: dateOnly(lead.nextFollowupDate),
+      lastWhatsAppStatus: lead.whatsappMessages[0]?.deliveryStatus ?? null, optedOut: lead.isOptedOut,
     })),
-    metrics: {
-      overdue,
-      dueToday,
-      activeDrips,
-      deliveryRate,
-      readRate,
-      failed: counts.FAILED ?? 0,
-    },
+    metrics: { overdue, dueToday, activeDrips, deliveryRate, readRate, failed: counts.FAILED ?? 0 },
     settings: {
       enabled: process.env.FOLLOWUP_AUTOMATION_ENABLED === "true",
-      templateName:
-        process.env.FOLLOWUP_TEMPLATE_NAME &&
-        WHATSAPP_TEMPLATES.some((template) => template.name === process.env.FOLLOWUP_TEMPLATE_NAME)
-          ? process.env.FOLLOWUP_TEMPLATE_NAME
-          : "itinerary_assistance_v1",
+      templateName: process.env.FOLLOWUP_TEMPLATE_NAME && WHATSAPP_TEMPLATES.some((template) => template.name === process.env.FOLLOWUP_TEMPLATE_NAME)
+        ? process.env.FOLLOWUP_TEMPLATE_NAME
+        : "itinerary_assistance_v1",
     },
     templates: WHATSAPP_TEMPLATES,
   });

@@ -8,15 +8,10 @@ import { sendAndLogWhatsAppTemplate } from "@/lib/whatsapp";
 function isAuthorizedCron(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
-  return (
-    req.headers.get("x-cron-secret") === secret ||
-    req.headers.get("authorization") === `Bearer ${secret}`
-  );
+  return req.headers.get("x-cron-secret") === secret || req.headers.get("authorization") === `Bearer ${secret}`;
 }
 
-function utcDateKey(now = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
+function utcDateKey(now = new Date()): string { return now.toISOString().slice(0, 10); }
 
 export async function POST(req: Request) {
   const cron = isAuthorizedCron(req);
@@ -25,14 +20,9 @@ export async function POST(req: Request) {
     if (!auth.authorized) return auth.response;
   }
 
-  const body = (await req.json().catch(() => ({}))) as {
-    enabled?: boolean;
-    templateName?: string;
-  };
+  const body = (await req.json().catch(() => ({}))) as { enabled?: boolean; templateName?: string };
   const enabled = body.enabled ?? (process.env.FOLLOWUP_AUTOMATION_ENABLED === "true");
-  if (!enabled) {
-    return NextResponse.json({ ok: true, skipped: true, reason: "Automation is disabled.", sent: 0 });
-  }
+  if (!enabled) return NextResponse.json({ ok: true, skipped: true, reason: "Automation is disabled.", sent: 0 });
 
   const templateName = body.templateName ?? process.env.FOLLOWUP_TEMPLATE_NAME ?? "itinerary_assistance_v1";
   if (!WHATSAPP_TEMPLATES.some((template) => template.name === templateName)) {
@@ -42,47 +32,22 @@ export async function POST(req: Request) {
   const now = new Date();
   const today = utcDateKey(now);
   const leads = await prisma.lead.findMany({
-    where: {
-      nextFollowupDate: { lte: now },
-      status: { notIn: ["CONVERTED", "LOST"] },
-      isOptedOut: false,
-    },
+    where: { nextFollowupDate: { lte: now }, status: { notIn: ["CONVERTED", "LOST"] }, isOptedOut: false },
     select: { id: true, name: true, phone: true, destination: true, isOptedOut: true },
     orderBy: { nextFollowupDate: "asc" },
     take: 500,
   });
 
-  let sent = 0;
-  let skipped = 0;
-  let failed = 0;
+  let sent = 0; let skipped = 0; let failed = 0;
   for (const lead of leads) {
     const markerId = `automated-followup-${lead.id}-${today}`;
     try {
-      await prisma.leadActivity.create({
-        data: {
-          id: markerId,
-          leadId: lead.id,
-          activityType: "WHATSAPP_SENT",
-          description: `Automated follow-up claim for ${today}.`,
-          metadata: { automatedFollowup: true, date: today, templateName },
-        },
-      });
-    } catch {
-      skipped++;
-      continue;
-    }
-
+      await prisma.leadActivity.create({ data: { id: markerId, leadId: lead.id, activityType: "WHATSAPP_SENT", description: `Automated follow-up claim for ${today}.`, metadata: { automatedFollowup: true, date: today, templateName } } });
+    } catch { skipped++; continue; }
     try {
-      const result = await sendAndLogWhatsAppTemplate({
-        lead,
-        templateName,
-        contextNote: "Automated follow-up",
-      });
-      if (result.dispatch.ok) sent++;
-      else failed++;
-    } catch {
-      failed++;
-    }
+      const result = await sendAndLogWhatsAppTemplate({ lead, templateName, contextNote: "Automated follow-up" });
+      if (result.dispatch.ok) sent++; else failed++;
+    } catch { failed++; }
   }
 
   revalidatePath("/crm/followups");

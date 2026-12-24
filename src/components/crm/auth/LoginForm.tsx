@@ -4,7 +4,40 @@ import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
-export function LoginForm() {
+interface LoginFormProps {
+  showDevHints: boolean;
+}
+
+const inputClass =
+  "h-11 w-full rounded-xl border border-[var(--admin-border,#e7dff3)] bg-[var(--admin-cream,#fffdf7)] px-3.5 text-sm text-[var(--admin-ink,#302640)] outline-none transition placeholder:text-[var(--admin-muted,#766d86)] focus:border-[var(--admin-purple,#6d3bb5)] focus:ring-4 focus:ring-[var(--admin-purple,#6d3bb5)]/10";
+const secondaryButtonClass =
+  "rounded-xl border border-[var(--admin-border,#e7dff3)] px-3.5 text-xs font-semibold text-[var(--admin-ink,#302640)] transition hover:border-[var(--admin-purple,#6d3bb5)] hover:bg-[var(--admin-lilac,#f4effa)]";
+
+export function getSafeLoginRedirect(nextParam: string | null, origin = "http://localhost") {
+  if (!nextParam || !nextParam.startsWith("/") || nextParam.startsWith("//")) return "/crm";
+  if (nextParam.includes("\\") || nextParam.includes("%") || /[\u0000-\u001f]/.test(nextParam)) {
+    return "/crm";
+  }
+
+  const rawPath = nextParam.split(/[?#]/, 1)[0];
+  if (rawPath.split("/").some((segment) => segment === "." || segment === "..")) return "/crm";
+
+  try {
+    const destination = new URL(nextParam, origin);
+    if (destination.origin !== origin) return "/crm";
+
+    const isAllowedRoot = destination.pathname === "/crm" || destination.pathname === "/cms";
+    const isAllowedNestedPath =
+      destination.pathname.startsWith("/crm/") || destination.pathname.startsWith("/cms/");
+    if (!isAllowedRoot && !isAllowedNestedPath) return "/crm";
+
+    return `${destination.pathname}${destination.search}`;
+  } catch {
+    return "/crm";
+  }
+}
+
+export function LoginForm({ showDevHints }: LoginFormProps) {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,13 +74,7 @@ export function LoginForm() {
         return;
       }
 
-      const nextParam = searchParams.get("next");
-      const safeNext =
-        nextParam &&
-        (nextParam.startsWith("/crm") || nextParam.startsWith("/cms")) &&
-        !nextParam.startsWith("//")
-          ? nextParam
-          : "/crm";
+      const safeNext = getSafeLoginRedirect(searchParams.get("next"), window.location.origin);
       window.location.assign(safeNext);
     } catch {
       setError("Network error while signing in.");
@@ -58,15 +85,15 @@ export function LoginForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-5">
       {error && (
-        <div role="alert" data-testid="login-error" className="border border-black p-3 text-xs font-bold">
+        <div role="alert" data-testid="login-error" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-medium text-red-800">
           Error: {error}
         </div>
       )}
 
       <div>
-        <label htmlFor="login-email" className="mb-1 block text-xs font-bold uppercase">
+        <label htmlFor="login-email" className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--admin-muted,#766d86)]">
           Email Address *
         </label>
         <input
@@ -75,12 +102,12 @@ export function LoginForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="admin@travelsonnet.com"
-          className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+          className={inputClass}
         />
       </div>
 
       <div>
-        <label htmlFor="login-password" className="mb-1 block text-xs font-bold uppercase">
+        <label htmlFor="login-password" className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--admin-muted,#766d86)]">
           Password *
         </label>
         <div className="flex gap-2">
@@ -90,13 +117,9 @@ export function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter password"
-            className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+            className={inputClass}
           />
-          <button
-            type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
-            className="border border-black px-3 py-2 text-xs"
-          >
+          <button type="button" onClick={() => setShowPassword((prev) => !prev)} className={secondaryButtonClass}>
             {showPassword ? "Hide" : "Show"}
           </button>
         </div>
@@ -105,25 +128,21 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full border border-black bg-white px-4 py-2.5 text-sm font-bold text-black disabled:opacity-40"
+        className="h-11 w-full rounded-xl bg-[var(--admin-purple,#6d3bb5)] px-4 text-sm font-semibold text-white shadow-[0_10px_22px_rgba(109,59,181,0.2)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {submitting ? "Signing In..." : "Sign In to CRM"}
       </button>
 
-      <div className="border-t border-black pt-3 text-xs space-y-1">
-        {process.env.NODE_ENV !== "production" && (
+      <div className="space-y-2 border-t border-[var(--admin-border,#e7dff3)] pt-4 text-xs text-[var(--admin-muted,#766d86)]">
+        {showDevHints && (
           <>
-            <p className="font-bold uppercase">Seeded Demo Accounts (Dev Only)</p>
-            <p>
-              Admin: <code>admin@travelsonnet.com</code> / <code>Admin@1234</code>
-            </p>
-            <p>
-              Staff: <code>ananya@travelsonnet.com</code> / <code>Staff@1234</code>
-            </p>
+            <p className="font-bold uppercase tracking-wider text-[var(--admin-purple,#6d3bb5)]">Seeded demo accounts · Dev only</p>
+            <p>Admin: <code>admin@travelsonnet.com</code> / <code>Admin@1234</code></p>
+            <p>Staff: <code>ananya@travelsonnet.com</code> / <code>Staff@1234</code></p>
           </>
         )}
-        <p className="pt-1">
-          <Link href="/" className="underline">
+        <p className="pt-2">
+          <Link href="/" className="font-medium text-[var(--admin-purple,#6d3bb5)] hover:underline">
             ← Back to Public Website
           </Link>
         </p>

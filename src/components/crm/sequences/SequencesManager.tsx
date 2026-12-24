@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,699 +11,75 @@ import {
   type DelayUnitValue,
   type SequenceTriggerValue,
 } from "@/lib/crmConstants";
-import type {
-  CrmDripSequenceRecord,
-  CrmDripStepRecord,
-  CrmEnrollmentRecord,
-} from "@/data/crm";
+import type { CrmDripSequenceRecord, CrmDripStepRecord, CrmEnrollmentRecord } from "@/data/crm";
 import type { WhatsAppMode } from "@/lib/whatsapp";
 
-interface SequencesManagerProps {
-  initialSequences: CrmDripSequenceRecord[];
-  initialEnrollments: CrmEnrollmentRecord[];
-  whatsappMode: WhatsAppMode;
+interface SequencesManagerProps { initialSequences: CrmDripSequenceRecord[]; initialEnrollments: CrmEnrollmentRecord[]; whatsappMode: WhatsAppMode; }
+interface SelectOption { value: string; label: string; }
+
+/* The repository snapshot has no shared shadcn/admin primitives, so these compatible local
+ * primitives keep this page self-contained without adding files outside the requested scope. */
+function Card({ children, className = "" }: { children: ReactNode; className?: string }) { return <div className={`rounded-2xl border border-[var(--admin-border,#e7dff3)] bg-[var(--admin-surface,#fffdf7)] shadow-[0_14px_36px_rgba(70,44,112,0.08)] ${className}`}>{children}</div>; }
+function CardHeader({ children, className = "" }: { children: ReactNode; className?: string }) { return <div className={`border-b border-[var(--admin-border,#e7dff3)] px-5 py-4 sm:px-6 ${className}`}>{children}</div>; }
+function CardContent({ children, className = "" }: { children: ReactNode; className?: string }) { return <div className={`px-5 py-5 sm:px-6 ${className}`}>{children}</div>; }
+
+function AdminSelect({ value, onValueChange, options, ariaLabel, className = "" }: { value: string; onValueChange: (value: string) => void; options: SelectOption[]; ariaLabel: string; className?: string; }) {
+  return <select aria-label={ariaLabel} value={value} onChange={(event) => onValueChange(event.target.value)} className={`h-10 w-full rounded-lg border border-[var(--admin-border,#e7dff3)] bg-[var(--admin-cream,#fffdf7)] px-3 text-sm text-[var(--admin-ink,#302640)] outline-none transition focus:border-[var(--admin-purple,#6d3bb5)] focus:ring-2 focus:ring-[var(--admin-purple,#6d3bb5)]/15 ${className}`}>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
 }
 
-function createEmptyStep(stepNumber: number): CrmDripStepRecord {
-  return {
-    id: `step-draft-${Date.now()}-${stepNumber}`,
-    stepNumber,
-    stepName: `Step ${stepNumber}`,
-    delayValue: stepNumber === 1 ? 0 : 24,
-    delayUnit: "HOURS",
-    templateName: WHATSAPP_TEMPLATES[0].name,
-    stopIfConverted: true,
-    stopIfLost: true,
-    stopIfOptedOut: true,
-  };
+function ConfirmModal({ open, title, description, busy, onCancel, onConfirm }: { open: boolean; title: string; description: string; busy: boolean; onCancel: () => void; onConfirm: () => void; }) {
+  if (!open) return null;
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(48,38,64,0.45)] px-4"><div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-md rounded-2xl border border-[var(--admin-border,#e7dff3)] bg-[var(--admin-surface,#fffdf7)] p-6 shadow-2xl"><h2 id="confirm-title" className="text-lg font-semibold text-[var(--admin-ink,#302640)]">{title}</h2><p className="mt-2 text-sm leading-6 text-[var(--admin-muted,#766d86)]">{description}</p><div className="mt-6 flex justify-end gap-2"><button type="button" onClick={onCancel} disabled={busy} className="rounded-lg border border-[var(--admin-border,#e7dff3)] px-4 py-2 text-sm font-medium text-[var(--admin-ink,#302640)] hover:bg-[var(--admin-lilac,#f4effa)] disabled:opacity-50">Cancel</button><button type="button" onClick={onConfirm} disabled={busy} className="rounded-lg bg-[var(--admin-purple,#6d3bb5)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">{busy ? "Deleting..." : "Delete sequence"}</button></div></div></div>;
 }
 
-export function SequencesManager({
-  initialSequences,
-  initialEnrollments,
-  whatsappMode,
-}: SequencesManagerProps) {
+function createEmptyStep(stepNumber: number): CrmDripStepRecord { return { id: `step-draft-${Date.now()}-${stepNumber}`, stepNumber, stepName: `Step ${stepNumber}`, delayValue: stepNumber === 1 ? 0 : 24, delayUnit: "HOURS", templateName: WHATSAPP_TEMPLATES[0].name, stopIfConverted: true, stopIfLost: true, stopIfOptedOut: true }; }
+
+const buttonClass = "rounded-lg border border-[var(--admin-border,#e7dff3)] px-3 py-2 text-xs font-semibold text-[var(--admin-ink,#302640)] transition hover:border-[var(--admin-purple,#6d3bb5)] hover:bg-[var(--admin-lilac,#f4effa)] disabled:cursor-not-allowed disabled:opacity-40";
+const inputClass = "h-10 w-full rounded-lg border border-[var(--admin-border,#e7dff3)] bg-[var(--admin-cream,#fffdf7)] px-3 text-sm text-[var(--admin-ink,#302640)] outline-none transition placeholder:text-[var(--admin-muted,#766d86)] focus:border-[var(--admin-purple,#6d3bb5)] focus:ring-2 focus:ring-[var(--admin-purple,#6d3bb5)]/15";
+const labelClass = "mb-1.5 block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--admin-muted,#766d86)]";
+
+export function SequencesManager({ initialSequences, initialEnrollments, whatsappMode }: SequencesManagerProps) {
   const router = useRouter();
   const [sequences, setSequences] = useState<CrmDripSequenceRecord[]>(initialSequences);
   const [enrollments, setEnrollments] = useState<CrmEnrollmentRecord[]>(initialEnrollments);
   const [enrollmentFilter, setEnrollmentFilter] = useState("ALL");
-
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [trigger, setTrigger] = useState<SequenceTriggerValue>("WEB_FORM");
-  const [enabled, setEnabled] = useState(true);
+  const [name, setName] = useState(""); const [description, setDescription] = useState("");
+  const [trigger, setTrigger] = useState<SequenceTriggerValue>("WEB_FORM"); const [enabled, setEnabled] = useState(true);
   const [steps, setSteps] = useState<CrmDripStepRecord[]>([createEmptyStep(1)]);
+  const [busy, setBusy] = useState(false); const [notice, setNotice] = useState<string | null>(null); const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CrmDripSequenceRecord | null>(null); const busyRef = useRef(false);
 
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const busyRef = useRef(false);
+  const resetBuilder = () => { setEditingId(null); setName(""); setDescription(""); setTrigger("WEB_FORM"); setEnabled(true); setSteps([createEmptyStep(1)]); };
+  const startEdit = (seq: CrmDripSequenceRecord) => { setEditingId(seq.id); setName(seq.name); setDescription(seq.description); setTrigger(seq.trigger); setEnabled(seq.status === "ENABLED"); setSteps(seq.steps.map((s) => ({ ...s }))); setError(null); setNotice(`Editing sequence "${seq.name}".`); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const updateStep = (index: number, patch: Partial<CrmDripStepRecord>) => setSteps((prev) => prev.map((s, idx) => idx === index ? { ...s, ...patch } : s));
+  const addStep = () => setSteps((prev) => [...prev, createEmptyStep(prev.length + 1)]);
+  const removeStep = (index: number) => { if (steps.length <= 1) return; setSteps((prev) => prev.filter((_, idx) => idx !== index).map((s, i) => ({ ...s, stepNumber: i + 1 }))); };
+  const moveStep = (index: number, direction: -1 | 1) => { const target = index + direction; if (target < 0 || target >= steps.length) return; setSteps((prev) => { const next = [...prev]; const [moved] = next.splice(index, 1); next.splice(target, 0, moved); return next.map((s, i) => ({ ...s, stepNumber: i + 1 })); }); };
 
-  const resetBuilder = () => {
-    setEditingId(null);
-    setName("");
-    setDescription("");
-    setTrigger("WEB_FORM");
-    setEnabled(true);
-    setSteps([createEmptyStep(1)]);
-  };
-
-  const startEdit = (seq: CrmDripSequenceRecord) => {
-    setEditingId(seq.id);
-    setName(seq.name);
-    setDescription(seq.description);
-    setTrigger(seq.trigger);
-    setEnabled(seq.status === "ENABLED");
-    setSteps(seq.steps.map((s) => ({ ...s })));
-    setError(null);
-    setNotice(`Editing sequence "${seq.name}".`);
-  };
-
-  const updateStep = (index: number, patch: Partial<CrmDripStepRecord>) => {
-    setSteps((prev) => prev.map((s, idx) => (idx === index ? { ...s, ...patch } : s)));
-  };
-
-  const addStep = () => {
-    setSteps((prev) => [...prev, createEmptyStep(prev.length + 1)]);
-  };
-
-  const removeStep = (index: number) => {
-    if (steps.length <= 1) return;
-    setSteps((prev) =>
-      prev.filter((_, idx) => idx !== index).map((s, i) => ({ ...s, stepNumber: i + 1 })),
-    );
-  };
-
-  const moveStep = (index: number, direction: -1 | 1) => {
-    const target = index + direction;
-    if (target < 0 || target >= steps.length) return;
-    setSteps((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(index, 1);
-      next.splice(target, 0, moved);
-      return next.map((s, i) => ({ ...s, stepNumber: i + 1 }));
-    });
-  };
-
-  const refreshSequencesData = async () => {
-    const res = await fetch("/api/sequences", { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data.sequences)) setSequences(data.sequences);
-      if (Array.isArray(data.enrollments)) setEnrollments(data.enrollments);
-    }
-  };
-
+  const refreshSequencesData = async () => { const res = await fetch("/api/sequences", { cache: "no-store" }); if (res.ok) { const data = await res.json(); if (Array.isArray(data.sequences)) setSequences(data.sequences); if (Array.isArray(data.enrollments)) setEnrollments(data.enrollments); } };
   const handleSaveSequence = async (e: FormEvent) => {
-    e.preventDefault();
-    if (busyRef.current) return;
-
-    setError(null);
-    setNotice(null);
-
-    if (name.trim().length < 3) {
-      setError("Sequence name must be at least 3 characters.");
-      return;
-    }
-
-    const payload = {
-      name: name.trim(),
-      description: description.trim(),
-      trigger,
-      status: enabled ? "ENABLED" : "DISABLED",
-      steps: steps.map((s, idx) => ({
-        stepNumber: idx + 1,
-        stepName: s.stepName.trim() || `Step ${idx + 1}`,
-        delayValue: Math.max(0, Number.isFinite(s.delayValue) ? Math.floor(s.delayValue) : 0),
-        delayUnit: s.delayUnit,
-        templateName: s.templateName,
-        stopIfConverted: s.stopIfConverted,
-        stopIfLost: s.stopIfLost,
-        stopIfOptedOut: s.stopIfOptedOut,
-      })),
-    };
-
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      const url = editingId ? `/api/sequences/${editingId}` : "/api/sequences";
-      const method = editingId ? "PATCH" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error ?? "Failed to save drip sequence.");
-        return;
-      }
-
-      if (editingId) {
-        setSequences((prev) => prev.map((s) => (s.id === editingId ? data.sequence : s)));
-        setNotice(`Updated drip sequence "${data.sequence.name}" in PostgreSQL.`);
-      } else {
-        setSequences((prev) => [data.sequence, ...prev]);
-        setNotice(`Created drip sequence "${data.sequence.name}" in PostgreSQL.`);
-      }
-      resetBuilder();
-      router.refresh();
-    } catch {
-      setError("Network error while saving drip sequence.");
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
+    e.preventDefault(); if (busyRef.current) return; setError(null); setNotice(null); if (name.trim().length < 3) { setError("Sequence name must be at least 3 characters."); return; }
+    const payload = { name: name.trim(), description: description.trim(), trigger, status: enabled ? "ENABLED" : "DISABLED", steps: steps.map((s, idx) => ({ stepNumber: idx + 1, stepName: s.stepName.trim() || `Step ${idx + 1}`, delayValue: Math.max(0, Number.isFinite(s.delayValue) ? Math.floor(s.delayValue) : 0), delayUnit: s.delayUnit, templateName: s.templateName, stopIfConverted: s.stopIfConverted, stopIfLost: s.stopIfLost, stopIfOptedOut: s.stopIfOptedOut })) };
+    busyRef.current = true; setBusy(true); try { const url = editingId ? `/api/sequences/${editingId}` : "/api/sequences"; const method = editingId ? "PATCH" : "POST"; const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); const data = await res.json().catch(() => ({})); if (!res.ok) { setError(data.error ?? "Failed to save drip sequence."); return; } if (editingId) { setSequences((prev) => prev.map((s) => s.id === editingId ? data.sequence : s)); setNotice(`Updated drip sequence "${data.sequence.name}" in PostgreSQL.`); } else { setSequences((prev) => [data.sequence, ...prev]); setNotice(`Created drip sequence "${data.sequence.name}" in PostgreSQL.`); } resetBuilder(); router.refresh(); } catch { setError("Network error while saving drip sequence."); } finally { busyRef.current = false; setBusy(false); }
   };
+  const toggleSequenceStatus = async (seq: CrmDripSequenceRecord) => { if (busyRef.current) return; const nextStatus = seq.status === "ENABLED" ? "DISABLED" : "ENABLED"; busyRef.current = true; setBusy(true); setError(null); setNotice(null); try { const res = await fetch(`/api/sequences/${seq.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: nextStatus }) }); const data = await res.json().catch(() => ({})); if (!res.ok) { setError(data.error ?? "Failed to update sequence status."); return; } setSequences((prev) => prev.map((s) => s.id === seq.id ? data.sequence : s)); setNotice(`Sequence "${seq.name}" set to ${nextStatus}.`); router.refresh(); } catch { setError("Network error while updating sequence status."); } finally { busyRef.current = false; setBusy(false); } };
+  const confirmDeleteSequence = async () => { const seq = deleteTarget; if (!seq || busyRef.current) return; busyRef.current = true; setBusy(true); setError(null); setNotice(null); try { const res = await fetch(`/api/sequences/${seq.id}`, { method: "DELETE" }); const data = await res.json().catch(() => ({})); if (!res.ok) { setError(data.error ?? "Failed to delete sequence."); return; } setSequences((prev) => prev.filter((s) => s.id !== seq.id)); setEnrollments((prev) => prev.filter((e) => e.sequenceId !== seq.id)); if (editingId === seq.id) resetBuilder(); setDeleteTarget(null); setNotice(`Deleted drip sequence "${seq.name}".`); router.refresh(); } catch { setError("Network error while deleting sequence."); } finally { busyRef.current = false; setBusy(false); } };
+  const runDueStepsNow = async () => { if (busyRef.current) return; busyRef.current = true; setBusy(true); setError(null); setNotice(null); try { const res = await fetch("/api/sequences/run", { method: "POST" }); const data = await res.json().catch(() => ({})); if (!res.ok) { setError(data.error ?? "Failed to run due drip steps."); return; } const s = data.summary ?? {}; setNotice(`Due-step runner completed: checked ${s.checked ?? 0}, dispatched ${s.dispatched ?? 0}, completed ${s.completed ?? 0}, stopped ${s.stopped ?? 0}, failed ${s.failed ?? 0}.`); await refreshSequencesData(); router.refresh(); } catch { setError("Network error while running due drip steps."); } finally { busyRef.current = false; setBusy(false); } };
+  const stopEnrollment = async (enr: CrmEnrollmentRecord) => { if (busyRef.current) return; busyRef.current = true; setBusy(true); setError(null); setNotice(null); try { const res = await fetch(`/api/leads/${enr.leadId}/enrollment`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "STOP", enrollmentId: enr.id }) }); const data = await res.json().catch(() => ({})); if (!res.ok) { setError(data.error ?? "Failed to stop enrollment."); return; } setEnrollments((prev) => prev.map((e) => e.id === enr.id ? data.enrollment : e)); setNotice(`Stopped drip enrollment for "${enr.leadName}".`); router.refresh(); } catch { setError("Network error while stopping enrollment."); } finally { busyRef.current = false; setBusy(false); } };
 
-  const toggleSequenceStatus = async (seq: CrmDripSequenceRecord) => {
-    if (busyRef.current) return;
-    const nextStatus = seq.status === "ENABLED" ? "DISABLED" : "ENABLED";
-    busyRef.current = true;
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const res = await fetch(`/api/sequences/${seq.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error ?? "Failed to update sequence status.");
-        return;
-      }
-      setSequences((prev) => prev.map((s) => (s.id === seq.id ? data.sequence : s)));
-      setNotice(`Sequence "${seq.name}" set to ${nextStatus}.`);
-      router.refresh();
-    } catch {
-      setError("Network error while updating sequence status.");
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+  const visibleEnrollments = enrollmentFilter === "ALL" ? enrollments : enrollments.filter((e) => e.status === enrollmentFilter);
+  const triggerOptions = SEQUENCE_TRIGGERS.map((t) => ({ value: t.value, label: t.label })); const delayOptions = DELAY_UNITS.map((u) => ({ value: u.value, label: u.label })); const templateOptions = WHATSAPP_TEMPLATES.map((t) => ({ value: t.name, label: t.label }));
 
-  const deleteSequence = async (seq: CrmDripSequenceRecord) => {
-    if (busyRef.current) return;
-    if (!window.confirm(`Delete drip sequence "${seq.name}" and its enrollment history?`)) {
-      return;
-    }
-    busyRef.current = true;
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const res = await fetch(`/api/sequences/${seq.id}`, { method: "DELETE" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error ?? "Failed to delete sequence.");
-        return;
-      }
-      setSequences((prev) => prev.filter((s) => s.id !== seq.id));
-      setEnrollments((prev) => prev.filter((e) => e.sequenceId !== seq.id));
-      if (editingId === seq.id) resetBuilder();
-      setNotice(`Deleted drip sequence "${seq.name}".`);
-      router.refresh();
-    } catch {
-      setError("Network error while deleting sequence.");
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+  return <div className="min-w-0 space-y-7 bg-[var(--admin-cream,#fbf8f0)] text-[var(--admin-ink,#302640)]">
+    <header className="flex flex-col gap-5 rounded-2xl bg-[var(--admin-purple,#6d3bb5)] px-5 py-6 text-white shadow-[0_18px_40px_rgba(109,59,181,0.22)] sm:flex-row sm:items-end sm:justify-between sm:px-7"><div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--admin-yellow,#f6d65a)]">03 / Automation · Admin only</p><h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">WhatsApp Drip Sequences</h1><p className="mt-2 max-w-2xl text-sm text-white/75">Configure multi-step follow-ups and monitor active lead enrollments.</p></div><div className="flex flex-wrap items-center gap-2 text-xs"><span className="rounded-lg border border-white/20 bg-white/10 px-3 py-2">{whatsappMode === "LIVE" ? "Meta Cloud API · Live" : "Sandbox · Mock"}</span><button type="button" disabled={busy} onClick={() => void runDueStepsNow()} className="rounded-lg bg-[var(--admin-yellow,#f6d65a)] px-3 py-2 font-bold text-[var(--admin-purple,#6d3bb5)] hover:brightness-105 disabled:opacity-40">{busy ? "Running..." : "Run due steps"}</button></div></header>
+    {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">Error: {error}</div>}{notice && <div role="status" className="rounded-xl border border-[var(--admin-yellow,#f6d65a)] bg-[var(--admin-yellow-soft,#fff8d9)] px-4 py-3 text-sm"><strong>Status:</strong> {notice}</div>}
 
-  const runDueStepsNow = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const res = await fetch("/api/sequences/run", { method: "POST" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error ?? "Failed to run due drip steps.");
-        return;
-      }
-      const s = data.summary ?? {};
-      setNotice(
-        `Due-step runner completed: checked ${s.checked ?? 0}, dispatched ${s.dispatched ?? 0}, completed ${s.completed ?? 0}, stopped ${s.stopped ?? 0}, failed ${s.failed ?? 0}.`,
-      );
-      await refreshSequencesData();
-      router.refresh();
-    } catch {
-      setError("Network error while running due drip steps.");
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+    <section className="space-y-4"><div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--admin-muted,#766d86)]">Automation library</p><h2 className="mt-1 text-xl font-semibold">Configured sequences <span className="text-sm font-normal text-[var(--admin-muted,#766d86)]">({sequences.length})</span></h2></div>{sequences.length === 0 ? <Card><CardContent><p className="text-sm text-[var(--admin-muted,#766d86)]">No drip sequences configured yet. Create one below.</p></CardContent></Card> : <div className="grid gap-4 xl:grid-cols-2">{sequences.map((seq) => { const activeCount = enrollments.filter((e) => e.sequenceId === seq.id && e.status === "ACTIVE").length; return <Card key={seq.id} className="overflow-hidden"><CardHeader><div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${seq.status === "ENABLED" ? "bg-emerald-100 text-emerald-700" : "bg-[var(--admin-lilac,#f4effa)] text-[var(--admin-muted,#766d86)]"}`}>{seq.status === "ENABLED" ? "Active" : "Inactive"}</span><span className="text-xs text-[var(--admin-muted,#766d86)]">Trigger · {seq.trigger}</span></div><h3 className="mt-3 truncate text-lg font-semibold">{seq.name}</h3>{seq.description && <p className="mt-1 text-sm leading-6 text-[var(--admin-muted,#766d86)]">{seq.description}</p>}</div><div className="flex shrink-0 flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => startEdit(seq)} className={buttonClass}>Edit</button><button type="button" disabled={busy} onClick={() => void toggleSequenceStatus(seq)} className={buttonClass}>{seq.status === "ENABLED" ? "Disable" : "Enable"}</button><button type="button" disabled={busy} onClick={() => setDeleteTarget(seq)} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40">Delete</button></div></div></CardHeader><CardContent><div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3"><div className="rounded-xl bg-[var(--admin-lilac,#f4effa)] p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-[var(--admin-muted,#766d86)]">Steps</p><p className="mt-1 text-lg font-semibold">{seq.steps.length}</p></div><div className="rounded-xl bg-[var(--admin-yellow-soft,#fff8d9)] p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-[var(--admin-muted,#766d86)]">Active leads</p><p className="mt-1 text-lg font-semibold">{activeCount}</p></div><div className="col-span-2 rounded-xl bg-[var(--admin-lilac,#f4effa)] p-3 sm:col-span-1"><p className="text-[10px] font-bold uppercase tracking-wider text-[var(--admin-muted,#766d86)]">Enrollment</p><p className="mt-1 text-lg font-semibold">{enrollments.filter((e) => e.sequenceId === seq.id).length}</p></div></div><div className="grid gap-2 sm:grid-cols-2">{seq.steps.map((step) => <div key={step.id} className="rounded-xl border border-[var(--admin-border,#e7dff3)] bg-white/60 p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{String(step.stepNumber).padStart(2, "0")} · {step.stepName}</p><span className="text-[10px] font-bold uppercase text-[var(--admin-muted,#766d86)]">{step.delayValue === 0 ? "Now" : `${step.delayValue} ${step.delayUnit}`}</span></div><p className="mt-2 truncate text-xs text-[var(--admin-muted,#766d86)]">Template · <code>{step.templateName}</code></p></div>)}</div></CardContent></Card>; })}</div>}</section>
 
-  const stopEnrollment = async (enr: CrmEnrollmentRecord) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const res = await fetch(`/api/leads/${enr.leadId}/enrollment`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "STOP", enrollmentId: enr.id }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error ?? "Failed to stop enrollment.");
-        return;
-      }
-      setEnrollments((prev) => prev.map((e) => (e.id === enr.id ? data.enrollment : e)));
-      setNotice(`Stopped drip enrollment for "${enr.leadName}".`);
-      router.refresh();
-    } catch {
-      setError("Network error while stopping enrollment.");
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+    <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--admin-muted,#766d86)]">Sequence builder</p><h2 className="mt-1 text-xl font-semibold">{editingId ? "Edit drip sequence" : "Create new drip sequence"}</h2></div>{editingId && <button type="button" onClick={resetBuilder} className={buttonClass}>Cancel edit</button>}</div></CardHeader><CardContent><form onSubmit={handleSaveSequence} className="space-y-6"><div className="grid gap-4 md:grid-cols-2"><div><label htmlFor="seq-name" className={labelClass}>Sequence name *</label><input id="seq-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. New web enquiry follow-up" className={inputClass} /></div><div><label htmlFor="seq-trigger" className={labelClass}>Trigger event</label><AdminSelect ariaLabel="Trigger event" value={trigger} onValueChange={(value) => setTrigger(value as SequenceTriggerValue)} options={triggerOptions} /></div></div><div><label htmlFor="seq-desc" className={labelClass}>Description</label><input id="seq-desc" type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe when this sequence runs..." className={inputClass} /></div><label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="h-4 w-4 accent-[var(--admin-purple,#6d3bb5)]" />Sequence enabled</label><div className="space-y-3 border-t border-[var(--admin-border,#e7dff3)] pt-5"><div className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold">Sequence steps</p><p className="text-xs text-[var(--admin-muted,#766d86)]">{steps.length} configured {steps.length === 1 ? "step" : "steps"}</p></div><button type="button" onClick={addStep} className="rounded-lg bg-[var(--admin-purple,#6d3bb5)] px-3 py-2 text-xs font-bold text-white hover:opacity-90">+ Add step</button></div>{steps.map((step, idx) => <div key={step.id} className="rounded-xl border border-[var(--admin-border,#e7dff3)] bg-[var(--admin-lilac,#f4effa)]/55 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><span className="text-[10px] font-bold uppercase tracking-wider text-[var(--admin-purple,#6d3bb5)]">Step {String(step.stepNumber).padStart(2, "0")}</span><p className="mt-0.5 text-sm font-semibold">Configure message and timing</p></div><div className="flex flex-wrap gap-1.5"><button type="button" disabled={idx === 0} onClick={() => moveStep(idx, -1)} className={buttonClass}>↑ Move up</button><button type="button" disabled={idx === steps.length - 1} onClick={() => moveStep(idx, 1)} className={buttonClass}>↓ Move down</button>{steps.length > 1 && <button type="button" onClick={() => removeStep(idx)} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50">Remove</button>}</div></div><div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4"><div><label className={labelClass}>Step name</label><input type="text" value={step.stepName} onChange={(e) => updateStep(idx, { stepName: e.target.value })} className={inputClass} /></div><div><label className={labelClass}>Delay value</label><input type="number" min={0} value={step.delayValue} onChange={(e) => updateStep(idx, { delayValue: Number(e.target.value) })} className={inputClass} /></div><div><label className={labelClass}>Delay unit</label><AdminSelect ariaLabel={`Delay unit for step ${step.stepNumber}`} value={step.delayUnit} onValueChange={(value) => updateStep(idx, { delayUnit: value as DelayUnitValue })} options={delayOptions} /></div><div><label className={labelClass}>WhatsApp template</label><AdminSelect ariaLabel={`WhatsApp template for step ${step.stepNumber}`} value={step.templateName} onValueChange={(value) => updateStep(idx, { templateName: value })} options={templateOptions} /></div></div><div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--admin-muted,#766d86)]"><label className="flex items-center gap-2"><input type="checkbox" checked={step.stopIfConverted} onChange={(e) => updateStep(idx, { stopIfConverted: e.target.checked })} className="accent-[var(--admin-purple,#6d3bb5)]" />Stop if converted</label><label className="flex items-center gap-2"><input type="checkbox" checked={step.stopIfLost} onChange={(e) => updateStep(idx, { stopIfLost: e.target.checked })} className="accent-[var(--admin-purple,#6d3bb5)]" />Stop if lost</label><label className="flex items-center gap-2"><input type="checkbox" checked={step.stopIfOptedOut} onChange={(e) => updateStep(idx, { stopIfOptedOut: e.target.checked })} className="accent-[var(--admin-purple,#6d3bb5)]" />Stop if opted out</label></div></div>)}</div><div className="flex justify-end"><button type="submit" disabled={busy} className="rounded-lg bg-[var(--admin-purple,#6d3bb5)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40">{busy ? "Saving..." : editingId ? "Update sequence" : "Save drip sequence"}</button></div></form></CardContent></Card>
 
-  const visibleEnrollments =
-    enrollmentFilter === "ALL"
-      ? enrollments
-      : enrollments.filter((e) => e.status === enrollmentFilter);
-
-  return (
-    <div className="space-y-8 bg-white text-black">
-      {/* 01 / Header & Runner Controls */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black pb-4">
-        <div>
-          <p className="text-xs uppercase tracking-wider">03 / Automation (Admin Only)</p>
-          <h1 className="mt-1 text-2xl font-bold">WhatsApp Drip Sequences</h1>
-          <p className="mt-1 text-xs">
-            Configure multi-step WhatsApp follow-up sequences and monitor active lead enrollments.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="border border-black px-2.5 py-1.5">
-            WhatsApp Mode: {whatsappMode === "LIVE" ? "Meta Cloud API (Live)" : "Sandbox (Mock)"}
-          </span>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void runDueStepsNow()}
-            className="border border-black px-3 py-1.5 font-bold disabled:opacity-40"
-          >
-            {busy ? "Running..." : "Run Due Steps Now"}
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div role="alert" className="border border-black p-3 text-xs font-bold">
-          Error: {error}
-        </div>
-      )}
-
-      {notice && (
-        <div role="status" className="border border-black p-3 text-xs">
-          <strong>Status:</strong> {notice}
-        </div>
-      )}
-
-      {/* 02 / Configured Sequences List */}
-      <section className="space-y-4">
-        <h2 className="text-sm font-bold uppercase tracking-wider">
-          Configured Sequences ({sequences.length})
-        </h2>
-        {sequences.length === 0 ? (
-          <p className="border border-black p-4 text-xs">
-            No drip sequences configured yet. Create one below.
-          </p>
-        ) : (
-          sequences.map((seq) => {
-            const activeCount = enrollments.filter(
-              (e) => e.sequenceId === seq.id && e.status === "ACTIVE",
-            ).length;
-            return (
-              <article key={seq.id} className="space-y-3 border border-black p-5 text-xs">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="uppercase">
-                      Trigger: <strong>{seq.trigger}</strong> · Status:{" "}
-                      <span className="border border-black px-1.5 py-0.5 font-bold">
-                        {seq.status}
-                      </span>{" "}
-                      · Active Enrollments: <strong>{activeCount}</strong>
-                    </p>
-                    <h3 className="mt-1 text-base font-bold">{seq.name}</h3>
-                    {seq.description && <p className="mt-1">{seq.description}</p>}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => startEdit(seq)}
-                      className="border border-black px-3 py-1 font-bold disabled:opacity-40"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void toggleSequenceStatus(seq)}
-                      className="border border-black px-3 py-1 disabled:opacity-40"
-                    >
-                      {seq.status === "ENABLED" ? "Disable" : "Enable"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void deleteSequence(seq)}
-                      className="border border-black px-3 py-1 disabled:opacity-40"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid gap-2 border-t border-black pt-3 md:grid-cols-3">
-                  {seq.steps.map((step) => (
-                    <div key={step.id} className="border border-black p-3">
-                      <p className="font-bold">
-                        Step 0{step.stepNumber}: {step.stepName}
-                      </p>
-                      <p className="mt-1">
-                        Delay:{" "}
-                        <strong>
-                          {step.delayValue === 0
-                            ? "Immediate"
-                            : `${step.delayValue} ${step.delayUnit}`}
-                        </strong>
-                      </p>
-                      <p className="mt-1">
-                        Template: <code>{step.templateName}</code>
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </article>
-            );
-          })
-        )}
-      </section>
-
-      {/* 03 / Create / Edit Sequence Builder */}
-      <form onSubmit={handleSaveSequence} className="space-y-4 border border-black p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider">
-            {editingId ? "Edit Drip Sequence" : "Create New Drip Sequence"}
-          </h2>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetBuilder}
-              className="border border-black px-3 py-1 text-xs"
-            >
-              Cancel Edit
-            </button>
-          )}
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label htmlFor="seq-name" className="mb-1 block text-xs font-bold uppercase">
-              Sequence Name *
-            </label>
-            <input
-              id="seq-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., New Web Enquiry Follow-up"
-              className="w-full border border-black bg-white px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label htmlFor="seq-trigger" className="mb-1 block text-xs font-bold uppercase">
-              Trigger Event
-            </label>
-            <select
-              id="seq-trigger"
-              value={trigger}
-              onChange={(e) => setTrigger(e.target.value as SequenceTriggerValue)}
-              className="w-full border border-black bg-white px-3 py-2 text-sm"
-            >
-              {SEQUENCE_TRIGGERS.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="seq-desc" className="mb-1 block text-xs font-bold uppercase">
-            Description
-          </label>
-          <input
-            id="seq-desc"
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe when this sequence runs..."
-            className="w-full border border-black bg-white px-3 py-2 text-sm"
-          />
-        </div>
-
-        <label className="flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={enabled}
-            onChange={(e) => setEnabled(e.target.checked)}
-          />
-          <span>Sequence Enabled (Active)</span>
-        </label>
-
-        {/* Steps Builder */}
-        <div className="space-y-3 border-t border-black pt-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase">Sequence Steps ({steps.length})</p>
-            <button
-              type="button"
-              onClick={addStep}
-              className="border border-black px-3 py-1 text-xs font-bold"
-            >
-              + Add Step
-            </button>
-          </div>
-
-          {steps.map((step, idx) => (
-            <div key={step.id} className="space-y-3 border border-black p-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong>Step #{step.stepNumber}</strong>
-                <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    disabled={idx === 0}
-                    onClick={() => moveStep(idx, -1)}
-                    className="border border-black px-2 py-0.5 disabled:opacity-40"
-                  >
-                    Move Up
-                  </button>
-                  <button
-                    type="button"
-                    disabled={idx === steps.length - 1}
-                    onClick={() => moveStep(idx, 1)}
-                    className="border border-black px-2 py-0.5 disabled:opacity-40"
-                  >
-                    Move Down
-                  </button>
-                  {steps.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeStep(idx)}
-                      className="border border-black px-2 py-0.5"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="grid gap-3 md:grid-cols-4">
-                <div>
-                  <label className="mb-1 block font-bold uppercase">Step Name</label>
-                  <input
-                    type="text"
-                    value={step.stepName}
-                    onChange={(e) => updateStep(idx, { stepName: e.target.value })}
-                    className="w-full border border-black bg-white px-2 py-1.5"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-bold uppercase">Delay Value</label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={step.delayValue}
-                    onChange={(e) => updateStep(idx, { delayValue: Number(e.target.value) })}
-                    className="w-full border border-black bg-white px-2 py-1.5"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-bold uppercase">Delay Unit</label>
-                  <select
-                    value={step.delayUnit}
-                    onChange={(e) =>
-                      updateStep(idx, { delayUnit: e.target.value as DelayUnitValue })
-                    }
-                    className="w-full border border-black bg-white px-2 py-1.5"
-                  >
-                    {DELAY_UNITS.map((u) => (
-                      <option key={u.value} value={u.value}>
-                        {u.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block font-bold uppercase">WhatsApp Template</label>
-                  <select
-                    value={step.templateName}
-                    onChange={(e) => updateStep(idx, { templateName: e.target.value })}
-                    className="w-full border border-black bg-white px-2 py-1.5"
-                  >
-                    {WHATSAPP_TEMPLATES.map((t) => (
-                      <option key={t.name} value={t.name}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-4">
-                <label className="flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={step.stopIfConverted}
-                    onChange={(e) => updateStep(idx, { stopIfConverted: e.target.checked })}
-                  />
-                  <span>Stop if Converted</span>
-                </label>
-                <label className="flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={step.stopIfLost}
-                    onChange={(e) => updateStep(idx, { stopIfLost: e.target.checked })}
-                  />
-                  <span>Stop if Lost</span>
-                </label>
-                <label className="flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={step.stopIfOptedOut}
-                    onChange={(e) => updateStep(idx, { stopIfOptedOut: e.target.checked })}
-                  />
-                  <span>Stop if Opted Out</span>
-                </label>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <button
-          type="submit"
-          disabled={busy}
-          className="border border-black px-5 py-2 text-xs font-bold disabled:opacity-40"
-        >
-          {busy ? "Saving..." : editingId ? "Update Sequence" : "Save Drip Sequence"}
-        </button>
-      </form>
-
-      {/* 04 / Enrollment Monitor */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-bold uppercase tracking-wider">
-            Enrollment Monitor ({visibleEnrollments.length})
-          </h2>
-          <select
-            aria-label="Filter enrollments by status"
-            value={enrollmentFilter}
-            onChange={(e) => setEnrollmentFilter(e.target.value)}
-            className="border border-black bg-white px-2 py-1 text-xs"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="ACTIVE">Active</option>
-            <option value="PAUSED">Paused</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="STOPPED">Stopped</option>
-          </select>
-        </div>
-
-        <div className="overflow-x-auto border border-black">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-black">
-                <th className="p-3 font-bold">Lead</th>
-                <th className="p-3 font-bold">Sequence</th>
-                <th className="p-3 font-bold">Step Progress</th>
-                <th className="p-3 font-bold">Next Run Time</th>
-                <th className="p-3 font-bold">Status</th>
-                <th className="p-3 font-bold">Stop Reason</th>
-                <th className="p-3 font-bold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleEnrollments.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-4 text-center">
-                    No sequence enrollments found.
-                  </td>
-                </tr>
-              ) : (
-                visibleEnrollments.map((enr) => (
-                  <tr key={enr.id} className="border-b border-black last:border-b-0">
-                    <td className="p-3 font-bold">
-                      <Link href={`/crm/leads/${enr.leadId}`} className="underline">
-                        {enr.leadName}
-                      </Link>
-                    </td>
-                    <td className="p-3">{enr.sequenceName}</td>
-                    <td className="p-3">
-                      Step {enr.currentStep} of {enr.totalSteps}
-                    </td>
-                    <td className="p-3">{enr.nextRunTime ?? "—"}</td>
-                    <td className="p-3">
-                      <span className="border border-black px-1.5 py-0.5 font-bold">
-                        {ENROLLMENT_STATUS_LABEL[enr.status]}
-                      </span>
-                    </td>
-                    <td className="p-3">{enr.stopReason ?? "—"}</td>
-                    <td className="p-3">
-                      {enr.status === "ACTIVE" || enr.status === "PAUSED" ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void stopEnrollment(enr)}
-                          className="border border-black px-2 py-1 font-bold disabled:opacity-40"
-                        >
-                          Stop
-                        </button>
-                      ) : (
-                        <span>—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  );
+    <Card className="overflow-hidden"><CardHeader><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--admin-muted,#766d86)]">Operations</p><h2 className="mt-1 text-xl font-semibold">Enrollment monitor <span className="text-sm font-normal text-[var(--admin-muted,#766d86)]">({visibleEnrollments.length})</span></h2></div><div className="w-full sm:w-48"><AdminSelect ariaLabel="Filter enrollments by status" value={enrollmentFilter} onValueChange={setEnrollmentFilter} options={[{ value: "ALL", label: "All statuses" }, { value: "ACTIVE", label: "Active" }, { value: "PAUSED", label: "Paused" }, { value: "COMPLETED", label: "Completed" }, { value: "STOPPED", label: "Stopped" }]} /></div></div></CardHeader><CardContent className="p-0 sm:p-0"><div className="hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="bg-[var(--admin-lilac,#f4effa)]/70 text-xs uppercase tracking-wider text-[var(--admin-muted,#766d86)]"><tr><th className="px-6 py-3 font-bold">Lead</th><th className="px-4 py-3 font-bold">Sequence</th><th className="px-4 py-3 font-bold">Progress</th><th className="px-4 py-3 font-bold">Next run</th><th className="px-4 py-3 font-bold">Status</th><th className="px-4 py-3 font-bold">Stop reason</th><th className="px-6 py-3 font-bold">Action</th></tr></thead><tbody className="divide-y divide-[var(--admin-border,#e7dff3)]">{visibleEnrollments.length === 0 ? <tr><td colSpan={7} className="px-6 py-10 text-center text-sm text-[var(--admin-muted,#766d86)]">No sequence enrollments found.</td></tr> : visibleEnrollments.map((enr) => <tr key={enr.id} className="align-top hover:bg-[var(--admin-lilac,#f4effa)]/35"><td className="px-6 py-4 font-semibold"><Link href={`/crm/leads/${enr.leadId}`} className="text-[var(--admin-purple,#6d3bb5)] hover:underline">{enr.leadName}</Link></td><td className="px-4 py-4">{enr.sequenceName}</td><td className="px-4 py-4">Step {enr.currentStep} of {enr.totalSteps}</td><td className="px-4 py-4 text-[var(--admin-muted,#766d86)]">{enr.nextRunTime ?? "—"}</td><td className="px-4 py-4"><span className="inline-flex rounded-full bg-[var(--admin-yellow-soft,#fff8d9)] px-2.5 py-1 text-xs font-semibold">{ENROLLMENT_STATUS_LABEL[enr.status]}</span></td><td className="px-4 py-4 text-[var(--admin-muted,#766d86)]">{enr.stopReason ?? "—"}</td><td className="px-6 py-4">{enr.status === "ACTIVE" || enr.status === "PAUSED" ? <button type="button" disabled={busy} onClick={() => void stopEnrollment(enr)} className={buttonClass}>Stop</button> : <span className="text-[var(--admin-muted,#766d86)]">—</span>}</td></tr>)}</tbody></table></div><div className="space-y-3 p-4 md:hidden">{visibleEnrollments.length === 0 ? <p className="py-6 text-center text-sm text-[var(--admin-muted,#766d86)]">No sequence enrollments found.</p> : visibleEnrollments.map((enr) => <div key={enr.id} className="rounded-xl border border-[var(--admin-border,#e7dff3)] bg-white/70 p-4"><div className="flex items-start justify-between gap-3"><div><Link href={`/crm/leads/${enr.leadId}`} className="font-semibold text-[var(--admin-purple,#6d3bb5)] hover:underline">{enr.leadName}</Link><p className="mt-1 text-xs text-[var(--admin-muted,#766d86)]">{enr.sequenceName}</p></div><span className="shrink-0 rounded-full bg-[var(--admin-yellow-soft,#fff8d9)] px-2.5 py-1 text-[11px] font-semibold">{ENROLLMENT_STATUS_LABEL[enr.status]}</span></div><div className="mt-4 grid grid-cols-2 gap-3 text-xs"><div><p className="text-[var(--admin-muted,#766d86)]">Progress</p><p className="mt-1 font-semibold">Step {enr.currentStep} of {enr.totalSteps}</p></div><div><p className="text-[var(--admin-muted,#766d86)]">Next run</p><p className="mt-1 font-semibold">{enr.nextRunTime ?? "—"}</p></div><div className="col-span-2"><p className="text-[var(--admin-muted,#766d86)]">Stop reason</p><p className="mt-1 font-semibold">{enr.stopReason ?? "—"}</p></div></div>{(enr.status === "ACTIVE" || enr.status === "PAUSED") && <button type="button" disabled={busy} onClick={() => void stopEnrollment(enr)} className="mt-4 w-full rounded-lg border border-[var(--admin-border,#e7dff3)] px-3 py-2 text-xs font-semibold hover:bg-[var(--admin-lilac,#f4effa)] disabled:opacity-40">Stop enrollment</button>}</div>)}</div></CardContent></Card>
+    <ConfirmModal open={deleteTarget !== null} title="Delete drip sequence?" description={deleteTarget ? `Delete "${deleteTarget.name}" and its enrollment history? This action cannot be undone.` : ""} busy={busy} onCancel={() => setDeleteTarget(null)} onConfirm={() => void confirmDeleteSequence()} />
+  </div>;
 }
