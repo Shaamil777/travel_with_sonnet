@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220" viewBox="0 0 420 220">
+  <defs>
+    <linearGradient id="mist">
+      <stop stop-color="#faead5"/>
+      <stop offset=".6" stop-color="#faead5" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#faead5" stop-opacity="0"/>
+    </linearGradient>
+    <path id="pine" d="M0 0l-6 16h3l-6 12h5l-8 14h10v7h4v-7h10L4 28h5L3 16h3Z"/>
+  </defs>
+  <circle cx="294" cy="85" r="45" fill="#efa369"/>
+  <path fill="#dfb697" d="M0 152L89 72l58 36 53-15 32 18 33-6 51 19 60-53 44 26v123H0Z"/>
+  <path fill="#91a898" d="M0 198L88 98l65 34 56-10 70 37 38-21 44-11 59-41v134H0Z"/>
+  <path fill="#537e72" d="M60 220l101-62 63-19 79 35 48-21 69-21v88Z"/>
+  <path fill="#25584e" d="M100 220q117-62 182-29t138-27v56Z"/>
+  <g fill="#173f38">
+    <use href="#pine" transform="translate(402 88) scale(2.3)"/>
+    <use href="#pine" transform="translate(372 118) scale(1.8)"/>
+    <use href="#pine" transform="translate(347 148) scale(1.25)"/>
+    <use href="#pine" transform="translate(329 165)"/>
+    <path d="M226 220q119-11 194-53v53Z"/>
+  </g>
+  <path d="M216 62q8-1 13 6 2-7 11-9m-8-15q5-1 9 4 2-5 8-7" fill="none" stroke="#655644" stroke-width="2" stroke-linecap="round"/>
+  <path fill="url(#mist)" d="M0 0h256v220H0z"/>
+</svg>

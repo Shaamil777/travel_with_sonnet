@@ -25,6 +25,7 @@ model User {
   packages   TravelPackage[]
   blogPosts  BlogPost[]
   sequences  DripSequence[]
+  quotes     Quote[]
 
   @@map("users")
 }
@@ -63,6 +64,7 @@ model Lead {
   activities       LeadActivity[]
   whatsappMessages WhatsAppMessage[]
   enrollments      SequenceEnrollment[]
+  quotes           Quote[]
 
   @@index([assignedToUserId])
   @@index([status])
@@ -354,4 +356,41 @@ model WhatsAppChatMessage {
   @@index([phone, createdAt])
   @@index([leadId, createdAt])
   @@map("whatsapp_chat_messages")
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  EXPIRED
+}
+
+model Quote {
+  id             String      @id @default(cuid())
+  token          String      @unique
+  leadId         String
+  packageSlug    String?
+  title          String
+  destination    String
+  travelDate     DateTime?
+  travelersCount Int         @default(1)
+  pricePerPerson Int
+  discount       Int         @default(0)
+  totalAmount    Int
+  inclusions     String
+  exclusions     String
+  notes          String?
+  validUntil     DateTime
+  status         QuoteStatus @default(DRAFT)
+  createdById    String
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  lead      Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdBy User @relation(fields: [createdById], references: [id])
+
+  @@index([leadId, createdAt])
+  @@index([createdById])
+  @@index([status])
+  @@map("quotes")
 }
