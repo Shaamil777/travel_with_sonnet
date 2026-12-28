@@ -28,6 +28,8 @@ export interface LeadsTableViewProps {
   staffMap: Map<string, string>;
   isAdmin: boolean;
   busy: boolean;
+  selected: Set<string>;
+  onSelect: (ids: Set<string>) => void;
   onUpdateStage: (leadId: string, nextStage: LeadStageValue) => void;
   onUpdateAssignee: (leadId: string, nextStaffId: string) => void;
 }
@@ -62,9 +64,42 @@ export function LeadsTableView({
   staffMap,
   isAdmin,
   busy,
+  selected,
+  onSelect,
   onUpdateStage,
   onUpdateAssignee,
 }: LeadsTableViewProps) {
+  const checkboxStyle = "size-4 shrink-0 cursor-pointer accent-[var(--admin-primary)] disabled:cursor-not-allowed";
+  const selectAll = (
+    <input
+      type="checkbox"
+      className={checkboxStyle}
+      aria-label="Select all filtered leads"
+      disabled={busy}
+      checked={selected.size === leads.length}
+      ref={(node) => {
+        if (node) node.indeterminate = selected.size > 0 && selected.size < leads.length;
+      }}
+      onChange={(event) => onSelect(new Set(event.target.checked ? leads.map((lead) => lead.id) : []))}
+    />
+  );
+
+  const checkbox = (lead: CrmLeadRecord) => (
+    <input
+      type="checkbox"
+      className={checkboxStyle}
+      aria-label={`Select ${lead.name}`}
+      disabled={busy}
+      checked={selected.has(lead.id)}
+      onChange={(event) => {
+        const next = new Set(selected);
+        if (event.target.checked) next.add(lead.id);
+        else next.delete(lead.id);
+        onSelect(next);
+      }}
+    />
+  );
+
   const stageOptions = LEAD_STAGES.map((s) => ({ value: s.value, label: s.label }));
   const staffOptions = [
     { value: "", label: "Unassigned" },
@@ -79,7 +114,8 @@ export function LeadsTableView({
           <Table className="text-xs">
             <TableHeader className="bg-[var(--admin-surface-creme)] [&_tr]:border-b [&_tr]:border-[var(--admin-border)] [&_tr]:hover:bg-transparent">
               <TableRow className="border-b border-[var(--admin-border)] hover:bg-transparent">
-                <TableHead className="rounded-tl-[var(--admin-radius-md)] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
+                <TableHead className="w-9 rounded-tl-[var(--admin-radius-md)] pl-3">{selectAll}</TableHead>
+                <TableHead className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
                   Customer
                 </TableHead>
                 <TableHead className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
@@ -117,6 +153,7 @@ export function LeadsTableView({
                     key={lead.id}
                     className="border-b border-[var(--admin-border)] transition-colors hover:bg-[var(--admin-surface-creme)]/55"
                   >
+                    <TableCell className="py-3 pl-3 align-top">{checkbox(lead)}</TableCell>
                     <TableCell className="max-w-[210px] px-3 py-3 align-top whitespace-normal">
                       <p className="font-semibold text-[var(--admin-text)] break-words">
                         {lead.name}
@@ -237,6 +274,9 @@ export function LeadsTableView({
 
       {/* Mobile Card List View */}
       <div className="space-y-3 md:hidden">
+        <label className="flex items-center gap-2 py-2 text-xs font-semibold text-[var(--admin-text)]">
+          {selectAll} Select All ({leads.length})
+        </label>
         {leads.map((lead) => {
           const fState = getFollowupState(lead.nextFollowupDate, lead.status);
           const assignedName = lead.assignedToUserId
@@ -250,6 +290,7 @@ export function LeadsTableView({
             >
               {/* Top: Name, follow-up badge, stage badge, opt-out badge */}
               <div className="flex flex-wrap items-start justify-between gap-2">
+                {checkbox(lead)}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-[var(--admin-text)] break-words">
                     {lead.name}

@@ -1,4 +1,4 @@
-import type { DelayUnit, StopReason } from "@prisma/client";
+import type { DelayUnit, Prisma, StopReason } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logLeadActivity } from "@/lib/leadActivity";
 import { sendAndLogWhatsAppTemplate } from "@/lib/whatsapp";
@@ -170,19 +170,20 @@ export async function enrollLeadInPrimaryDrip(
  * and logs an append-only DRIP_STOPPED activity entry.
  */
 export async function stopActiveEnrollmentsForLead(
-  leadId: string,
+  leadId: string | string[],
   reason: StopReason,
   userId?: string | null,
+  tx?: Prisma.TransactionClient,
 ): Promise<number> {
-  const active = await prisma.sequenceEnrollment.findMany({
-    where: { leadId, status: "ACTIVE" },
-    select: { id: true },
+  const db = tx ?? prisma;
+  const active = await db.sequenceEnrollment.findMany({
+    where: { leadId: Array.isArray(leadId) ? { in: leadId } : leadId, status: "ACTIVE" },
+    select: { id: true, leadId: true },
   });
+  if (!active.length) return 0;
 
-  if (active.length === 0) return 0;
-
-  await prisma.sequenceEnrollment.updateMany({
-    where: { leadId, status: "ACTIVE" },
+  const stopped = await db.sequenceEnrollment.updateMany({
+    where: { id: { in: active.map((row) => row.id) }, status: "ACTIVE" },
     data: {
       status: "STOPPED",
       stopReason: reason,
@@ -190,15 +191,24 @@ export async function stopActiveEnrollmentsForLead(
       nextRunTime: null,
     },
   });
+  if (!stopped.count) return 0;
 
-  await logLeadActivity({
-    leadId,
+  const counts = new Map<string, number>();
+  for (const row of active) counts.set(row.leadId, (counts.get(row.leadId) ?? 0) + 1);
+  const entries = Array.from(counts, ([id, count]) => ({
+    leadId: id,
     userId: userId ?? null,
-    activityType: "DRIP_STOPPED",
-    description: `Stopped ${active.length} active drip enrollment(s) automatically (Reason: ${reason}).`,
-  });
+    activityType: "DRIP_STOPPED" as const,
+    description: `Stopped ${count} active drip enrollment(s) automatically (Reason: ${reason}).`,
+  }));
 
-  return active.length;
+  // Bulk requests require strict audit writes in the same serializable transaction.
+  if (tx) {
+    await tx.leadActivity.createMany({ data: entries });
+  } else {
+    for (const entry of entries) await logLeadActivity(entry);
+  }
+  return stopped.count;
 }
 
 export interface DripRunSummary {
