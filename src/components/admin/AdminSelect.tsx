@@ -17,6 +17,7 @@ interface AdminSelectProps {
   compact?: boolean;
   className?: string;
   placeholder?: string;
+  direction?: "auto" | "up" | "down";
 }
 
 export function AdminSelect({
@@ -29,11 +30,33 @@ export function AdminSelect({
   compact = false,
   className = "",
   placeholder = "Select...",
+  direction = "auto",
 }: AdminSelectProps) {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(direction === "up");
   const rootRef = useRef<HTMLDivElement>(null);
 
   const selected = options.find((o) => o.value === value);
+
+  const handleToggle = () => {
+    if (disabled) return;
+    if (!open) {
+      if (direction === "up") {
+        setOpenUpward(true);
+      } else if (direction === "down") {
+        setOpenUpward(false);
+      } else if (rootRef.current) {
+        const rect = rootRef.current.getBoundingClientRect();
+        const estimatedHeight = Math.min(options.length * 34 + 16, 224);
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        setOpenUpward(spaceBelow < estimatedHeight && spaceAbove > spaceBelow);
+      }
+      setOpen(true);
+    } else {
+      setOpen(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -62,9 +85,7 @@ export function AdminSelect({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => {
-          if (!disabled) setOpen((prev) => !prev);
-        }}
+        onClick={handleToggle}
         className={`flex w-full items-center justify-between gap-2 rounded-[var(--admin-radius-sm)] border bg-[var(--admin-surface)] text-left text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] transition-colors disabled:cursor-not-allowed disabled:bg-[var(--admin-surface-creme)] disabled:opacity-50 ${
           compact ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-xs"
         } ${
@@ -94,7 +115,9 @@ export function AdminSelect({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 z-40 mt-1 max-h-56 w-full min-w-[160px] overflow-y-auto rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1 text-xs shadow-lg"
+          className={`absolute left-0 z-40 max-h-56 w-full min-w-[160px] overflow-y-auto rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1 text-xs shadow-lg ${
+            openUpward ? "bottom-full mb-1" : "mt-1"
+          }`}
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;

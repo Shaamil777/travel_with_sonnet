@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { readCmsStore } from "@/lib/cmsStore";
+import { listCmsPackages } from "@/lib/cmsDb";
 import { BlogEditorForm } from "@/components/cms/BlogEditorForm";
 
 export const instant = false;
@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 
 export default async function CmsNewBlogPage() {
-  const store = await readCmsStore();
-  const availablePackages = store.packages.map((p) => ({ slug: p.slug, title: p.title }));
+  const packages = await listCmsPackages();
+  const availablePackages = packages.map((p) => ({ slug: p.slug, title: p.title }));
 
   return (
     <div className="space-y-6 bg-white text-black">

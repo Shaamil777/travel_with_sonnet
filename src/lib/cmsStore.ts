@@ -27,6 +27,11 @@ import type {
   HomePageContent,
   PageVersionSnapshot,
 } from "@/types/cmsPage";
+import {
+  getPublicCmsPackageBySlug,
+  listActiveCmsBanners,
+  listPublicCmsPackages,
+} from "@/lib/cmsDb";
 
 export type CmsPackageStatus =
   | "Draft"
@@ -494,13 +499,11 @@ export const PUBLIC_PACKAGE_STATUSES: CmsPackageStatus[] = [
 ];
 
 export async function getPublicPackages(): Promise<StoredPackage[]> {
-  const store = await readCmsStore();
-  return store.packages.filter((p) => PUBLIC_PACKAGE_STATUSES.includes(p.status));
+  return listPublicCmsPackages();
 }
 
 export async function getPublicPackageBySlug(slug: string): Promise<StoredPackage | null> {
-  const packages = await getPublicPackages();
-  return packages.find((p) => p.slug === slug) ?? null;
+  return getPublicCmsPackageBySlug(slug);
 }
 
 export async function getPublicBlogPosts(): Promise<StoredBlogPost[]> {
@@ -519,8 +522,7 @@ export async function getCmsPage(slug: "home" | "about" | "contact"): Promise<St
 }
 
 export async function getActiveHeroBanners(): Promise<CmsBannerItem[]> {
-  const store = await readCmsStore();
-  return store.banners.filter((b) => b.active);
+  return listActiveCmsBanners();
 }
 
 export function buildPackageDefaults(input: {

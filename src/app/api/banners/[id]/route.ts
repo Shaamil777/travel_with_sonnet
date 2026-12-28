@@ -1,8 +1,23 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { appendActivity, readCmsStore, writeCmsStore } from "@/lib/cmsStore";
+import { prisma } from "@/lib/prisma";
+import { getCmsBannerById, listCmsBanners, mapDbBannerToItem } from "@/lib/cmsDb";
 import { bannerInputSchema, formatZodErrors } from "@/lib/cmsValidation";
+
+const bannerPatchSchema = bannerInputSchema.partial();
+
+export async function GET(
+  _req: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  const banner = await getCmsBannerById(id);
+  if (!banner) {
+    return NextResponse.json({ error: "Banner not found" }, { status: 404 });
+  }
+  return NextResponse.json({ banner });
+}
 
 export async function PUT(
   req: Request,
@@ -21,22 +36,57 @@ export async function PUT(
     );
   }
 
-  const store = await readCmsStore();
-  const index = store.banners.findIndex((b) => b.id === id);
-  if (index === -1) {
+  const existing = await prisma.cmsBanner.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) {
     return NextResponse.json({ error: "Banner not found" }, { status: 404 });
   }
 
-  const updated = { id, ...parsed.data };
-  store.banners[index] = updated;
-  appendActivity(store, "Updated Hero Banner", updated.headline, auth.user.name);
-  await writeCmsStore(store);
+  const updated = await prisma.cmsBanner.update({
+    where: { id },
+    data: parsed.data,
+  });
+  const banners = await listCmsBanners();
 
   revalidatePath("/");
   revalidatePath("/cms");
   revalidatePath("/cms/banners");
 
-  return NextResponse.json({ banner: updated, banners: store.banners });
+  return NextResponse.json({ banner: mapDbBannerToItem(updated), banners });
+}
+
+export async function PATCH(
+  req: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = await requireAdmin();
+  if (!auth.authorized) return auth.response;
+
+  const { id } = await context.params;
+  const body = await req.json().catch(() => null);
+  const parsed = bannerPatchSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Validation failed", fieldErrors: formatZodErrors(parsed.error) },
+      { status: 400 },
+    );
+  }
+
+  const existing = await prisma.cmsBanner.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) {
+    return NextResponse.json({ error: "Banner not found" }, { status: 404 });
+  }
+
+  const updated = await prisma.cmsBanner.update({
+    where: { id },
+    data: parsed.data,
+  });
+  const banners = await listCmsBanners();
+
+  revalidatePath("/");
+  revalidatePath("/cms");
+  revalidatePath("/cms/banners");
+
+  return NextResponse.json({ banner: mapDbBannerToItem(updated), banners });
 }
 
 export async function DELETE(
@@ -47,19 +97,17 @@ export async function DELETE(
   if (!auth.authorized) return auth.response;
 
   const { id } = await context.params;
-  const store = await readCmsStore();
-  const target = store.banners.find((b) => b.id === id);
+  const target = await prisma.cmsBanner.findUnique({ where: { id }, select: { id: true } });
   if (!target) {
     return NextResponse.json({ error: "Banner not found" }, { status: 404 });
   }
 
-  store.banners = store.banners.filter((b) => b.id !== id);
-  appendActivity(store, "Deleted Hero Banner", target.headline, auth.user.name);
-  await writeCmsStore(store);
+  await prisma.cmsBanner.delete({ where: { id } });
+  const banners = await listCmsBanners();
 
   revalidatePath("/");
   revalidatePath("/cms");
   revalidatePath("/cms/banners");
 
-  return NextResponse.json({ deleted: id, banners: store.banners });
+  return NextResponse.json({ deleted: id, banners });
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { PUBLIC_PACKAGE_STATUSES, readCmsStore } from "@/lib/cmsStore";
+import { listCmsBanners, listCmsPackages } from "@/lib/cmsDb";
 import { getCurrentCrmUser } from "@/lib/crmAuth";
 import { Card, CardContent } from "@/components/ui/card";
 import { CmsDashboardStats } from "@/components/cms/dashboard/CmsDashboardStats";
@@ -19,16 +20,21 @@ export const metadata: Metadata = {
 };
 
 export default async function CmsDashboardPage() {
-  const [store, user] = await Promise.all([readCmsStore(), getCurrentCrmUser()]);
+  const [store, packages, banners, user] = await Promise.all([
+    readCmsStore(),
+    listCmsPackages(),
+    listCmsBanners(),
+    getCurrentCrmUser(),
+  ]);
   const greetingName = user?.name?.trim() || "Admin";
 
   const packageStats = {
-    total: store.packages.length,
-    published: store.packages.filter((pkg) =>
+    total: packages.length,
+    published: packages.filter((pkg) =>
       PUBLIC_PACKAGE_STATUSES.includes(pkg.status),
     ).length,
-    draft: store.packages.filter((pkg) => pkg.status === "Draft").length,
-    featured: store.packages.filter((pkg) => pkg.isFeatured).length,
+    draft: packages.filter((pkg) => pkg.status === "Draft").length,
+    featured: packages.filter((pkg) => pkg.isFeatured).length,
   };
 
   const blogStats = {
@@ -44,8 +50,8 @@ export default async function CmsDashboardPage() {
   };
 
   const bannerStats = {
-    total: store.banners.length,
-    active: store.banners.filter((banner) => banner.active).length,
+    total: banners.length,
+    active: banners.filter((banner) => banner.active).length,
   };
 
   const mediaStats = {
@@ -55,7 +61,7 @@ export default async function CmsDashboardPage() {
 
   const healthIssues: ContentHealthIssue[] = [];
 
-  for (const pkg of store.packages) {
+  for (const pkg of packages) {
     if (pkg.status === "Archived") continue;
     const href = `/cms/packages/${pkg.slug}/edit`;
 
@@ -166,7 +172,7 @@ export default async function CmsDashboardPage() {
     }
   }
 
-  for (const banner of store.banners) {
+  for (const banner of banners) {
     if (!banner.altText?.trim()) {
       healthIssues.push({
         id: `banner-alt-${banner.id}`,
