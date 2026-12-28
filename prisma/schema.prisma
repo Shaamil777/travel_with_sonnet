@@ -20,11 +20,12 @@ model User {
   createdAt    DateTime   @default(now())
   lastLoginAt  DateTime?
 
-  leads      Lead[]
-  activities LeadActivity[]
-  packages   TravelPackage[]
-  blogPosts  BlogPost[]
-  sequences  DripSequence[]
+  leads            Lead[]
+  activities       LeadActivity[]
+  packages         TravelPackage[]
+  blogPosts        BlogPost[]
+  sequences        DripSequence[]
+  recordedPayments BookingPayment[]
 
   @@map("users")
 }
@@ -63,6 +64,7 @@ model Lead {
   activities       LeadActivity[]
   whatsappMessages WhatsAppMessage[]
   enrollments      SequenceEnrollment[]
+  bookings         Booking[]
 
   @@index([assignedToUserId])
   @@index([status])
@@ -354,4 +356,64 @@ model WhatsAppChatMessage {
   @@index([phone, createdAt])
   @@index([leadId, createdAt])
   @@map("whatsapp_chat_messages")
+}
+
+// Booking Model (Manual Bookings & Payment Ledger)
+model Booking {
+  id             String           @id @default(cuid())
+  leadId         String
+  packageSlug    String?
+  packageTitle   String
+  destination    String
+  travelDate     DateTime
+  travelersCount Int
+  totalAmount    Float
+  paidAmount     Float            @default(0)
+  status         BookingStatus    @default(CONFIRMED)
+  notes          String?          @db.Text
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  lead           Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  payments       BookingPayment[]
+
+  @@index([leadId])
+  @@index([status])
+  @@index([travelDate])
+  @@index([createdAt])
+  @@map("bookings")
+}
+
+enum BookingStatus {
+  CONFIRMED
+  PARTIAL_PAID
+  PAID
+  CANCELLED
+}
+
+// Booking Payment Model (Manual Installment / Advance Ledger)
+model BookingPayment {
+  id           String        @id @default(cuid())
+  bookingId    String
+  amount       Float
+  method       PaymentMethod
+  referenceNo  String?
+  notes        String?       @db.Text
+  paidAt       DateTime      @default(now())
+  recordedById String
+  createdAt    DateTime      @default(now())
+
+  booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  recordedBy   User          @relation(fields: [recordedById], references: [id])
+
+  @@index([bookingId, paidAt])
+  @@index([recordedById])
+  @@map("booking_payments")
+}
+
+enum PaymentMethod {
+  UPI
+  BANK_TRANSFER
+  CASH
+  CARD
 }

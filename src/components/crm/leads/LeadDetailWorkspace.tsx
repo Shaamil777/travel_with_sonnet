@@ -33,6 +33,7 @@ import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { LeadDetailHeader } from "@/components/crm/leads/LeadDetailHeader";
 import { LeadWhatsAppPanel } from "@/components/crm/leads/LeadWhatsAppPanel";
 import { LeadActivityCard } from "@/components/crm/leads/LeadActivityCard";
+import { ConvertToBookingModal } from "@/components/crm/bookings/ConvertToBookingModal";
 import {
   Card,
   CardAction,
@@ -94,6 +95,7 @@ export function LeadDetailWorkspace({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const busyRef = useRef(false);
 
   const followupState = getFollowupState(lead.nextFollowupDate, lead.status);
@@ -377,6 +379,7 @@ export function LeadDetailWorkspace({
         onAssignStaff={handleAssignStaff}
         onToggleOptOut={handleToggleOptOut}
         onRequestDelete={() => setDeleteModalOpen(true)}
+        onConvertToBooking={() => setBookingModalOpen(true)}
       />
 
       {notice && (
@@ -767,6 +770,21 @@ export function LeadDetailWorkspace({
         busy={busy}
         onCancel={() => setDeleteModalOpen(false)}
         onConfirm={() => void handleDeleteLead()}
+      />
+
+      <ConvertToBookingModal
+        open={bookingModalOpen}
+        lead={lead}
+        onClose={() => setBookingModalOpen(false)}
+        onCreated={(booking) => {
+          if (booking.lead.status === "CONVERTED" && lead.status !== "CONVERTED") {
+            setLead((prev) => ({ ...prev, status: "CONVERTED" }));
+          }
+          setNotice(
+            `Booking "${booking.packageTitle}" created! Open Bookings to record payments.`,
+          );
+          router.refresh();
+        }}
       />
     </div>
   );
