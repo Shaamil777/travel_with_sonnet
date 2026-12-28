@@ -2,11 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  LEAD_SOURCE_LABEL,
-  getFollowupState,
-  type LeadStageValue,
-} from "@/lib/crmConstants";
+import type { LeadStageValue } from "@/lib/crmConstants";
+import { activeLeadFilters, filterLeads } from "@/lib/leadFilters";
 import type { CrmLeadRecord, CrmUserRecord } from "@/data/crm";
 import { ManualLeadModal } from "@/components/crm/leads/ManualLeadModal";
 import { LeadsToolbar } from "@/components/crm/leads/LeadsToolbar";
@@ -66,35 +63,16 @@ export function LeadsWorkspace({
 
   const staffMap = useMemo(() => new Map(staffUsers.map((u) => [u.id, u.name])), [staffUsers]);
 
-  const filteredLeads = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return leads.filter((lead) => {
-      if (statusFilter !== "ALL" && lead.status !== statusFilter) return false;
-      if (sourceFilter !== "ALL" && lead.source !== sourceFilter) return false;
-      if (staffFilter === "UNASSIGNED" && lead.assignedToUserId !== null) return false;
-      if (staffFilter !== "ALL" && staffFilter !== "UNASSIGNED" && lead.assignedToUserId !== staffFilter) {
-        return false;
-      }
-      if (followupFilter !== "ALL") {
-        const fState = getFollowupState(lead.nextFollowupDate, lead.status);
-        if (followupFilter === "PENDING") {
-          if (fState === "NONE") return false;
-        } else if (fState !== followupFilter) {
-          return false;
-        }
-      }
-      const createdDateOnly = lead.createdAt.slice(0, 10);
-      if (dateFrom && createdDateOnly < dateFrom) return false;
-      if (dateTo && createdDateOnly > dateTo) return false;
-      if (
-        q &&
-        !`${lead.name} ${lead.phone} ${lead.email} ${lead.destination}`.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [leads, search, statusFilter, sourceFilter, staffFilter, followupFilter, dateFrom, dateTo]);
+  const filters = useMemo(() => activeLeadFilters({
+    search: search.trim(),
+    stage: statusFilter,
+    source: sourceFilter,
+    assignedToId: staffFilter,
+    followup: followupFilter,
+    from: dateFrom,
+    to: dateTo,
+  }), [search, statusFilter, sourceFilter, staffFilter, followupFilter, dateFrom, dateTo]);
+  const filteredLeads = useMemo(() => filterLeads(leads, filters), [leads, filters]);
 
   // Prune before rendering controls, so widening a filter cannot restore hidden IDs.
   const visibleSelection = new Set(
@@ -102,14 +80,7 @@ export function LeadsWorkspace({
   );
   if (visibleSelection.size !== selected.size) setSelected(visibleSelection);
 
-  const hasFilters =
-    search.trim() !== "" ||
-    statusFilter !== "ALL" ||
-    sourceFilter !== "ALL" ||
-    staffFilter !== "ALL" ||
-    followupFilter !== "ALL" ||
-    dateFrom !== "" ||
-    dateTo !== "";
+  const hasFilters = Object.keys(filters).length > 0;
 
   const resetFilters = () => {
     setSearch("");
@@ -212,41 +183,12 @@ export function LeadsWorkspace({
   };
 
   const exportCsv = () => {
-    const header = [
-      "ID",
-      "Name",
-      "Phone",
-      "Email",
-      "Destination",
-      "Source",
-      "Stage",
-      "Assigned To",
-      "Next Follow-up",
-      "Created At",
-    ];
-    const rows = filteredLeads.map((l) => [
-      l.id,
-      l.name,
-      l.phone,
-      l.email,
-      l.destination,
-      LEAD_SOURCE_LABEL[l.source],
-      l.status,
-      l.assignedToUserId ? staffMap.get(l.assignedToUserId) ?? "" : "Unassigned",
-      l.nextFollowupDate ?? "",
-      l.createdAt,
-    ]);
-    const csv = [header, ...rows]
-      .map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "crm-leads.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-    setNotice(`Exported ${filteredLeads.length} lead(s) to CSV.`);
+    if (filters.from && filters.to && filters.from > filters.to) {
+      setNotice("Choose an end date on or after the start date.");
+      return;
+    }
+    const query = new URLSearchParams(Object.entries(filters)).toString();
+    window.location.assign(query ? `/api/leads/export?${query}` : "/api/leads/export");
   };
 
   return (
