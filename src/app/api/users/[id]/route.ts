@@ -52,6 +52,16 @@ export async function PATCH(
 
   const updatePayload: Record<string, unknown> = {};
 
+  if (data.autoAssignEnabled !== undefined) {
+    if (existing.role !== "STAFF" || existing.status !== "ACTIVE") {
+      return NextResponse.json(
+        { error: "Only active staff can receive automatic lead assignments." },
+        { status: 400 },
+      );
+    }
+    updatePayload.autoAssignEnabled = data.autoAssignEnabled;
+  }
+
   if (data.name !== undefined) {
     updatePayload.name = data.name;
   }
@@ -97,6 +107,7 @@ export async function PATCH(
       email: true,
       role: true,
       status: true,
+      autoAssignEnabled: true,
       createdAt: true,
       lastLoginAt: true,
     },

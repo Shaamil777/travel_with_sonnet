@@ -39,6 +39,7 @@ export default async function CrmUsersPage() {
       email: true,
       role: true,
       status: true,
+      autoAssignEnabled: true,
       createdAt: true,
       lastLoginAt: true,
       _count: { select: { leads: true } },

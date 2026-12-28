@@ -18,6 +18,7 @@ export interface CrmUserRecord {
   email: string;
   role: CrmUserRole;
   status: CrmUserStatus;
+  autoAssignEnabled: boolean;
   createdAt: string;
   lastLoginAt: string | null;
 }
@@ -48,6 +49,7 @@ export interface CrmActivityRecord {
   activityType: ActivityTypeValue;
   description: string;
   createdAt: string;
+  createdAtIso: string;
 }
 
 export interface CrmWhatsAppMessageRecord {

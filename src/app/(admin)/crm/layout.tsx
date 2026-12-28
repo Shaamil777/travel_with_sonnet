@@ -24,6 +24,7 @@ async function AuthenticatedCrmShell({ children }: { children: ReactNode }) {
             email: true,
             role: true,
             status: true,
+            autoAssignEnabled: true,
             createdAt: true,
             lastLoginAt: true,
           },

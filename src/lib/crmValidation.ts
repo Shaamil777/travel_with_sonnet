@@ -100,8 +100,13 @@ export const userUpdateSchema = z.object({
   email: z.string().trim().email("Enter a valid email address").max(160).optional(),
   role: userRoleEnum.optional(),
   status: userStatusEnum.optional(),
+  autoAssignEnabled: z.boolean().optional(),
   password: z.string().min(8, "New password must be at least 8 characters").max(128).optional(),
-});
+}).refine(
+  (data) => data.autoAssignEnabled === undefined ||
+    (data.role === undefined && data.status === undefined && data.password === undefined),
+  { path: ["autoAssignEnabled"], message: "Save auto-assign separately from role, status or password changes." },
+);
 
 export const whatsappSendSchema = z.object({
   leadId: z.string().trim().min(1, "Lead ID is required"),

@@ -33,6 +33,8 @@ export type SequenceTriggerValue = "WEB_FORM" | "MANUAL" | "STATUS_CHANGE";
 export type SequenceStatusValue = "ENABLED" | "DISABLED";
 export type DelayUnitValue = "MINUTES" | "HOURS" | "DAYS";
 export type EnrollmentStatusValue = "ACTIVE" | "PAUSED" | "COMPLETED" | "STOPPED";
+export type BookingStatusValue = "CONFIRMED" | "PARTIAL_PAID" | "PAID" | "CANCELLED";
+export type PaymentMethodValue = "UPI" | "BANK_TRANSFER" | "CASH" | "CARD";
 export type StopReasonValue =
   | "MANUAL"
   | "CONVERTED"
@@ -51,11 +53,34 @@ export interface CrmNavItem {
 export const CRM_NAV_ITEMS: CrmNavItem[] = [
   { href: "/crm", code: "01", label: "Dashboard" },
   { href: "/crm/leads", code: "02", label: "Leads & Pipeline" },
-  { href: "/crm/sequences", code: "03", label: "Drip Sequences", adminOnly: true },
-  { href: "/crm/users", code: "04", label: "Staff & Users", adminOnly: true },
-  { href: "/crm/leads/import", code: "05", label: "Bulk Import", adminOnly: true },
-  { href: "/crm/whatsapp-ai", code: "06", label: "WhatsApp AI", adminOnly: true },
+  { href: "/crm/bookings", code: "03", label: "Bookings" },
+  { href: "/crm/sequences", code: "04", label: "Drip Sequences", adminOnly: true },
+  { href: "/crm/users", code: "05", label: "Staff & Users", adminOnly: true },
+  { href: "/crm/leads/import", code: "06", label: "Bulk Import", adminOnly: true },
+  { href: "/crm/whatsapp-ai", code: "07", label: "WhatsApp AI", adminOnly: true },
 ];
+
+export const BOOKING_STATUSES: { value: BookingStatusValue; label: string }[] = [
+  { value: "CONFIRMED", label: "Confirmed" },
+  { value: "PARTIAL_PAID", label: "Partial Paid" },
+  { value: "PAID", label: "Paid" },
+  { value: "CANCELLED", label: "Cancelled" },
+];
+
+export const BOOKING_STATUS_LABEL: Record<BookingStatusValue, string> = Object.fromEntries(
+  BOOKING_STATUSES.map((s) => [s.value, s.label]),
+) as Record<BookingStatusValue, string>;
+
+export const PAYMENT_METHODS: { value: PaymentMethodValue; label: string }[] = [
+  { value: "UPI", label: "UPI" },
+  { value: "BANK_TRANSFER", label: "Bank Transfer" },
+  { value: "CASH", label: "Cash" },
+  { value: "CARD", label: "Card" },
+];
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethodValue, string> = Object.fromEntries(
+  PAYMENT_METHODS.map((m) => [m.value, m.label]),
+) as Record<PaymentMethodValue, string>;
 
 export const LEAD_STAGES: { value: LeadStageValue; label: string; description: string }[] = [
   { value: "NEW", label: "New", description: "Enquiry received and recorded" },
@@ -69,6 +94,11 @@ export const LEAD_STAGES: { value: LeadStageValue; label: string; description: s
 export const LEAD_STAGE_LABEL: Record<LeadStageValue, string> = Object.fromEntries(
   LEAD_STAGES.map((s) => [s.value, s.label]),
 ) as Record<LeadStageValue, string>;
+
+export function stageChangeSummary(from: LeadStageValue, to: LeadStageValue, actor?: string) {
+  const action = actor ? `${actor} changed the stage` : "Stage changed";
+  return `${action} from ${LEAD_STAGE_LABEL[from]} to ${LEAD_STAGE_LABEL[to]}.`;
+}
 
 export const LEAD_SOURCES: { value: LeadSourceValue; label: string; manualAllowed: boolean }[] = [
   { value: "WEB_FORM", label: "Web Form", manualAllowed: false },

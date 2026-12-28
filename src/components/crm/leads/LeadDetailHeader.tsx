@@ -8,6 +8,7 @@ import {
   MessageCircle,
   MessageCircleOff,
   Phone,
+  TicketCheck,
   Trash2,
 } from "lucide-react";
 import {
@@ -28,6 +29,7 @@ export interface LeadDetailHeaderProps {
   onAssignStaff: (staffId: string) => void;
   onToggleOptOut: () => void;
   onRequestDelete: () => void;
+  onConvertToBooking?: () => void;
 }
 
 export function LeadDetailHeader({
@@ -39,6 +41,7 @@ export function LeadDetailHeader({
   onAssignStaff,
   onToggleOptOut,
   onRequestDelete,
+  onConvertToBooking,
 }: LeadDetailHeaderProps) {
   return (
     <div className="space-y-4">
@@ -94,6 +97,17 @@ export function LeadDetailHeader({
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs">
+          {onConvertToBooking && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onConvertToBooking}
+              className="inline-flex items-center gap-1.5 rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-3.5 py-2 font-semibold text-white shadow-[var(--admin-shadow-sm)] transition-colors hover:bg-[var(--admin-primary-hover)] disabled:opacity-40"
+            >
+              <TicketCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Convert to Booking
+            </button>
+          )}
           {isAdmin && (
             <button
               type="button"

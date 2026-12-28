@@ -1,7 +1,10 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { Clock, History, Plus } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  ArrowRightLeft, CalendarClock, CirclePlus, Clock, History, MessageCircle,
+  Pencil, Play, Plus, Square, StickyNote, UserCheck, type LucideIcon,
+} from "lucide-react";
 import {
   ACTIVITY_TYPE_LABEL,
   type ActivityTypeValue,
@@ -39,17 +42,37 @@ const ACTIVITY_BADGE_STYLE: Record<ActivityTypeValue, string> = {
   EDITED: "bg-[var(--admin-surface-creme)] text-[var(--admin-text-muted)]",
 };
 
-const ACTIVITY_DOT_COLOR: Record<ActivityTypeValue, string> = {
-  CREATED: "bg-[var(--admin-primary)]",
-  STATUS_CHANGED: "bg-[var(--admin-accent)]",
-  NOTE_ADDED: "bg-[#784ab3]",
-  WHATSAPP_SENT: "bg-[var(--admin-success)]",
-  ASSIGNED: "bg-[var(--admin-primary)]",
-  FOLLOWUP_SET: "bg-[var(--admin-warning)]",
-  DRIP_ENROLLED: "bg-[var(--admin-primary)]",
-  DRIP_STOPPED: "bg-[var(--admin-danger)]",
-  EDITED: "bg-[var(--admin-text-muted)]",
+const ACTIVITY_ICON: Record<ActivityTypeValue, LucideIcon> = {
+  CREATED: CirclePlus,
+  STATUS_CHANGED: ArrowRightLeft,
+  NOTE_ADDED: StickyNote,
+  WHATSAPP_SENT: MessageCircle,
+  ASSIGNED: UserCheck,
+  FOLLOWUP_SET: CalendarClock,
+  DRIP_ENROLLED: Play,
+  DRIP_STOPPED: Square,
+  EDITED: Pencil,
 };
+
+const FILTER_OPTIONS = [
+  { value: "ALL", label: "All Events" },
+  ...Object.entries(ACTIVITY_TYPE_LABEL).map(([value, label]) => ({ value, label })),
+];
+
+const fullDateFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "full",
+  timeStyle: "long",
+});
+
+function relativeTime(timestamp: number, now: number) {
+  const minutes = Math.floor((now - timestamp) / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
 
 export function LeadActivityCard({
   activities,
@@ -60,6 +83,18 @@ export function LeadActivityCard({
   onFilterChange,
   busy,
 }: LeadActivityCardProps) {
+  // Keep the server and first client render identical, then use the viewer's clock.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const initial = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 30_000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(interval);
+    };
+  }, []);
+
   return (
     <Card className="min-w-0 w-full overflow-visible">
       <CardHeader className="border-b border-[var(--admin-border)]">
@@ -106,14 +141,7 @@ export function LeadActivityCard({
               value={activityFilter}
               onChange={onFilterChange}
               className="w-full sm:w-40"
-              options={[
-                { value: "ALL", label: "All Events" },
-                { value: "NOTE_ADDED", label: "Notes Only" },
-                { value: "STATUS_CHANGED", label: "Status Changes" },
-                { value: "ASSIGNED", label: "Assignments" },
-                { value: "WHATSAPP_SENT", label: "WhatsApp Sent" },
-                { value: "DRIP_STOPPED", label: "Drip Stopped" },
-              ]}
+              options={FILTER_OPTIONS}
             />
           </div>
 
@@ -131,34 +159,41 @@ export function LeadActivityCard({
               </p>
             </div>
           ) : (
-            <ul className="relative space-y-4 border-l-2 border-[var(--admin-border)] pl-4">
-              {activities.map((act) => (
-                <li key={act.id} className="relative text-xs">
-                  <span
-                    className={`absolute top-1 -left-[21px] h-2.5 w-2.5 rounded-full ring-2 ring-[var(--admin-surface)] ${ACTIVITY_DOT_COLOR[act.activityType]}`}
-                    aria-hidden="true"
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <ul className="ml-3 space-y-5 border-l border-[var(--admin-border)] pl-5">
+              {activities.map((act) => {
+                const Icon = ACTIVITY_ICON[act.activityType];
+                const date = new Date(act.createdAtIso);
+                const fullDate = now === null
+                  ? `${act.createdAt} UTC`
+                  : fullDateFormatter.format(date);
+                return (
+                  <li key={act.id} className="relative text-xs">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${ACTIVITY_BADGE_STYLE[act.activityType]}`}
+                      className={`absolute -left-[33px] grid size-6 place-items-center rounded-full ring-2 ring-[var(--admin-surface)] ${ACTIVITY_BADGE_STYLE[act.activityType]}`}
                     >
-                      {ACTIVITY_TYPE_LABEL[act.activityType]}
+                      <Icon className="size-3.5" aria-hidden="true" />
                     </span>
-                    <span className="text-[11px] tabular-nums text-[var(--admin-text-muted)]">
-                      {act.createdAt}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 break-words leading-relaxed text-[var(--admin-text)]">
-                    {act.description}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--admin-text-muted)]">
-                    By{" "}
-                    <strong className="font-semibold text-[var(--admin-text)]">
-                      {act.userName}
-                    </strong>
-                  </p>
-                </li>
-              ))}
+                    <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
+                      <strong className="break-words font-semibold text-[var(--admin-text)]">
+                        {act.userName || "System"}
+                      </strong>
+                      <span className="text-[11px] text-[var(--admin-text-muted)]">
+                        {ACTIVITY_TYPE_LABEL[act.activityType]}
+                      </span>
+                      <time
+                        dateTime={act.createdAtIso}
+                        title={fullDate}
+                        className="ml-auto text-[11px] whitespace-nowrap tabular-nums text-[var(--admin-text-muted)]"
+                      >
+                        {now === null ? fullDate : relativeTime(date.getTime(), now)}
+                      </time>
+                    </div>
+                    <p className="mt-1 leading-relaxed whitespace-pre-wrap break-words text-[var(--admin-text)]">
+                      {act.description}
+                    </p>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

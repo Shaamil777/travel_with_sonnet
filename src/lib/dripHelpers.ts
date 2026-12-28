@@ -1,5 +1,6 @@
-import type { DelayUnit, StopReason } from "@prisma/client";
+import type { DelayUnit, Prisma, StopReason } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { logLeadActivity } from "@/lib/leadActivity";
 import { sendAndLogWhatsAppTemplate } from "@/lib/whatsapp";
 
 export function computeNextRunTime(
@@ -94,16 +95,21 @@ export async function enrollLeadInSequence(
       },
     });
 
-    await prisma.leadActivity.create({
-      data: {
-        leadId: lead.id,
-        userId: actorUserId ?? null,
-        activityType: "DRIP_ENROLLED",
-        description: dispatch.ok
-          ? `Enrolled in "${sequence.name}" (Step 01 "${firstStep.templateName}" dispatched immediately).`
-          : `Enrolled in "${sequence.name}" but Step 01 failed (${dispatch.failureReason}).`,
-      },
+    await logLeadActivity({
+      leadId: lead.id,
+      userId: actorUserId ?? null,
+      activityType: "DRIP_ENROLLED",
+      description: dispatch.ok
+        ? `Enrolled in "${sequence.name}" (Step 01 "${firstStep.templateName}" dispatched immediately).`
+        : `Enrolled in "${sequence.name}".`,
     });
+    if (!dispatch.ok) {
+      await logLeadActivity({
+        leadId: lead.id,
+        activityType: "DRIP_STOPPED",
+        description: `Drip sequence "${sequence.name}" stopped after Step 1 failed.`,
+      });
+    }
 
     return enrollment;
   }
@@ -123,13 +129,11 @@ export async function enrollLeadInSequence(
     },
   });
 
-  await prisma.leadActivity.create({
-    data: {
-      leadId: lead.id,
-      userId: actorUserId ?? null,
-      activityType: "DRIP_ENROLLED",
-      description: `Enrolled in "${sequence.name}" (Step 01 scheduled).`,
-    },
+  await logLeadActivity({
+    leadId: lead.id,
+    userId: actorUserId ?? null,
+    activityType: "DRIP_ENROLLED",
+    description: `Enrolled in "${sequence.name}" (Step 01 scheduled).`,
   });
 
   return enrollment;
@@ -139,13 +143,16 @@ export async function enrollLeadInSequence(
  * Enrolls a lead in the active primary WEB_FORM drip sequence (if one exists)
  * and immediately dispatches Step 01 if its delay is 0.
  */
-export async function enrollLeadInPrimaryDrip(lead: {
-  id: string;
-  name: string;
-  phone: string;
-  destination: string | null;
-  isOptedOut: boolean;
-}) {
+export async function enrollLeadInPrimaryDrip(
+  lead: {
+    id: string;
+    name: string;
+    phone: string;
+    destination: string | null;
+    isOptedOut: boolean;
+  },
+  actorUserId?: string,
+) {
   if (lead.isOptedOut) return null;
 
   const sequence = await prisma.dripSequence.findFirst({
@@ -155,7 +162,7 @@ export async function enrollLeadInPrimaryDrip(lead: {
   });
 
   if (!sequence) return null;
-  return enrollLeadInSequence(lead, sequence.id, null);
+  return enrollLeadInSequence(lead, sequence.id, actorUserId);
 }
 
 /**
@@ -163,19 +170,20 @@ export async function enrollLeadInPrimaryDrip(lead: {
  * and logs an append-only DRIP_STOPPED activity entry.
  */
 export async function stopActiveEnrollmentsForLead(
-  leadId: string,
+  leadId: string | string[],
   reason: StopReason,
   userId?: string | null,
+  tx?: Prisma.TransactionClient,
 ): Promise<number> {
-  const active = await prisma.sequenceEnrollment.findMany({
-    where: { leadId, status: "ACTIVE" },
-    select: { id: true },
+  const db = tx ?? prisma;
+  const active = await db.sequenceEnrollment.findMany({
+    where: { leadId: Array.isArray(leadId) ? { in: leadId } : leadId, status: "ACTIVE" },
+    select: { id: true, leadId: true },
   });
+  if (!active.length) return 0;
 
-  if (active.length === 0) return 0;
-
-  await prisma.sequenceEnrollment.updateMany({
-    where: { leadId, status: "ACTIVE" },
+  const stopped = await db.sequenceEnrollment.updateMany({
+    where: { id: { in: active.map((row) => row.id) }, status: "ACTIVE" },
     data: {
       status: "STOPPED",
       stopReason: reason,
@@ -183,17 +191,24 @@ export async function stopActiveEnrollmentsForLead(
       nextRunTime: null,
     },
   });
+  if (!stopped.count) return 0;
 
-  await prisma.leadActivity.create({
-    data: {
-      leadId,
-      userId: userId ?? null,
-      activityType: "DRIP_STOPPED",
-      description: `Stopped ${active.length} active drip enrollment(s) automatically (Reason: ${reason}).`,
-    },
-  });
+  const counts = new Map<string, number>();
+  for (const row of active) counts.set(row.leadId, (counts.get(row.leadId) ?? 0) + 1);
+  const entries = Array.from(counts, ([id, count]) => ({
+    leadId: id,
+    userId: userId ?? null,
+    activityType: "DRIP_STOPPED" as const,
+    description: `Stopped ${count} active drip enrollment(s) automatically (Reason: ${reason}).`,
+  }));
 
-  return active.length;
+  // Bulk requests require strict audit writes in the same serializable transaction.
+  if (tx) {
+    await tx.leadActivity.createMany({ data: entries });
+  } else {
+    for (const entry of entries) await logLeadActivity(entry);
+  }
+  return stopped.count;
 }
 
 export interface DripRunSummary {
@@ -277,12 +292,10 @@ export async function runDueDripSteps(now = new Date()): Promise<DripRunSummary>
           stoppedAt: now,
         },
       });
-      await prisma.leadActivity.create({
-        data: {
-          leadId: enr.leadId,
-          activityType: "DRIP_STOPPED",
-          description: `Drip sequence "${enr.sequence.name}" auto-stopped before Step 0${step.stepNumber} (Reason: ${stopReason}).`,
-        },
+      await logLeadActivity({
+        leadId: enr.leadId,
+        activityType: "DRIP_STOPPED",
+        description: `Drip sequence "${enr.sequence.name}" auto-stopped before Step 0${step.stepNumber} (Reason: ${stopReason}).`,
       });
       summary.stopped++;
       continue;
@@ -330,6 +343,11 @@ export async function runDueDripSteps(now = new Date()): Promise<DripRunSummary>
           nextRunTime: null,
           stoppedAt: now,
         },
+      });
+      await logLeadActivity({
+        leadId: enr.leadId,
+        activityType: "DRIP_STOPPED",
+        description: `Drip sequence "${enr.sequence.name}" stopped after Step ${step.stepNumber} failed.`,
       });
       summary.failed++;
     } else {
