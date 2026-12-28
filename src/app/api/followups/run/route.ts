@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireCrmAdmin } from "@/lib/crmAuth";
-import { WHATSAPP_TEMPLATES } from "@/lib/crmConstants";
+import { renderTemplatePreview, WHATSAPP_TEMPLATES } from "@/lib/crmConstants";
 import { sendAndLogWhatsAppTemplate } from "@/lib/whatsapp";
 
 function isAuthorizedCron(req: Request): boolean {
@@ -20,9 +20,11 @@ function utcDateKey(now = new Date()): string {
 
 export async function POST(req: Request) {
   const cron = isAuthorizedCron(req);
+  let actorId: string | null = null;
   if (!cron) {
     const auth = await requireCrmAdmin();
     if (!auth.authorized) return auth.response;
+    actorId = auth.user.id;
   }
 
   const body = (await req.json().catch(() => ({}))) as {
@@ -46,6 +48,8 @@ export async function POST(req: Request) {
       nextFollowupDate: { lte: now },
       status: { notIn: ["CONVERTED", "LOST"] },
       isOptedOut: false,
+      // Respect today's claims made by the previous runner before deployment.
+      activities: { none: { id: { startsWith: "automated-followup-", endsWith: `-${today}` } } },
     },
     select: { id: true, name: true, phone: true, destination: true, isOptedOut: true },
     orderBy: { nextFollowupDate: "asc" },
@@ -56,26 +60,32 @@ export async function POST(req: Request) {
   let skipped = 0;
   let failed = 0;
   for (const lead of leads) {
-    const markerId = `automated-followup-${lead.id}-${today}`;
+    const messageId = `automated-followup-${lead.id}-${today}`;
     try {
-      await prisma.leadActivity.create({
+      // Claim once per lead/day on the message itself. Only the outcome belongs
+      // in the timeline. Never mark an unconfirmed dispatch as sent.
+      const claim = await prisma.whatsAppMessage.createMany({
         data: {
-          id: markerId,
+          id: messageId,
           leadId: lead.id,
-          activityType: "WHATSAPP_SENT",
-          description: `Automated follow-up claim for ${today}.`,
-          metadata: { automatedFollowup: true, date: today, templateName },
+          sentByUserId: actorId,
+          templateName,
+          messageContent: renderTemplatePreview(templateName, lead),
+          deliveryStatus: "FAILED",
+          failureReason: "Dispatch has not been confirmed.",
         },
+        skipDuplicates: true,
       });
-    } catch {
-      skipped++;
-      continue;
-    }
+      if (!claim.count) {
+        skipped++;
+        continue;
+      }
 
-    try {
       const result = await sendAndLogWhatsAppTemplate({
         lead,
         templateName,
+        sentByUserId: actorId,
+        claimedMessageId: messageId,
         contextNote: "Automated follow-up",
       });
       if (result.dispatch.ok) sent++;

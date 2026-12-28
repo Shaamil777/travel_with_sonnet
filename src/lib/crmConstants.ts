@@ -70,6 +70,11 @@ export const LEAD_STAGE_LABEL: Record<LeadStageValue, string> = Object.fromEntri
   LEAD_STAGES.map((s) => [s.value, s.label]),
 ) as Record<LeadStageValue, string>;
 
+export function stageChangeSummary(from: LeadStageValue, to: LeadStageValue, actor?: string) {
+  const action = actor ? `${actor} changed the stage` : "Stage changed";
+  return `${action} from ${LEAD_STAGE_LABEL[from]} to ${LEAD_STAGE_LABEL[to]}.`;
+}
+
 export const LEAD_SOURCES: { value: LeadSourceValue; label: string; manualAllowed: boolean }[] = [
   { value: "WEB_FORM", label: "Web Form", manualAllowed: false },
   { value: "PHONE_CALL", label: "Phone Call", manualAllowed: true },

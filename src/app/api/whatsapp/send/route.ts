@@ -73,7 +73,7 @@ export async function POST(req: Request) {
       ok: dispatch.ok,
       mode: dispatch.mode,
       message: serializeWhatsAppMessage(message, auth.user.name),
-      activity: serializeActivity(activity),
+      activity: activity ? serializeActivity({ ...activity, user: auth.user }) : null,
     },
     { status: dispatch.ok ? 201 : 502 },
   );

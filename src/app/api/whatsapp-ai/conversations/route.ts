@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { logLeadActivity } from "@/lib/leadActivity";
 import {
   canAccessLead,
   requireCrmAdmin,
@@ -199,7 +200,7 @@ export async function POST(req: Request) {
 
   const lead = await prisma.lead.findUnique({
     where: { id: parsed.data.leadId },
-    select: { id: true, assignedToUserId: true },
+    select: { id: true, assignedToUserId: true, aiAutoReplyPaused: true },
   });
 
   if (!lead) {
@@ -213,26 +214,24 @@ export async function POST(req: Request) {
     );
   }
 
-  await prisma.$transaction([
-    prisma.lead.update({
+  if (lead.aiAutoReplyPaused !== parsed.data.aiAutoReplyPaused) {
+    await prisma.lead.update({
       where: { id: lead.id },
       data: { aiAutoReplyPaused: parsed.data.aiAutoReplyPaused },
-    }),
-    prisma.leadActivity.create({
-      data: {
-        leadId: lead.id,
-        userId: auth.user.id,
-        activityType: "NOTE_ADDED",
-        description: parsed.data.aiAutoReplyPaused
-          ? `WhatsApp AI auto-reply paused by ${auth.user.name}.`
-          : `WhatsApp AI auto-reply resumed by ${auth.user.name}.`,
-        metadata: {
-          channel: "WHATSAPP_AI",
-          aiAutoReplyPaused: parsed.data.aiAutoReplyPaused,
-        },
+    });
+    await logLeadActivity({
+      leadId: lead.id,
+      userId: auth.user.id,
+      activityType: "NOTE_ADDED",
+      description: parsed.data.aiAutoReplyPaused
+        ? `WhatsApp AI auto-reply paused by ${auth.user.name}.`
+        : `WhatsApp AI auto-reply resumed by ${auth.user.name}.`,
+      metadata: {
+        channel: "WHATSAPP_AI",
+        aiAutoReplyPaused: parsed.data.aiAutoReplyPaused,
       },
-    }),
-  ]);
+    });
+  }
 
   return NextResponse.json({
     leadId: lead.id,

@@ -35,6 +35,7 @@ export default async function CrmDashboardPage() {
         email: true,
         role: true,
         status: true,
+        autoAssignEnabled: true,
         createdAt: true,
         lastLoginAt: true,
       },

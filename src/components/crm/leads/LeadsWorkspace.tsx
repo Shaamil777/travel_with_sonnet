@@ -2,15 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  LEAD_SOURCE_LABEL,
-  getFollowupState,
-  type LeadStageValue,
-} from "@/lib/crmConstants";
+import type { LeadStageValue } from "@/lib/crmConstants";
+import { activeLeadFilters, filterLeads } from "@/lib/leadFilters";
 import type { CrmLeadRecord, CrmUserRecord } from "@/data/crm";
 import { ManualLeadModal } from "@/components/crm/leads/ManualLeadModal";
 import { LeadsToolbar } from "@/components/crm/leads/LeadsToolbar";
 import { LeadsFilterBar } from "@/components/crm/leads/LeadsFilterBar";
+import { LeadBulkBar, type BulkAction } from "@/components/crm/leads/LeadBulkBar";
 import { LeadsTableView } from "@/components/crm/leads/LeadsTableView";
 import { LeadsPipelineBoard } from "@/components/crm/leads/LeadsPipelineBoard";
 import { Button } from "@/components/ui/button";
@@ -44,6 +42,8 @@ export function LeadsWorkspace({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const busyRef = useRef(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const mutationStarted = useRef(false);
 
   // Live refresh on mount to bypass Next.js 16 partialPrefetching cache
   useEffect(() => {
@@ -51,7 +51,7 @@ export function LeadsWorkspace({
     fetch("/api/leads", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (active && Array.isArray(data?.leads)) {
+        if (active && !mutationStarted.current && Array.isArray(data?.leads)) {
           setLeads(data.leads);
         }
       })
@@ -63,44 +63,24 @@ export function LeadsWorkspace({
 
   const staffMap = useMemo(() => new Map(staffUsers.map((u) => [u.id, u.name])), [staffUsers]);
 
-  const filteredLeads = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return leads.filter((lead) => {
-      if (statusFilter !== "ALL" && lead.status !== statusFilter) return false;
-      if (sourceFilter !== "ALL" && lead.source !== sourceFilter) return false;
-      if (staffFilter === "UNASSIGNED" && lead.assignedToUserId !== null) return false;
-      if (staffFilter !== "ALL" && staffFilter !== "UNASSIGNED" && lead.assignedToUserId !== staffFilter) {
-        return false;
-      }
-      if (followupFilter !== "ALL") {
-        const fState = getFollowupState(lead.nextFollowupDate, lead.status);
-        if (followupFilter === "PENDING") {
-          if (fState === "NONE") return false;
-        } else if (fState !== followupFilter) {
-          return false;
-        }
-      }
-      const createdDateOnly = lead.createdAt.slice(0, 10);
-      if (dateFrom && createdDateOnly < dateFrom) return false;
-      if (dateTo && createdDateOnly > dateTo) return false;
-      if (
-        q &&
-        !`${lead.name} ${lead.phone} ${lead.email} ${lead.destination}`.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [leads, search, statusFilter, sourceFilter, staffFilter, followupFilter, dateFrom, dateTo]);
+  const filters = useMemo(() => activeLeadFilters({
+    search: search.trim(),
+    stage: statusFilter,
+    source: sourceFilter,
+    assignedToId: staffFilter,
+    followup: followupFilter,
+    from: dateFrom,
+    to: dateTo,
+  }), [search, statusFilter, sourceFilter, staffFilter, followupFilter, dateFrom, dateTo]);
+  const filteredLeads = useMemo(() => filterLeads(leads, filters), [leads, filters]);
 
-  const hasFilters =
-    search.trim() !== "" ||
-    statusFilter !== "ALL" ||
-    sourceFilter !== "ALL" ||
-    staffFilter !== "ALL" ||
-    followupFilter !== "ALL" ||
-    dateFrom !== "" ||
-    dateTo !== "";
+  // Prune before rendering controls, so widening a filter cannot restore hidden IDs.
+  const visibleSelection = new Set(
+    filteredLeads.filter((lead) => selected.has(lead.id)).map((lead) => lead.id),
+  );
+  if (visibleSelection.size !== selected.size) setSelected(visibleSelection);
+
+  const hasFilters = Object.keys(filters).length > 0;
 
   const resetFilters = () => {
     setSearch("");
@@ -118,6 +98,7 @@ export function LeadsWorkspace({
     successMsg: (stoppedDrips: number) => string,
   ) => {
     if (busyRef.current) return;
+    mutationStarted.current = true;
     busyRef.current = true;
     setBusy(true);
     setNotice(null);
@@ -143,6 +124,47 @@ export function LeadsWorkspace({
     }
   };
 
+  const applyBulk = async (action: BulkAction) => {
+    if (busyRef.current || viewMode !== "table" || !visibleSelection.size || visibleSelection.size > 500) return;
+    mutationStarted.current = true;
+    busyRef.current = true;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/leads/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [...visibleSelection], ...action }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setNotice(data.error ?? "Could not save the selected leads.");
+        return;
+      }
+      setLeads((previous) => {
+        if (action.action === "delete") {
+          return previous.filter((lead) => !visibleSelection.has(lead.id));
+        }
+        return previous.map((lead) => {
+          if (!visibleSelection.has(lead.id)) return lead;
+          return action.action === "stage"
+            ? { ...lead, status: action.status }
+            : { ...lead, assignedToUserId: action.assignedToUserId };
+        });
+      });
+      setSelected(new Set());
+      const verb = action.action === "delete" ? "Deleted" : "Updated";
+      setNotice(data.changed
+        ? `${verb} ${data.changed} ${data.changed === 1 ? "lead" : "leads"}.`
+        : "The selected leads already have that setting.");
+    } catch {
+      setNotice("Could not confirm the bulk action. Check your connection and try again.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
   const updateStage = (leadId: string, nextStage: LeadStageValue) => {
     void patchLead(leadId, { status: nextStage }, (stopped) =>
       stopped > 0
@@ -161,54 +183,30 @@ export function LeadsWorkspace({
   };
 
   const exportCsv = () => {
-    const header = [
-      "ID",
-      "Name",
-      "Phone",
-      "Email",
-      "Destination",
-      "Source",
-      "Stage",
-      "Assigned To",
-      "Next Follow-up",
-      "Created At",
-    ];
-    const rows = filteredLeads.map((l) => [
-      l.id,
-      l.name,
-      l.phone,
-      l.email,
-      l.destination,
-      LEAD_SOURCE_LABEL[l.source],
-      l.status,
-      l.assignedToUserId ? staffMap.get(l.assignedToUserId) ?? "" : "Unassigned",
-      l.nextFollowupDate ?? "",
-      l.createdAt,
-    ]);
-    const csv = [header, ...rows]
-      .map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "crm-leads.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-    setNotice(`Exported ${filteredLeads.length} lead(s) to CSV.`);
+    if (filters.from && filters.to && filters.from > filters.to) {
+      setNotice("Choose an end date on or after the start date.");
+      return;
+    }
+    const query = new URLSearchParams(Object.entries(filters)).toString();
+    window.location.assign(query ? `/api/leads/export?${query}` : "/api/leads/export");
   };
 
   return (
     <div className="space-y-6 bg-white text-black">
       {/* 01 / Header & View Toggle */}
-      <LeadsToolbar
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        onExportCsv={exportCsv}
-        onAddLead={() => setAddLeadOpen(true)}
-        filteredCount={filteredLeads.length}
-        totalCount={leads.length}
-      />
+      <fieldset disabled={busy} className="min-w-0">
+        <LeadsToolbar
+          viewMode={viewMode}
+          onViewModeChange={(mode) => {
+            if (mode === "pipeline") setSelected(new Set());
+            setViewMode(mode);
+          }}
+          onExportCsv={exportCsv}
+          onAddLead={() => setAddLeadOpen(true)}
+          filteredCount={filteredLeads.length}
+          totalCount={leads.length}
+        />
+      </fieldset>
 
       <ManualLeadModal
         open={addLeadOpen}
@@ -227,28 +225,30 @@ export function LeadsWorkspace({
       )}
 
       {/* 02 / Search & Multi-Filter Bar */}
-      <LeadsFilterBar
-        search={search}
-        onSearchChange={setSearch}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        sourceFilter={sourceFilter}
-        onSourceFilterChange={setSourceFilter}
-        staffFilter={staffFilter}
-        onStaffFilterChange={setStaffFilter}
-        followupFilter={followupFilter}
-        onFollowupFilterChange={setFollowupFilter}
-        dateFrom={dateFrom}
-        onDateFromChange={setDateFrom}
-        dateTo={dateTo}
-        onDateToChange={setDateTo}
-        staffUsers={staffUsers}
-        isAdmin={isAdmin}
-        filteredCount={filteredLeads.length}
-        totalCount={leads.length}
-        hasFilters={hasFilters}
-        onResetFilters={resetFilters}
-      />
+      <fieldset disabled={busy} className="min-w-0">
+        <LeadsFilterBar
+          search={search}
+          onSearchChange={setSearch}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          sourceFilter={sourceFilter}
+          onSourceFilterChange={setSourceFilter}
+          staffFilter={staffFilter}
+          onStaffFilterChange={setStaffFilter}
+          followupFilter={followupFilter}
+          onFollowupFilterChange={setFollowupFilter}
+          dateFrom={dateFrom}
+          onDateFromChange={setDateFrom}
+          dateTo={dateTo}
+          onDateToChange={setDateTo}
+          staffUsers={staffUsers}
+          isAdmin={isAdmin}
+          filteredCount={filteredLeads.length}
+          totalCount={leads.length}
+          hasFilters={hasFilters}
+          onResetFilters={resetFilters}
+        />
+      </fieldset>
 
       {/* 03 / Table View or 6-Stage Pipeline Board */}
       {filteredLeads.length === 0 ? (
@@ -279,6 +279,8 @@ export function LeadsWorkspace({
           isAdmin={isAdmin}
           busy={busy}
           onUpdateStage={updateStage}
+          selected={visibleSelection}
+          onSelect={setSelected}
           onUpdateAssignee={updateAssignee}
         />
       ) : (
@@ -287,6 +289,17 @@ export function LeadsWorkspace({
           staffMap={staffMap}
           busy={busy}
           onUpdateStage={updateStage}
+        />
+      )}
+
+      {viewMode === "table" && visibleSelection.size > 0 && (
+        <LeadBulkBar
+          count={visibleSelection.size}
+          staffUsers={staffUsers}
+          isAdmin={isAdmin}
+          busy={busy}
+          onClear={() => setSelected(new Set())}
+          onApply={applyBulk}
         />
       )}
     </div>

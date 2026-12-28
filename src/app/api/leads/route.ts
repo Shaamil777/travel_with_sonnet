@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireCrmUser } from "@/lib/crmAuth";
 import { formatCrmZodErrors, manualLeadCreateSchema } from "@/lib/crmValidation";
 import { serializeLead } from "@/lib/crmSerializers";
+import { logLeadActivities } from "@/lib/leadActivity";
 import { enrollLeadInPrimaryDrip } from "@/lib/dripHelpers";
 
 export async function GET() {
@@ -97,12 +98,12 @@ export async function POST(req: Request) {
       status: parsed.data.status,
       assignedToUserId,
       nextFollowupDate,
-      activities: { create: activitiesToCreate },
     },
   });
+  await logLeadActivities(lead.id, activitiesToCreate);
 
   if (parsed.data.enrollInDrip) {
-    await enrollLeadInPrimaryDrip(lead);
+    await enrollLeadInPrimaryDrip(lead, auth.user.id);
   }
 
   revalidatePath("/crm");

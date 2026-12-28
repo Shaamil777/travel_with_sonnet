@@ -24,6 +24,7 @@ export default async function CrmNewLeadPage() {
       email: true,
       role: true,
       status: true,
+      autoAssignEnabled: true,
       createdAt: true,
       lastLoginAt: true,
     },

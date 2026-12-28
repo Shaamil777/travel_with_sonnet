@@ -7,6 +7,7 @@ import type {
   User,
   WhatsAppMessage,
 } from "@prisma/client";
+import { LEAD_STAGES, stageChangeSummary } from "@/lib/crmConstants";
 import type {
   CrmActivityRecord,
   CrmDripSequenceRecord,
@@ -27,7 +28,7 @@ function formatDateOnly(date: Date | null | undefined): string | null {
 }
 
 export function serializeUser(
-  user: Pick<User, "id" | "name" | "email" | "role" | "status" | "createdAt" | "lastLoginAt">,
+  user: Pick<User, keyof CrmUserRecord>,
 ): CrmUserRecord {
   return {
     id: user.id,
@@ -35,6 +36,7 @@ export function serializeUser(
     email: user.email,
     role: user.role,
     status: user.status === "ACTIVE" ? "ACTIVE" : "INACTIVE",
+    autoAssignEnabled: user.autoAssignEnabled,
     createdAt: user.createdAt.toISOString().slice(0, 10),
     lastLoginAt: user.lastLoginAt ? formatDateTime(user.lastLoginAt) : null,
   };
@@ -63,14 +65,25 @@ export function serializeLead(lead: Lead): CrmLeadRecord {
 export function serializeActivity(
   act: LeadActivity & { user?: { name: string } | null },
 ): CrmActivityRecord {
+  let description = act.description;
+  // Render older enum-based summaries without modifying append-only history.
+  if (act.activityType === "STATUS_CHANGED") {
+    const match = /^Stage changed from ([A-Z_]+) to ([A-Z_]+)\.$/.exec(description);
+    if (match) {
+      const from = LEAD_STAGES.find((stage) => stage.value === match[1]);
+      const to = LEAD_STAGES.find((stage) => stage.value === match[2]);
+      if (from && to) description = stageChangeSummary(from.value, to.value, act.user?.name);
+    }
+  }
   return {
     id: act.id,
     leadId: act.leadId,
     userId: act.userId,
-    userName: act.user?.name ?? "System",
+    userName: act.user?.name?.trim() || "System",
     activityType: act.activityType,
-    description: act.description,
+    description,
     createdAt: formatDateTime(act.createdAt),
+    createdAtIso: act.createdAt.toISOString(),
   };
 }
 
