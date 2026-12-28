@@ -1,5 +1,6 @@
 import type { Lead, WhatsAppAiConfig } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { logLeadActivity } from "@/lib/leadActivity";
 import { callOpenRouter, type OpenRouterMessage } from "@/lib/openrouter";
 import { getWhatsAppMode, normalizeWhatsAppPhone } from "@/lib/whatsapp";
 import { stopActiveEnrollmentsForLead } from "@/lib/dripHelpers";
@@ -679,17 +680,13 @@ export async function handleIncomingWhatsAppMessage({
         email: leadEmail,
         source: "SOCIAL_MEDIA",
         status: "NEW",
-        activities: {
-          create: {
-            activityType: "CREATED",
-            description: `Lead auto-captured from incoming WhatsApp message (${normalizedPhone}).`,
-            metadata: {
-              channel: "WHATSAPP",
-              externalMessageId: trimmedExternalId || null,
-            },
-          },
-        },
       },
+    });
+    await logLeadActivity({
+      leadId: createdLead.id,
+      activityType: "CREATED",
+      description: `Lead auto-captured from incoming WhatsApp message (${normalizedPhone}).`,
+      metadata: { channel: "WHATSAPP", externalMessageId: trimmedExternalId || null },
     });
     lead = (await autoAssignNewLead(createdLead.id)) ?? createdLead;
   }
@@ -714,6 +711,12 @@ export async function handleIncomingWhatsAppMessage({
         await prisma.lead.update({
           where: { id: lead.id },
           data: { isOptedOut: true },
+        });
+        await logLeadActivity({
+          leadId: lead.id,
+          activityType: "EDITED",
+          description: "Customer opted out of WhatsApp messages.",
+          metadata: { channel: "WHATSAPP", inboundMessageId: inboundMessage.id },
         });
       }
       await stopActiveEnrollmentsForLead(lead.id, "OPT_OUT");
@@ -815,33 +818,37 @@ export async function handleIncomingWhatsAppMessage({
   });
 
   if (lead) {
-    const updateData: {
-      name?: string;
-      destination?: string;
-      travelDates?: string;
-      numTravelers?: number;
-    } = {};
-
-    if (
-      lead.name === DEFAULT_LEAD_NAME &&
-      aiResult.extractedLead.name !== null
-    ) {
-      updateData.name = aiResult.extractedLead.name;
+    const { name, destination, travelDates, numTravelers } = aiResult.extractedLead;
+    const updateData: Partial<Pick<Lead, keyof ExtractedLeadDetails>> = {};
+    if (lead.name === DEFAULT_LEAD_NAME && name !== null && name !== lead.name) {
+      updateData.name = name;
     }
-    if (aiResult.extractedLead.destination !== null) {
-      updateData.destination = aiResult.extractedLead.destination;
+    if (destination !== null && destination !== lead.destination) {
+      updateData.destination = destination;
     }
-    if (aiResult.extractedLead.travelDates !== null) {
-      updateData.travelDates = aiResult.extractedLead.travelDates;
+    if (travelDates !== null && travelDates !== lead.travelDates) {
+      updateData.travelDates = travelDates;
     }
-    if (aiResult.extractedLead.numTravelers !== null) {
-      updateData.numTravelers = aiResult.extractedLead.numTravelers;
+    if (numTravelers !== null && numTravelers !== lead.numTravelers) {
+      updateData.numTravelers = numTravelers;
     }
 
-    if (Object.keys(updateData).length > 0) {
+    const fields = Object.keys(updateData);
+    if (fields.length > 0) {
       lead = await prisma.lead.update({
         where: { id: lead.id },
         data: updateData,
+      });
+      const labels = fields.map((field) => {
+        if (field === "travelDates") return "travel dates";
+        if (field === "numTravelers") return "number of travelers";
+        return field;
+      });
+      await logLeadActivity({
+        leadId: lead.id,
+        activityType: "EDITED",
+        description: `WhatsApp AI updated ${labels.join(", ")}.`,
+        metadata: { channel: "WHATSAPP_AI", fields, inboundMessageId: inboundMessage.id },
       });
     }
   }
@@ -867,6 +874,19 @@ export async function handleIncomingWhatsAppMessage({
       },
     });
     outboundMessageId = outboundMessage.id;
+    if (lead) {
+      await logLeadActivity({
+        leadId: lead.id,
+        activityType: "WHATSAPP_SENT",
+        description: "Sent an AI reply on WhatsApp.",
+        metadata: {
+          channel: "WHATSAPP_AI",
+          outboundMessageId,
+          externalMessageId: sendResult.externalMessageId,
+          modelUsed: aiResult.modelUsed,
+        },
+      });
+    }
   } else {
     console.error(
       `[WhatsApp AI] Failed to send reply to ${normalizedPhone}: ${sendResult.error ?? "Unknown error"}`,
@@ -880,17 +900,15 @@ export async function handleIncomingWhatsAppMessage({
       data: { aiAutoReplyPaused: true },
     });
 
-    await prisma.leadActivity.create({
-      data: {
-        leadId: lead.id,
-        activityType: "NOTE_ADDED",
-        description:
-          "Customer requested a human travel advisor on WhatsApp. AI auto-reply has been paused pending follow-up.",
-        metadata: {
-          channel: "WHATSAPP_AI",
-          reason: "WANTS_HUMAN",
-          inboundMessageId: inboundMessage.id,
-        },
+    await logLeadActivity({
+      leadId: lead.id,
+      activityType: "NOTE_ADDED",
+      description:
+        "Customer requested a human travel advisor on WhatsApp. AI auto-reply has been paused pending follow-up.",
+      metadata: {
+        channel: "WHATSAPP_AI",
+        reason: "WANTS_HUMAN",
+        inboundMessageId: inboundMessage.id,
       },
     });
   }

@@ -49,6 +49,7 @@ export interface CrmActivityRecord {
   activityType: ActivityTypeValue;
   description: string;
   createdAt: string;
+  createdAtIso: string;
 }
 
 export interface CrmWhatsAppMessageRecord {

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { formatCrmZodErrors, publicEnquirySchema } from "@/lib/crmValidation";
 import { enrollLeadInPrimaryDrip } from "@/lib/dripHelpers";
 import { autoAssignNewLead } from "@/lib/leadAssignment";
+import { logLeadActivity } from "@/lib/leadActivity";
 import { serializeLead } from "@/lib/crmSerializers";
 
 export async function POST(req: Request) {
@@ -28,15 +29,14 @@ export async function POST(req: Request) {
         additionalDetails: parsed.data.additionalDetails || null,
         source: "WEB_FORM",
         status: "NEW",
-        activities: {
-          create: {
-            activityType: "CREATED",
-            description: "Lead captured automatically via public website enquiry form.",
-          },
-        },
       },
     });
 
+    await logLeadActivity({
+      leadId: createdLead.id,
+      activityType: "CREATED",
+      description: "Lead captured automatically via public website enquiry form.",
+    });
     const lead = (await autoAssignNewLead(createdLead.id)) ?? createdLead;
     await enrollLeadInPrimaryDrip(lead);
 

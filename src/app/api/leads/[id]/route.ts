@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { logLeadActivities, refreshLeadActivities } from "@/lib/leadActivity";
+import { stageChangeSummary } from "@/lib/crmConstants";
 import { canAccessLead, requireCrmAdmin, requireCrmUser } from "@/lib/crmAuth";
 import { formatCrmZodErrors, leadUpdateSchema } from "@/lib/crmValidation";
 import {
@@ -108,7 +110,6 @@ export async function PATCH(
 
   const updatePayload: Record<string, unknown> = {};
   const activityLogs: {
-    leadId: string;
     userId: string;
     activityType: "EDITED" | "STATUS_CHANGED" | "ASSIGNED" | "FOLLOWUP_SET";
     description: string;
@@ -149,7 +150,6 @@ export async function PATCH(
 
   if (editedDetails) {
     activityLogs.push({
-      leadId: id,
       userId: auth.user.id,
       activityType: "EDITED",
       description: `Updated customer/travel details (${auth.user.name}).`,
@@ -159,10 +159,9 @@ export async function PATCH(
   if (data.status !== undefined && data.status !== existing.status) {
     updatePayload.status = data.status;
     activityLogs.push({
-      leadId: id,
       userId: auth.user.id,
       activityType: "STATUS_CHANGED",
-      description: `Stage changed from ${existing.status} to ${data.status}.`,
+      description: stageChangeSummary(existing.status, data.status, auth.user.name),
     });
   }
 
@@ -172,7 +171,6 @@ export async function PATCH(
   ) {
     updatePayload.assignedToUserId = data.assignedToUserId || null;
     activityLogs.push({
-      leadId: id,
       userId: auth.user.id,
       activityType: "ASSIGNED",
       description: assignedStaffName
@@ -181,13 +179,16 @@ export async function PATCH(
     });
   }
 
-  if (data.nextFollowupDate !== undefined) {
+  if (
+    data.nextFollowupDate !== undefined &&
+    (data.nextFollowupDate?.slice(0, 10) || null) !==
+      (existing.nextFollowupDate?.toISOString().slice(0, 10) ?? null)
+  ) {
     const nextDate = data.nextFollowupDate
       ? new Date(`${data.nextFollowupDate.slice(0, 10)}T00:00:00.000Z`)
       : null;
     updatePayload.nextFollowupDate = nextDate;
     activityLogs.push({
-      leadId: id,
       userId: auth.user.id,
       activityType: "FOLLOWUP_SET",
       description: data.nextFollowupDate
@@ -199,7 +200,6 @@ export async function PATCH(
   if (data.isOptedOut !== undefined && data.isOptedOut !== existing.isOptedOut) {
     updatePayload.isOptedOut = data.isOptedOut;
     activityLogs.push({
-      leadId: id,
       userId: auth.user.id,
       activityType: "EDITED",
       description: data.isOptedOut
@@ -213,9 +213,7 @@ export async function PATCH(
     data: updatePayload,
   });
 
-  if (activityLogs.length > 0) {
-    await prisma.leadActivity.createMany({ data: activityLogs });
-  }
+  await logLeadActivities(id, activityLogs);
 
   // Auto-stop active drip enrollments on CONVERTED, LOST, or OPT_OUT
   let stoppedDrips = 0;
@@ -226,11 +224,7 @@ export async function PATCH(
     stoppedDrips += await stopActiveEnrollmentsForLead(id, "OPT_OUT", auth.user.id);
   }
 
-  const refreshedActivities = await prisma.leadActivity.findMany({
-    where: { leadId: id },
-    include: { user: { select: { name: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const refreshedActivities = await refreshLeadActivities(id);
 
   const latestEnrollmentRaw = await prisma.sequenceEnrollment.findFirst({
     where: { leadId: id },
@@ -244,7 +238,7 @@ export async function PATCH(
 
   return NextResponse.json({
     lead: serializeLead(updated),
-    activities: refreshedActivities.map(serializeActivity),
+    activities: refreshedActivities?.map(serializeActivity),
     enrollment: latestEnrollmentRaw
       ? serializeEnrollment({ ...latestEnrollmentRaw, lead: { name: updated.name } })
       : null,

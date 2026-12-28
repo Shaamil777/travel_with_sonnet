@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { logLeadActivity, refreshLeadActivities } from "@/lib/leadActivity";
 import { requireCrmAdmin } from "@/lib/crmAuth";
 import { enrollmentActionSchema, formatCrmZodErrors } from "@/lib/crmValidation";
 import {
@@ -63,11 +64,7 @@ export async function POST(
     }
 
     const [activities, messages] = await Promise.all([
-      prisma.leadActivity.findMany({
-        where: { leadId },
-        include: { user: { select: { name: true } } },
-        orderBy: { createdAt: "desc" },
-      }),
+      refreshLeadActivities(leadId),
       prisma.whatsAppMessage.findMany({
         where: { leadId },
         orderBy: { sentAt: "desc" },
@@ -80,7 +77,7 @@ export async function POST(
     return NextResponse.json(
       {
         enrollment: serializeEnrollment(enrollment),
-        activities: activities.map(serializeActivity),
+        activities: activities?.map(serializeActivity),
         messages: messages.map((m) => serializeWhatsAppMessage(m)),
       },
       { status: 201 },
@@ -138,13 +135,11 @@ export async function POST(
         sequence: { include: { steps: { select: { id: true } } } },
       },
     });
-    await prisma.leadActivity.create({
-      data: {
-        leadId,
-        userId: auth.user.id,
-        activityType: "DRIP_ENROLLED",
-        description: `Resumed drip sequence "${target.sequence.name}" (${auth.user.name}).`,
-      },
+    await logLeadActivity({
+      leadId,
+      userId: auth.user.id,
+      activityType: "DRIP_ENROLLED",
+      description: `Resumed drip sequence "${target.sequence.name}" (${auth.user.name}).`,
     });
   } else {
     // STOP or PAUSE -> stops active enrollment with MANUAL reason
@@ -161,27 +156,21 @@ export async function POST(
         sequence: { include: { steps: { select: { id: true } } } },
       },
     });
-    await prisma.leadActivity.create({
-      data: {
-        leadId,
-        userId: auth.user.id,
-        activityType: "DRIP_STOPPED",
-        description: `Manually stopped drip sequence "${target.sequence.name}" (${auth.user.name}).`,
-      },
+    await logLeadActivity({
+      leadId,
+      userId: auth.user.id,
+      activityType: "DRIP_STOPPED",
+      description: `Manually stopped drip sequence "${target.sequence.name}" (${auth.user.name}).`,
     });
   }
 
-  const activities = await prisma.leadActivity.findMany({
-    where: { leadId },
-    include: { user: { select: { name: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const activities = await refreshLeadActivities(leadId);
 
   revalidatePath(`/crm/leads/${leadId}`);
   revalidatePath("/crm/sequences");
 
   return NextResponse.json({
     enrollment: serializeEnrollment(updatedEnrollment),
-    activities: activities.map(serializeActivity),
+    activities: activities?.map(serializeActivity),
   });
 }

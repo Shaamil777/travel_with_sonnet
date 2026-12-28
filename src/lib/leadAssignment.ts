@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { logLeadActivity } from "@/lib/leadActivity";
 
 type Assignee = { id: string; name: string };
 
@@ -43,23 +44,24 @@ export async function getNextAssigneeId(): Promise<string | null> {
 // Run after creation so an assignment failure leaves the new lead intact.
 export async function autoAssignNewLead(leadId: string) {
   try {
-    return await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const assignee = await getNextAssignee(tx);
       if (!assignee) return null;
 
-      return tx.lead.update({
+      const lead = await tx.lead.update({
         where: { id: leadId, assignedToUserId: null },
-        data: {
-          assignedToUserId: assignee.id,
-          activities: {
-            create: {
-              activityType: "ASSIGNED",
-              description: `Auto-assigned to ${assignee.name}.`,
-            },
-          },
-        },
+        data: { assignedToUserId: assignee.id },
       });
+      return { lead, assignee };
     });
+    if (!result) return null;
+
+    await logLeadActivity({
+      leadId,
+      activityType: "ASSIGNED",
+      description: `Auto-assigned to ${result.assignee.name}.`,
+    });
+    return result.lead;
   } catch (error) {
     console.error(`Auto-assignment failed for lead ${leadId}:`, error);
     return null;

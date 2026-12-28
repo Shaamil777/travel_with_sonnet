@@ -6,6 +6,7 @@ import { requireCrmAdmin } from "@/lib/crmAuth";
 import { formatCrmZodErrors, leadSourceEnum } from "@/lib/crmValidation";
 import { enrollLeadInPrimaryDrip } from "@/lib/dripHelpers";
 import { autoAssignNewLead } from "@/lib/leadAssignment";
+import { logLeadActivities, logLeadActivity } from "@/lib/leadActivity";
 import { normalizeEmail, normalizePhone } from "@/lib/leadImport";
 
 const MAX_COMMIT_ROWS = 1000;
@@ -217,16 +218,14 @@ export async function POST(req: Request) {
             });
           }
 
-          await prisma.leadActivity.create({
-            data: {
-              leadId: matched.id,
-              userId: auth.user.id,
-              activityType: "EDITED",
-              description:
-                updatedFields.length > 0
-                  ? `Updated via bulk import (${sourceReadable}) by ${auth.user.name}: ${updatedFields.join(", ")}.`
-                  : `Matched during bulk import (${sourceReadable}) by ${auth.user.name}; no new non-empty fields to update.`,
-            },
+          await logLeadActivity({
+            leadId: matched.id,
+            userId: auth.user.id,
+            activityType: "EDITED",
+            description:
+              updatedFields.length > 0
+                ? `Updated via bulk import (${sourceReadable}) by ${auth.user.name}: ${updatedFields.join(", ")}.`
+                : `Matched during bulk import (${sourceReadable}) by ${auth.user.name}; no new non-empty fields to update.`,
           });
 
           updated++;
@@ -269,9 +268,6 @@ export async function POST(req: Request) {
           source: defaultSource,
           status: "NEW",
           assignedToUserId,
-          activities: {
-            create: activitiesToCreate,
-          },
         },
         select: {
           id: true,
@@ -282,13 +278,14 @@ export async function POST(req: Request) {
         },
       });
 
+      await logLeadActivities(createdLead.id, activitiesToCreate);
       if (!assignedToUserId) {
         await autoAssignNewLead(createdLead.id);
       }
 
       if (enrollInDrip) {
         try {
-          await enrollLeadInPrimaryDrip(createdLead);
+          await enrollLeadInPrimaryDrip(createdLead, auth.user.id);
         } catch (dripErr) {
           console.error(
             `Drip enrollment failed for imported lead ${createdLead.id}:`,

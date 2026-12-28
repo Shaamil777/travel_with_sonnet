@@ -1,5 +1,6 @@
 import type { MessageStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { logLeadActivity } from "@/lib/leadActivity";
 import { renderTemplatePreview } from "@/lib/crmConstants";
 
 export type WhatsAppMode = "LIVE" | "SANDBOX";
@@ -151,6 +152,7 @@ export async function sendAndLogWhatsAppTemplate(params: {
   };
   templateName: string;
   sentByUserId?: string | null;
+  claimedMessageId?: string;
   sentByLabel?: string;
   contextNote?: string;
 }) {
@@ -165,17 +167,25 @@ export async function sendAndLogWhatsAppTemplate(params: {
     destination: params.lead.destination,
   });
 
-  const message = await prisma.whatsAppMessage.create({
-    data: {
-      leadId: params.lead.id,
-      templateName: params.templateName,
-      messageContent: dispatch.messageContent,
-      externalMessageId: dispatch.externalMessageId,
-      deliveryStatus: dispatch.deliveryStatus,
-      failureReason: dispatch.failureReason,
-      sentByUserId: params.sentByUserId ?? null,
-    },
-  });
+  const outcome = {
+    messageContent: dispatch.messageContent,
+    externalMessageId: dispatch.externalMessageId,
+    deliveryStatus: dispatch.deliveryStatus,
+    failureReason: dispatch.failureReason,
+  };
+  const message = params.claimedMessageId
+    ? await prisma.whatsAppMessage.update({
+        where: { id: params.claimedMessageId, leadId: params.lead.id },
+        data: outcome,
+      })
+    : await prisma.whatsAppMessage.create({
+        data: {
+          ...outcome,
+          leadId: params.lead.id,
+          templateName: params.templateName,
+          sentByUserId: params.sentByUserId ?? null,
+        },
+      });
 
   const modeTag = dispatch.mode === "SANDBOX" ? "Sandbox" : "Meta Cloud API";
   const prefix = params.contextNote ? `${params.contextNote}: ` : "";
@@ -183,20 +193,17 @@ export async function sendAndLogWhatsAppTemplate(params: {
     ? `${prefix}Sent WhatsApp template "${params.templateName}" (${modeTag}).`
     : `${prefix}Failed to send WhatsApp template "${params.templateName}" (${dispatch.failureReason}).`;
 
-  const activity = await prisma.leadActivity.create({
-    data: {
-      leadId: params.lead.id,
-      userId: params.sentByUserId ?? null,
-      activityType: "WHATSAPP_SENT",
-      description,
-      metadata: {
-        messageId: message.id,
-        templateName: params.templateName,
-        deliveryStatus: dispatch.deliveryStatus,
-        mode: dispatch.mode,
-      },
+  const activity = await logLeadActivity({
+    leadId: params.lead.id,
+    userId: params.sentByUserId ?? null,
+    activityType: "WHATSAPP_SENT",
+    description,
+    metadata: {
+      messageId: message.id,
+      templateName: params.templateName,
+      deliveryStatus: dispatch.deliveryStatus,
+      mode: dispatch.mode,
     },
-    include: { user: { select: { name: true } } },
   });
 
   return { dispatch, message, activity };
