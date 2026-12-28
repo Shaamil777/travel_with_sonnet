@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readCmsStore } from "@/lib/cmsStore";
+import { listCmsPackages } from "@/lib/cmsDb";
 import { BlogEditorForm } from "@/components/cms/BlogEditorForm";
 
 export const instant = false;
@@ -23,14 +24,14 @@ export default async function CmsEditBlogPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const store = await readCmsStore();
+  const [store, packages] = await Promise.all([readCmsStore(), listCmsPackages()]);
   const article = store.blogPosts.find((p) => p.slug === slug);
 
   if (!article) {
     notFound();
   }
 
-  const availablePackages = store.packages.map((p) => ({ slug: p.slug, title: p.title }));
+  const availablePackages = packages.map((p) => ({ slug: p.slug, title: p.title }));
 
   return (
     <div className="space-y-6 bg-white text-black">

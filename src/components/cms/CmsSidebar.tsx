@@ -13,7 +13,7 @@ export function CmsSidebar() {
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 border-r border-[var(--admin-sidebar-border)] bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-text)] md:block">
+      <aside className="hidden w-64 shrink-0 border-r border-[var(--admin-sidebar-border)] bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-text)] md:sticky md:top-0 md:flex md:h-screen md:flex-col md:overflow-y-auto">
         <div className="border-b border-[var(--admin-sidebar-border)] p-5">
           <p className="text-xs uppercase tracking-wider text-[var(--admin-accent)]">
             Admin Panel · CMS
@@ -27,7 +27,7 @@ export function CmsSidebar() {
           <p className="mt-1 text-xs text-[var(--admin-sidebar-muted)]">Role: Admin Only</p>
         </div>
 
-        <nav aria-label="CMS navigation" className="p-3">
+        <nav aria-label="CMS navigation" className="flex-1 p-3">
           <ul className="space-y-1.5 text-sm">
             {CMS_NAV_ITEMS.map((item) => {
               const isActive =

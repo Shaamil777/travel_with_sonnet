@@ -1,8 +1,19 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Image as ImageIcon,
+  Plus,
+  Star,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import type { StoredPackage } from "@/lib/cmsStore";
 import type { ItineraryDay } from "@/data/package-details";
 import { HOME_PAGE_DATA } from "@/data/home";
@@ -10,12 +21,24 @@ import { CMS_PACKAGE_STATUSES } from "@/data/cms";
 import { SITE_DATA } from "@/data/site";
 import { formatZodErrors, packageInputSchema, slugify } from "@/lib/cmsValidation";
 import { SeoFieldsSection, type SeoFormValues } from "@/components/cms/SeoFieldsSection";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AdminSelect, type AdminSelectOption } from "@/components/admin/AdminSelect";
+import { ConfirmModal } from "@/components/admin/ConfirmModal";
 
 type PackageEditorTab = "details" | "extras" | "seo" | "preview";
 
 interface PackageEditorFormProps {
   initial?: StoredPackage | null;
 }
+
+const REGION_OPTIONS: AdminSelectOption[] = [
+  { value: "Northeast India", label: "Northeast India" },
+  { value: "Kerala", label: "Kerala" },
+  { value: "Other Indian Destinations", label: "Other Indian Destinations" },
+];
+
+const hasValidImageSrc = (src?: string) =>
+  Boolean(src && (src.startsWith("/uploads/") || src.startsWith("http://") || src.startsWith("https://")));
 
 export function PackageEditorForm({ initial }: PackageEditorFormProps) {
   const router = useRouter();
@@ -67,7 +90,22 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const lastSubmitAtRef = useRef(0);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"discard" | "delete" | null>(null);
+
+  const categoryOptions: AdminSelectOption[] = useMemo(
+    () =>
+      HOME_PAGE_DATA.travelExperiences.items.map((cat) => ({
+        value: cat.slug,
+        label: cat.title,
+      })),
+    [],
+  );
+
+  const statusOptions: AdminSelectOption[] = useMemo(
+    () => CMS_PACKAGE_STATUSES.map((st) => ({ value: st, label: st })),
+    [],
+  );
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -120,13 +158,13 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
       const data = await res.json();
       if (!res.ok) {
         setErrors((prev) => ({ ...prev, ...(data.fieldErrors ?? {}) }));
-        setNotice(data.error ?? "Image upload failed.");
+        setNotice({ type: "error", text: data.error ?? "Image upload failed." });
         return null;
       }
-      setNotice(`Uploaded image: ${data.item.filename}`);
+      setNotice({ type: "success", text: `Uploaded image: ${data.item.filename}` });
       return data.item.url as string;
     } catch {
-      setNotice("Network error while uploading image.");
+      setNotice({ type: "error", text: "Network error while uploading image." });
       return null;
     } finally {
       setUploadingImage(false);
@@ -198,10 +236,33 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
     setErrors({});
   };
 
-  const handleDiscard = () => {
-    if (!window.confirm("Discard unsaved changes?")) return;
-    resetFormFields();
-    setNotice("Unsaved changes discarded.");
+  const handleConfirmAction = async () => {
+    if (confirmAction === "discard") {
+      resetFormFields();
+      setNotice({ type: "success", text: "Unsaved changes discarded." });
+      setConfirmAction(null);
+      return;
+    }
+
+    if (confirmAction === "delete" && initial && !savingRef.current) {
+      savingRef.current = true;
+      setSaving(true);
+      try {
+        const res = await fetch(`/api/packages/${initial.slug}`, { method: "DELETE" });
+        if (res.ok) {
+          router.refresh();
+          router.push("/cms/packages");
+        } else {
+          setNotice({ type: "error", text: "Failed to delete package." });
+        }
+      } catch {
+        setNotice({ type: "error", text: "Network error while deleting package." });
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
+        setConfirmAction(null);
+      }
+    }
   };
 
   const handleDuplicate = async () => {
@@ -217,31 +278,12 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setNotice(data.error ?? "Failed to duplicate package.");
+        setNotice({ type: "error", text: data.error ?? "Failed to duplicate package." });
         return;
       }
       const created = data.packages[0] as StoredPackage;
       router.refresh();
       router.push(`/cms/packages/${created.slug}/edit`);
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!initial || savingRef.current) return;
-    if (!window.confirm(`Delete "${initial.title}" permanently?`)) return;
-    savingRef.current = true;
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/packages/${initial.slug}`, { method: "DELETE" });
-      if (res.ok) {
-        router.refresh();
-        router.push("/cms/packages");
-      } else {
-        setNotice("Failed to delete package.");
-      }
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -257,7 +299,7 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
     const parsedPrice = startingPrice.trim() === "" ? null : Number(startingPrice.trim());
     if (parsedPrice !== null && Number.isNaN(parsedPrice)) {
       setErrors({ startingPrice: "Enter a valid number or leave blank." });
-      setNotice("Please fix the validation errors below.");
+      setNotice({ type: "error", text: "Please fix the validation errors below." });
       return;
     }
 
@@ -303,9 +345,10 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
     if (!parsed.success) {
       const formatted = formatZodErrors(parsed.error);
       setErrors(formatted);
-      setNotice(
-        `Validation failed (${Object.keys(formatted).length} issue${Object.keys(formatted).length > 1 ? "s" : ""}). Fix highlighted fields before saving.`,
-      );
+      setNotice({
+        type: "error",
+        text: `Validation failed (${Object.keys(formatted).length} issue${Object.keys(formatted).length > 1 ? "s" : ""}). Fix highlighted fields before saving.`,
+      });
       return;
     }
 
@@ -323,11 +366,14 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
       const data = await res.json();
       if (!res.ok) {
         if (data.fieldErrors) setErrors(data.fieldErrors);
-        setNotice(data.error ?? "Failed to save package.");
+        setNotice({ type: "error", text: data.error ?? "Failed to save package." });
         return;
       }
       setStatus(nextStatus);
-      setNotice(`Saved package "${data.package.title}" (${data.package.status}).`);
+      setNotice({
+        type: "success",
+        text: `Saved package "${data.package.title}" (${data.package.status}).`,
+      });
       if (!initial) {
         resetFormFields();
       }
@@ -336,7 +382,7 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
         router.push(`/cms/packages/${data.package.slug}/edit`);
       }
     } catch {
-      setNotice("Network error while saving package.");
+      setNotice({ type: "error", text: "Network error while saving package." });
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -354,11 +400,38 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
       ? `₹${Number(startingPrice).toLocaleString("en-IN")}`
       : "Enquire for pricing";
 
+  const inputClass =
+    "w-full rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-sm text-[var(--admin-text)] shadow-[var(--admin-shadow-sm)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-primary)] focus:outline-none focus:ring-2 focus:ring-[#5b2d90]/15";
+  const labelClass =
+    "mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]";
+
+  const tabs: { id: PackageEditorTab; label: string }[] = [
+    { id: "details", label: "1. Details & Itinerary" },
+    { id: "extras", label: "2. Inclusions, FAQs & Media" },
+    { id: "seo", label: "3. SEO & Open Graph" },
+    { id: "preview", label: "4. Preview" },
+  ];
+
   return (
-    <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate autoComplete="off" className="min-w-0 space-y-6">
       {notice && (
-        <div role="status" className="border border-black p-4 text-sm">
-          <strong>Status:</strong> {notice}
+        <div
+          role="status"
+          className={`flex items-center justify-between gap-3 rounded-[var(--admin-radius-sm)] border px-4 py-2.5 text-xs font-medium ${
+            notice.type === "error"
+              ? "border-[var(--admin-danger)]/30 bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]"
+              : "border-[var(--admin-success)]/30 bg-[var(--admin-success-bg)] text-[var(--admin-success)]"
+          }`}
+        >
+          <span>{notice.text}</span>
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setNotice(null)}
+            className="rounded p-0.5 opacity-75 hover:opacity-100"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       )}
 
@@ -367,13 +440,13 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
           role="alert"
           data-testid="validation-errors"
           aria-label="Validation errors"
-          className="border border-black p-4 text-xs"
+          className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/30 bg-[var(--admin-danger-bg)] p-4 text-xs text-[var(--admin-danger)]"
         >
           <p className="font-bold uppercase">Validation Errors ({errorEntries.length})</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {errorEntries.slice(0, 8).map(([key, msg]) => (
               <li key={key}>
-                <code>{key}</code>: {msg}
+                <code className="font-semibold">{key}</code>: {msg}
               </li>
             ))}
           </ul>
@@ -381,248 +454,291 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-black pb-3 text-xs">
-        <button
-          type="button"
-          onClick={() => setActiveTab("details")}
-          className={`border border-black px-4 py-2 ${activeTab === "details" ? "font-bold underline" : ""}`}
-        >
-          1. Details &amp; Itinerary
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("extras")}
-          className={`border border-black px-4 py-2 ${activeTab === "extras" ? "font-bold underline" : ""}`}
-        >
-          2. Inclusions, FAQs &amp; Media
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("seo")}
-          className={`border border-black px-4 py-2 ${activeTab === "seo" ? "font-bold underline" : ""}`}
-        >
-          3. SEO &amp; Open Graph
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("preview")}
-          className={`border border-black px-4 py-2 ${activeTab === "preview" ? "font-bold underline" : ""}`}
-        >
-          4. Preview Before Publishing
-        </button>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`shrink-0 rounded-[var(--admin-radius-sm)] border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                isActive
+                  ? "border-[var(--admin-primary)] bg-[var(--admin-primary)] text-white shadow-[var(--admin-shadow-sm)]"
+                  : "border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:border-[var(--admin-primary)] hover:text-[var(--admin-primary)]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* TAB 1: Basic Info, Descriptions & Itinerary */}
       {activeTab === "details" && (
         <div className="space-y-6">
-          <fieldset className="space-y-4 border border-black p-5">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider">
-              1. Basic Information
-            </legend>
+          <Card className="overflow-visible">
+            <CardHeader className="border-b border-[var(--admin-border)] pb-4">
+              <CardTitle className="text-base text-[var(--admin-text)]">
+                Basic Information
+              </CardTitle>
+              <CardDescription className="text-xs text-[var(--admin-text-muted)]">
+                Core package details shown across listings, URLs, and CRM destination picker.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-5">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="min-w-0">
+                  <label className={labelClass}>Package Title *</label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => handleTitleChange(e.target.value)}
+                    placeholder="e.g., Meghalaya Hills & Living Root Bridges"
+                    className={inputClass}
+                  />
+                  {errors.title && (
+                    <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                      {errors.title}
+                    </p>
+                  )}
+                </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">Package Title *</label>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => handleTitleChange(e.target.value)}
-                  placeholder="e.g., Meghalaya Hills & Living Root Bridges"
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                />
-                {errors.title && <p className="mt-1 text-xs font-bold">Error: {errors.title}</p>}
+                <div className="min-w-0">
+                  <label className={labelClass}>URL Slug *</label>
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="meghalaya-group-journey"
+                    className={inputClass}
+                  />
+                  {errors.slug && (
+                    <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                      {errors.slug}
+                    </p>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <label className={labelClass}>Category</label>
+                  <AdminSelect
+                    ariaLabel="Package category"
+                    value={categorySlug}
+                    onChange={setCategorySlug}
+                    options={categoryOptions}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <label className={labelClass}>Destination *</label>
+                  <input
+                    type="text"
+                    value={destination}
+                    onChange={(e) => setDestination(e.target.value)}
+                    placeholder="e.g., Meghalaya"
+                    className={inputClass}
+                  />
+                  {errors.destination && (
+                    <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                      {errors.destination}
+                    </p>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <label className={labelClass}>Region</label>
+                  <AdminSelect
+                    ariaLabel="Package region"
+                    value={region}
+                    onChange={(val) => setRegion(val as StoredPackage["region"])}
+                    options={REGION_OPTIONS}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <label className={labelClass}>Duration *</label>
+                  <input
+                    type="text"
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                    placeholder="e.g., 6 Days / 5 Nights"
+                    className={inputClass}
+                  />
+                  {errors.duration && (
+                    <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                      {errors.duration}
+                    </p>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <label className={labelClass}>Starting Price (INR)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={startingPrice}
+                    onChange={(e) => setStartingPrice(e.target.value)}
+                    placeholder="Leave blank → Enquire for pricing"
+                    className={inputClass}
+                  />
+                  {errors.startingPrice && (
+                    <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                      {errors.startingPrice}
+                    </p>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <label className={labelClass}>Upcoming Departure (optional)</label>
+                  <input
+                    type="text"
+                    value={upcomingDeparture}
+                    onChange={(e) => setUpcomingDeparture(e.target.value)}
+                    placeholder="e.g., Upcoming batch — Dates on enquiry"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <label className={labelClass}>Publish Date (optional)</label>
+                  <input
+                    type="date"
+                    value={publishDate}
+                    onChange={(e) => setPublishDate(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">URL Slug *</label>
-                <input
-                  type="text"
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="meghalaya-group-journey"
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                />
-                {errors.slug && <p className="mt-1 text-xs font-bold">Error: {errors.slug}</p>}
+
+              <div className="flex flex-wrap gap-3 pt-2">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/60 px-3 py-2 text-xs font-medium text-[var(--admin-text)]">
+                  <input
+                    type="checkbox"
+                    checked={isStrangersCamp}
+                    onChange={(e) => setIsStrangersCamp(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--admin-primary)]"
+                  />
+                  <span>Strangers Camp Eligible</span>
+                </label>
+
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-accent-soft)]/70 px-3 py-2 text-xs font-medium text-[var(--admin-accent-text)]">
+                  <input
+                    type="checkbox"
+                    checked={isFeatured}
+                    onChange={(e) => setIsFeatured(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--admin-primary)]"
+                  />
+                  <Star className={`h-3.5 w-3.5 ${isFeatured ? "fill-current" : ""}`} aria-hidden="true" />
+                  <span>Featured on Homepage</span>
+                </label>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="border-b border-[var(--admin-border)] pb-4">
+              <CardTitle className="text-base text-[var(--admin-text)]">Descriptions</CardTitle>
+              <CardDescription className="text-xs text-[var(--admin-text-muted)]">
+                Short listing summary and full overview paragraphs for the package detail page.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-5">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase">Category</label>
-                <select
-                  value={categorySlug}
-                  onChange={(e) => setCategorySlug(e.target.value)}
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                >
-                  {HOME_PAGE_DATA.travelExperiences.items.map((cat) => (
-                    <option key={cat.slug} value={cat.slug}>
-                      {cat.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">Destination *</label>
-                <input
-                  type="text"
-                  value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
-                  placeholder="e.g., Meghalaya"
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+                <label className={labelClass}>
+                  Short Description * ({shortDescription.length}/400)
+                </label>
+                <textarea
+                  rows={2}
+                  value={shortDescription}
+                  onChange={(e) => setShortDescription(e.target.value)}
+                  className={inputClass}
                 />
-                {errors.destination && (
-                  <p className="mt-1 text-xs font-bold">Error: {errors.destination}</p>
+                {errors.summary && (
+                  <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                    {errors.summary}
+                  </p>
                 )}
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase">Region</label>
-                <select
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value as StoredPackage["region"])}
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                >
-                  <option value="Northeast India">Northeast India</option>
-                  <option value="Kerala">Kerala</option>
-                  <option value="Other Indian Destinations">Other Indian Destinations</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">Duration *</label>
-                <input
-                  type="text"
-                  value={duration}
-                  onChange={(e) => setDuration(e.target.value)}
-                  placeholder="e.g., 6 Days / 5 Nights"
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+                <label className={labelClass}>
+                  Full Overview * (separate paragraphs with blank lines)
+                </label>
+                <textarea
+                  rows={4}
+                  value={fullDescription}
+                  onChange={(e) => setFullDescription(e.target.value)}
+                  className={inputClass}
                 />
-                {errors.duration && (
-                  <p className="mt-1 text-xs font-bold">Error: {errors.duration}</p>
+                {errors.overview && (
+                  <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                    {errors.overview}
+                  </p>
                 )}
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">
-                  Starting Price (INR — leave blank for &quot;Enquire for pricing&quot;)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={startingPrice}
-                  onChange={(e) => setStartingPrice(e.target.value)}
-                  placeholder="Leave blank → Enquire for pricing"
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                />
-                {errors.startingPrice && (
-                  <p className="mt-1 text-xs font-bold">Error: {errors.startingPrice}</p>
-                )}
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">
-                  Upcoming Departure (optional)
-                </label>
-                <input
-                  type="text"
-                  value={upcomingDeparture}
-                  onChange={(e) => setUpcomingDeparture(e.target.value)}
-                  placeholder="e.g., Upcoming batch — Dates on enquiry"
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">
-                  Publish Date (optional)
-                </label>
-                <input
-                  type="date"
-                  value={publishDate}
-                  onChange={(e) => setPublishDate(e.target.value)}
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                />
-              </div>
-            </div>
+            </CardContent>
+          </Card>
 
-            <div className="flex flex-wrap gap-6 pt-2 text-sm">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={isStrangersCamp}
-                  onChange={(e) => setIsStrangersCamp(e.target.checked)}
-                />
-                <span>Strangers Camp Eligible</span>
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={isFeatured}
-                  onChange={(e) => setIsFeatured(e.target.checked)}
-                />
-                <span>Show in Homepage Featured Journeys</span>
-              </label>
-            </div>
-          </fieldset>
-
-          <fieldset className="space-y-4 border border-black p-5">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider">
-              2. Descriptions
-            </legend>
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase">
-                Short Description * ({shortDescription.length}/400)
-              </label>
-              <textarea
-                rows={2}
-                value={shortDescription}
-                onChange={(e) => setShortDescription(e.target.value)}
-                className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-              />
-              {errors.summary && <p className="mt-1 text-xs font-bold">Error: {errors.summary}</p>}
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase">
-                Full Overview Description * (paragraphs separated by blank lines)
-              </label>
-              <textarea
-                rows={4}
-                value={fullDescription}
-                onChange={(e) => setFullDescription(e.target.value)}
-                className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-              />
-              {errors.overview && (
-                <p className="mt-1 text-xs font-bold">Error: {errors.overview}</p>
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-4">
+              <div>
+                <CardTitle className="text-base text-[var(--admin-text)]">
+                  Day-wise Itinerary ({itinerary.length} {itinerary.length === 1 ? "Day" : "Days"})
+                </CardTitle>
+                <CardDescription className="text-xs text-[var(--admin-text-muted)]">
+                  Build and reorder the day-by-day travel plan.
+                </CardDescription>
+              </div>
+              <button
+                type="button"
+                onClick={addDay}
+                className="inline-flex items-center gap-1 rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--admin-primary)] transition-colors hover:bg-[var(--admin-primary)] hover:text-white"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add Day
+              </button>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-5">
+              {errors.itinerary && (
+                <p className="text-xs font-medium text-[var(--admin-danger)]">{errors.itinerary}</p>
               )}
-            </div>
-          </fieldset>
 
-          <fieldset className="space-y-4 border border-black p-5">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider">
-              3. Day-wise Itinerary Builder *
-            </legend>
-            {errors.itinerary && <p className="text-xs font-bold">Error: {errors.itinerary}</p>}
-
-            <div className="space-y-4">
               {itinerary.map((item, idx) => (
-                <div key={item.day} className="space-y-3 border border-black p-4">
+                <div
+                  key={item.day}
+                  className="space-y-3 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/40 p-4"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold uppercase">Day {item.day}</span>
-                    <div className="flex gap-2 text-xs">
+                    <span className="rounded-full bg-[var(--admin-primary)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+                      Day {item.day}
+                    </span>
+                    <div className="flex gap-1.5">
                       <button
                         type="button"
                         disabled={idx === 0}
+                        aria-label={`Move day ${item.day} up`}
                         onClick={() => moveDay(idx, -1)}
-                        className="border border-black px-2 py-1 disabled:opacity-40"
+                        className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1.5 text-[var(--admin-text)] hover:border-[var(--admin-primary)] disabled:opacity-40"
                       >
-                        Move Up
+                        <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         disabled={idx === itinerary.length - 1}
+                        aria-label={`Move day ${item.day} down`}
                         onClick={() => moveDay(idx, 1)}
-                        className="border border-black px-2 py-1 disabled:opacity-40"
+                        className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1.5 text-[var(--admin-text)] hover:border-[var(--admin-primary)] disabled:opacity-40"
                       >
-                        Move Down
+                        <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                       {itinerary.length > 1 && (
                         <button
                           type="button"
+                          aria-label={`Remove day ${item.day}`}
                           onClick={() => removeDay(item.day)}
-                          className="border border-black px-2 py-1"
+                          className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/30 bg-[var(--admin-danger-bg)] p-1.5 text-[var(--admin-danger)] hover:opacity-85"
                         >
-                          Remove
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       )}
                     </div>
@@ -633,11 +749,11 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
                       value={item.title}
                       onChange={(e) => updateDay(item.day, "title", e.target.value)}
                       placeholder={`Day ${item.day} heading *`}
-                      className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+                      className={inputClass}
                     />
                     {errors[`itinerary.${idx}.title`] && (
-                      <p className="mt-1 text-xs font-bold">
-                        Error: {errors[`itinerary.${idx}.title`]}
+                      <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                        {errors[`itinerary.${idx}.title`]}
                       </p>
                     )}
                   </div>
@@ -647,357 +763,471 @@ export function PackageEditorForm({ initial }: PackageEditorFormProps) {
                       value={item.description}
                       onChange={(e) => updateDay(item.day, "description", e.target.value)}
                       placeholder="Day itinerary details *..."
-                      className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+                      className={inputClass}
                     />
                     {errors[`itinerary.${idx}.description`] && (
-                      <p className="mt-1 text-xs font-bold">
-                        Error: {errors[`itinerary.${idx}.description`]}
+                      <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                        {errors[`itinerary.${idx}.description`]}
                       </p>
                     )}
                   </div>
                 </div>
               ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={addDay}
-              className="border border-black px-4 py-2 text-xs font-bold"
-            >
-              + Add Day
-            </button>
-          </fieldset>
+            </CardContent>
+          </Card>
         </div>
       )}
 
       {/* TAB 2: Inclusions, Exclusions, FAQs & Media */}
       {activeTab === "extras" && (
         <div className="space-y-6">
-          <fieldset className="space-y-4 border border-black p-5">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider">
-              4. Inclusions, Exclusions &amp; Important Notes (one per line)
-            </legend>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">Inclusions</label>
-                <textarea
-                  rows={5}
-                  value={inclusions}
-                  onChange={(e) => setInclusions(e.target.value)}
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                />
+          <Card>
+            <CardHeader className="border-b border-[var(--admin-border)] pb-4">
+              <CardTitle className="text-base text-[var(--admin-text)]">
+                Inclusions, Exclusions &amp; Notes
+              </CardTitle>
+              <CardDescription className="text-xs text-[var(--admin-text-muted)]">
+                Enter one bullet point per line.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-5">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Inclusions</label>
+                  <textarea
+                    rows={5}
+                    value={inclusions}
+                    onChange={(e) => setInclusions(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Exclusions</label>
+                  <textarea
+                    rows={5}
+                    value={exclusions}
+                    onChange={(e) => setExclusions(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase">Exclusions</label>
+                <label className={labelClass}>Important Information</label>
                 <textarea
-                  rows={5}
-                  value={exclusions}
-                  onChange={(e) => setExclusions(e.target.value)}
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
+                  rows={3}
+                  value={importantInfo}
+                  onChange={(e) => setImportantInfo(e.target.value)}
+                  className={inputClass}
                 />
               </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase">Important Information</label>
-              <textarea
-                rows={3}
-                value={importantInfo}
-                onChange={(e) => setImportantInfo(e.target.value)}
-                className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-              />
-            </div>
-          </fieldset>
+            </CardContent>
+          </Card>
 
-          {/* Package FAQs Builder */}
-          <fieldset className="space-y-4 border border-black p-5">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider">
-              5. Package-Specific FAQs ({faqs.length})
-            </legend>
-            <div className="space-y-3">
-              {faqs.map((faq, idx) => (
-                <div key={idx} className="space-y-2 border border-black p-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <strong>FAQ #{idx + 1}</strong>
-                    <button
-                      type="button"
-                      onClick={() => setFaqs((prev) => prev.filter((_, i) => i !== idx))}
-                      className="border border-black px-2 py-0.5"
-                    >
-                      Remove FAQ
-                    </button>
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-4">
+              <div>
+                <CardTitle className="text-base text-[var(--admin-text)]">
+                  Package FAQs ({faqs.length})
+                </CardTitle>
+                <CardDescription className="text-xs text-[var(--admin-text-muted)]">
+                  Optional trip-specific questions shown on the package page.
+                </CardDescription>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFaqs((prev) => [...prev, { question: "", answer: "" }])}
+                className="inline-flex items-center gap-1 rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--admin-primary)] transition-colors hover:bg-[var(--admin-primary)] hover:text-white"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add FAQ
+              </button>
+            </CardHeader>
+            <CardContent className="space-y-3 pt-5">
+              {faqs.length === 0 ? (
+                <p className="text-xs text-[var(--admin-text-muted)]">
+                  No custom FAQs added yet. Click &quot;Add FAQ&quot; to include trip-specific
+                  questions.
+                </p>
+              ) : (
+                faqs.map((faq, idx) => (
+                  <div
+                    key={idx}
+                    className="space-y-2.5 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/40 p-4"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[var(--admin-primary)]">
+                        FAQ #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFaqs((prev) => prev.filter((_, i) => i !== idx))}
+                        className="inline-flex items-center gap-1 rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/30 bg-[var(--admin-danger-bg)] px-2 py-1 text-[11px] font-medium text-[var(--admin-danger)]"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        Remove
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={faq.question}
+                      onChange={(e) =>
+                        setFaqs((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, question: e.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder="Question *"
+                      className={inputClass}
+                    />
+                    {errors[`faqs.${idx}.question`] && (
+                      <p className="text-xs font-medium text-[var(--admin-danger)]">
+                        {errors[`faqs.${idx}.question`]}
+                      </p>
+                    )}
+                    <textarea
+                      rows={2}
+                      value={faq.answer}
+                      onChange={(e) =>
+                        setFaqs((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, answer: e.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder="Answer *"
+                      className={inputClass}
+                    />
+                    {errors[`faqs.${idx}.answer`] && (
+                      <p className="text-xs font-medium text-[var(--admin-danger)]">
+                        {errors[`faqs.${idx}.answer`]}
+                      </p>
+                    )}
                   </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="border-b border-[var(--admin-border)] pb-4">
+              <CardTitle className="text-base text-[var(--admin-text)]">
+                Cover &amp; Gallery Media
+              </CardTitle>
+              <CardDescription className="text-xs text-[var(--admin-text-muted)]">
+                Alt text is mandatory for accessibility and SEO.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5 pt-5">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="min-w-0">
+                  <label className={labelClass}>Featured Image URL</label>
                   <input
                     type="text"
-                    value={faq.question}
-                    onChange={(e) =>
-                      setFaqs((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, question: e.target.value } : item,
-                        ),
-                      )
-                    }
-                    placeholder="Question *"
-                    className="w-full border border-black bg-white px-3 py-1.5 text-sm text-black"
+                    value={featuredImage}
+                    onChange={(e) => setFeaturedImage(e.target.value)}
+                    placeholder="/uploads/cover.jpg or https://..."
+                    className={inputClass}
                   />
-                  {errors[`faqs.${idx}.question`] && (
-                    <p className="text-xs font-bold">Error: {errors[`faqs.${idx}.question`]}</p>
-                  )}
-                  <textarea
-                    rows={2}
-                    value={faq.answer}
-                    onChange={(e) =>
-                      setFaqs((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, answer: e.target.value } : item,
-                        ),
-                      )
-                    }
-                    placeholder="Answer *"
-                    className="w-full border border-black bg-white px-3 py-1.5 text-sm text-black"
-                  />
-                  {errors[`faqs.${idx}.answer`] && (
-                    <p className="text-xs font-bold">Error: {errors[`faqs.${idx}.answer`]}</p>
+                  {errors.featuredImage && (
+                    <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                      {errors.featuredImage}
+                    </p>
                   )}
                 </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setFaqs((prev) => [...prev, { question: "", answer: "" }])}
-              className="border border-black px-3 py-1.5 text-xs font-bold"
-            >
-              + Add FAQ
-            </button>
-          </fieldset>
-
-          {/* Images & Mandatory Alt Text */}
-          <fieldset className="space-y-4 border border-black p-5">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider">
-              6. Cover &amp; Gallery Images (Alt Text Mandatory)
-            </legend>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">Featured Image URL</label>
-                <input
-                  type="text"
-                  value={featuredImage}
-                  onChange={(e) => setFeaturedImage(e.target.value)}
-                  placeholder="/uploads/cover.jpg or https://..."
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                />
-                {errors.featuredImage && (
-                  <p className="mt-1 text-xs font-bold">Error: {errors.featuredImage}</p>
-                )}
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">
-                  Featured Image Alt Text * (Mandatory)
-                </label>
-                <input
-                  type="text"
-                  value={featuredImageAlt}
-                  onChange={(e) => setFeaturedImageAlt(e.target.value)}
-                  placeholder="Descriptive alt text for cover image"
-                  className="w-full border border-black bg-white px-3 py-2 text-sm text-black"
-                />
-                {errors.featuredImageAlt && (
-                  <p className="mt-1 text-xs font-bold">Error: {errors.featuredImageAlt}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="border border-black p-4 text-xs">
-              <label className="block font-bold uppercase">
-                Upload Cover Image to /public/uploads/ (max 5 MB)
-              </label>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                disabled={uploadingImage}
-                onChange={(e) => void handleCoverUpload(e)}
-                className="mt-2 block text-xs"
-              />
-              {uploadingImage && <p className="mt-1">Uploading image...</p>}
-            </div>
-
-            <div className="space-y-3 border-t border-black pt-4">
-              <p className="text-xs font-bold uppercase">Gallery Items ({galleryImages.length})</p>
-              {galleryImages.map((g, idx) => (
-                <div key={g.id} className="grid gap-2 border border-black p-3 md:grid-cols-4">
+                <div className="min-w-0">
+                  <label className={labelClass}>Featured Image Alt Text * (Mandatory)</label>
                   <input
                     type="text"
-                    value={g.url}
-                    onChange={(e) =>
-                      setGalleryImages((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, url: e.target.value } : item)),
-                      )
-                    }
-                    placeholder="Image URL"
-                    className="border border-black bg-white px-2 py-1 text-xs text-black"
+                    value={featuredImageAlt}
+                    onChange={(e) => setFeaturedImageAlt(e.target.value)}
+                    placeholder="Descriptive alt text for cover image"
+                    className={inputClass}
                   />
-                  <input
-                    type="text"
-                    value={g.caption}
-                    onChange={(e) =>
-                      setGalleryImages((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, caption: e.target.value } : item,
-                        ),
-                      )
-                    }
-                    placeholder="Caption / Alt text *"
-                    className="border border-black bg-white px-2 py-1 text-xs text-black"
-                  />
+                  {errors.featuredImageAlt && (
+                    <p className="mt-1 text-xs font-medium text-[var(--admin-danger)]">
+                      {errors.featuredImageAlt}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 rounded-[var(--admin-radius-md)] border border-dashed border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)]">
+                    {hasValidImageSrc(featuredImage) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={featuredImage}
+                        alt={featuredImageAlt || "Cover preview"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="text-xs">
+                    <p className="font-semibold text-[var(--admin-text)]">Upload Cover Image</p>
+                    <p className="text-[var(--admin-text-muted)]">JPEG, PNG, WebP, GIF, AVIF · max 5 MB</p>
+                  </div>
+                </div>
+                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--admin-primary)] transition-colors hover:bg-[var(--admin-primary)] hover:text-white">
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  {uploadingImage ? "Uploading..." : "Choose File"}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                     disabled={uploadingImage}
-                    onChange={(e) => void handleGalleryUpload(idx, e)}
-                    className="text-xs"
+                    onChange={(e) => void handleCoverUpload(e)}
+                    className="sr-only"
                   />
+                </label>
+              </div>
+
+              <div className="space-y-3 border-t border-[var(--admin-border)] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[var(--admin-text)]">
+                    Gallery Items ({galleryImages.length})
+                  </p>
                   <button
                     type="button"
-                    onClick={() => setGalleryImages((prev) => prev.filter((_, i) => i !== idx))}
-                    className="border border-black px-2 py-1 text-xs"
+                    onClick={() =>
+                      setGalleryImages((prev) => [
+                        ...prev,
+                        { id: `g-${Date.now()}`, url: "", caption: `${destination || "Trip"} photo` },
+                      ])
+                    }
+                    className="inline-flex items-center gap-1 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--admin-primary)] hover:border-[var(--admin-primary)]"
                   >
-                    Remove
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add Gallery Item
                   </button>
                 </div>
-              ))}
-              <button
-                type="button"
-                onClick={() =>
-                  setGalleryImages((prev) => [
-                    ...prev,
-                    { id: `g-${Date.now()}`, url: "", caption: `${destination || "Trip"} photo` },
-                  ])
-                }
-                className="border border-black px-3 py-1 text-xs font-bold"
-              >
-                + Add Gallery Item
-              </button>
-            </div>
-          </fieldset>
+
+                {galleryImages.map((g, idx) => (
+                  <div
+                    key={g.id}
+                    className="grid gap-2.5 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/40 p-3 md:grid-cols-12 md:items-center"
+                  >
+                    <input
+                      type="text"
+                      value={g.url}
+                      onChange={(e) =>
+                        setGalleryImages((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, url: e.target.value } : item)),
+                        )
+                      }
+                      placeholder="Image URL"
+                      className={`${inputClass} md:col-span-4`}
+                    />
+                    <input
+                      type="text"
+                      value={g.caption}
+                      onChange={(e) =>
+                        setGalleryImages((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, caption: e.target.value } : item,
+                          ),
+                        )
+                      }
+                      placeholder="Caption / Alt text *"
+                      className={`${inputClass} md:col-span-4`}
+                    />
+                    <label className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2.5 py-2 text-xs font-medium text-[var(--admin-primary)] hover:border-[var(--admin-primary)] md:col-span-3">
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                      Upload
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                        disabled={uploadingImage}
+                        onChange={(e) => void handleGalleryUpload(idx, e)}
+                        className="sr-only"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      aria-label="Remove gallery item"
+                      onClick={() => setGalleryImages((prev) => prev.filter((_, i) => i !== idx))}
+                      className="inline-flex items-center justify-center rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/30 bg-[var(--admin-danger-bg)] p-2 text-[var(--admin-danger)] md:col-span-1"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
 
       {/* TAB 3: SEO */}
-      {activeTab === "seo" && <SeoFieldsSection values={seo} onChange={setSeo} errors={errors} />}
-
-      {/* TAB 4: Live Preview Before Publishing */}
-      {activeTab === "preview" && (
-        <div className="space-y-4 border border-black p-6 text-sm">
-          <p className="border-b border-black pb-2 text-xs font-bold uppercase">
-            Live Draft Preview — Unsaved changes reflected below
-          </p>
-          <div className="border border-black p-4">
-            <p className="text-xs uppercase">
-              {destination || "(Destination)"} · {region} · {duration} · Status: {status}
-            </p>
-            <h2 className="mt-1 text-2xl font-bold">{title || "(Untitled Package)"}</h2>
-            <p className="mt-2">{shortDescription || "(Short description)"}</p>
-            <p className="mt-2 text-xs">
-              <strong>Pricing:</strong> {previewPrice} · <strong>Featured:</strong>{" "}
-              {isFeatured ? "Yes" : "No"} · <strong>Strangers Camp:</strong>{" "}
-              {isStrangersCamp ? "Yes" : "No"}
-            </p>
-          </div>
-          <div className="border border-black p-4">
-            <p className="text-xs font-bold uppercase">Itinerary ({itinerary.length} Days)</p>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs">
-              {itinerary.map((d) => (
-                <li key={d.day}>
-                  <strong>{d.title || `(Day ${d.day} title)`}</strong> — {d.description}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="border border-black p-4 text-xs">
-            <p className="font-bold uppercase">FAQs ({faqs.length})</p>
-            {faqs.length === 0 ? (
-              <p className="mt-1">No custom FAQs added yet.</p>
-            ) : (
-              <ul className="mt-1 list-disc space-y-1 pl-5">
-                {faqs.map((f, i) => (
-                  <li key={i}>
-                    <strong>{f.question}</strong> — {f.answer}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
+      {activeTab === "seo" && (
+        <SeoFieldsSection variant="admin" values={seo} onChange={setSeo} errors={errors} />
       )}
 
-      {/* Publish & Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border border-black p-5">
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <label htmlFor="pkg-status" className="text-xs font-bold uppercase">
-            Status:
-          </label>
-          <select
-            id="pkg-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="border border-black bg-white px-3 py-1.5 text-sm text-black"
-          >
-            {CMS_PACKAGE_STATUSES.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* TAB 4: Live Preview */}
+      {activeTab === "preview" && (
+        <Card>
+          <CardHeader className="border-b border-[var(--admin-border)] pb-4">
+            <CardTitle className="text-base text-[var(--admin-text)]">
+              Live Draft Preview
+            </CardTitle>
+            <CardDescription className="text-xs text-[var(--admin-text-muted)]">
+              Unsaved changes are reflected below before you publish.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-5 text-sm">
+            <div className="rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)]/60 p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-primary)]">
+                {destination || "(Destination)"} · {region} · {duration} · Status: {status}
+              </p>
+              <h2 className="mt-1 text-2xl font-bold text-[var(--admin-text)]">
+                {title || "(Untitled Package)"}
+              </h2>
+              <p className="mt-2 text-[var(--admin-text-muted)]">
+                {shortDescription || "(Short description)"}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                <span className="rounded-full bg-[var(--admin-surface)] px-2.5 py-1 font-semibold text-[var(--admin-text)]">
+                  Pricing: {previewPrice}
+                </span>
+                {isFeatured && (
+                  <span className="rounded-full bg-[var(--admin-accent-soft)] px-2.5 py-1 font-semibold text-[var(--admin-accent-text)]">
+                    Featured
+                  </span>
+                )}
+                {isStrangersCamp && (
+                  <span className="rounded-full bg-[var(--admin-primary-soft)] px-2.5 py-1 font-semibold text-[var(--admin-primary)]">
+                    Strangers Camp
+                  </span>
+                )}
+              </div>
+            </div>
 
-        <div className="flex flex-wrap gap-2 text-sm">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleDiscard}
-            className="border border-black px-3 py-2 text-xs disabled:opacity-40"
-          >
-            Discard Changes
-          </button>
-          {initial && (
-            <>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleDuplicate()}
-                className="border border-black px-3 py-2 text-xs disabled:opacity-40"
-              >
-                Duplicate
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleDelete()}
-                className="border border-black px-3 py-2 text-xs disabled:opacity-40"
-              >
-                Delete
-              </button>
-            </>
-          )}
-          <Link href="/cms/packages" className="border border-black px-3 py-2 text-xs">
-            Cancel
-          </Link>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void savePackage("Draft")}
-            className="border border-black px-4 py-2 text-xs disabled:opacity-40"
-          >
-            {saving ? "Saving..." : "Save Draft"}
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="border border-black px-5 py-2 text-xs font-bold disabled:opacity-40"
-          >
-            {saving ? "Saving..." : "Save & Publish"}
-          </button>
-        </div>
-      </div>
+            <div className="rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-[var(--admin-text)]">
+                Itinerary ({itinerary.length} Days)
+              </p>
+              <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-xs text-[var(--admin-text-muted)]">
+                {itinerary.map((d) => (
+                  <li key={d.day}>
+                    <strong className="text-[var(--admin-text)]">
+                      {d.title || `(Day ${d.day} title)`}
+                    </strong>{" "}
+                    — {d.description}
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] p-4 text-xs">
+              <p className="font-bold uppercase tracking-wide text-[var(--admin-text)]">
+                FAQs ({faqs.length})
+              </p>
+              {faqs.length === 0 ? (
+                <p className="mt-1 text-[var(--admin-text-muted)]">No custom FAQs added yet.</p>
+              ) : (
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[var(--admin-text-muted)]">
+                  {faqs.map((f, i) => (
+                    <li key={i}>
+                      <strong className="text-[var(--admin-text)]">{f.question}</strong> —{" "}
+                      {f.answer}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Action Bar */}
+      <Card className="overflow-visible">
+        <CardContent className="flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">
+              Status
+            </span>
+            <AdminSelect
+              ariaLabel="Package publish status"
+              value={status}
+              onChange={setStatus}
+              options={statusOptions}
+              direction="up"
+              className="w-44"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setConfirmAction("discard")}
+              className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-xs font-medium text-[var(--admin-text-muted)] transition-colors hover:bg-[var(--admin-surface-creme)] disabled:opacity-40"
+            >
+              Discard
+            </button>
+            {initial && (
+              <>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleDuplicate()}
+                  className="inline-flex items-center gap-1 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-xs font-medium text-[var(--admin-text)] transition-colors hover:border-[var(--admin-primary)] hover:text-[var(--admin-primary)] disabled:opacity-40"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setConfirmAction("delete")}
+                  className="inline-flex items-center gap-1 rounded-[var(--admin-radius-sm)] border border-[var(--admin-danger)]/30 bg-[var(--admin-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--admin-danger)] transition-opacity hover:opacity-85 disabled:opacity-40"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Delete
+                </button>
+              </>
+            )}
+            <Link
+              href="/cms/packages"
+              className="inline-flex items-center justify-center rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface-creme)] px-3 py-2 text-xs font-medium text-[var(--admin-text)] transition-colors hover:bg-[var(--admin-border)]/40"
+            >
+              Cancel
+            </Link>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void savePackage("Draft")}
+              className="rounded-[var(--admin-radius-sm)] border border-[var(--admin-primary)] bg-[var(--admin-primary-soft)] px-4 py-2 text-xs font-semibold text-[var(--admin-primary)] transition-colors hover:bg-[var(--admin-primary)] hover:text-white disabled:opacity-40"
+            >
+              {saving ? "Saving..." : "Save Draft"}
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-[var(--admin-radius-sm)] bg-[var(--admin-primary)] px-5 py-2 text-xs font-semibold text-white shadow-[var(--admin-shadow-sm)] transition-colors hover:bg-[var(--admin-primary-hover)] disabled:opacity-40"
+            >
+              {saving ? "Saving..." : "Save & Publish"}
+            </button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={confirmAction === "delete" ? "Delete travel package?" : "Discard unsaved changes?"}
+        message={
+          confirmAction === "delete" && initial
+            ? `Permanently delete "${initial.title}" from PostgreSQL? This action cannot be undone.`
+            : "Revert all unsaved edits in this form back to the last saved version?"
+        }
+        confirmLabel={confirmAction === "delete" ? "Delete" : "Discard"}
+        danger={confirmAction === "delete"}
+        busy={saving}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => void handleConfirmAction()}
+      />
     </form>
   );
 }
