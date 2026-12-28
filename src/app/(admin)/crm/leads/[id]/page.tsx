@@ -98,6 +98,7 @@ export default async function CrmLeadDetailPage({
         email: true,
         role: true,
         status: true,
+        autoAssignEnabled: true,
         createdAt: true,
         lastLoginAt: true,
       },

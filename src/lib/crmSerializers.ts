@@ -27,7 +27,7 @@ function formatDateOnly(date: Date | null | undefined): string | null {
 }
 
 export function serializeUser(
-  user: Pick<User, "id" | "name" | "email" | "role" | "status" | "createdAt" | "lastLoginAt">,
+  user: Pick<User, keyof CrmUserRecord>,
 ): CrmUserRecord {
   return {
     id: user.id,
@@ -35,6 +35,7 @@ export function serializeUser(
     email: user.email,
     role: user.role,
     status: user.status === "ACTIVE" ? "ACTIVE" : "INACTIVE",
+    autoAssignEnabled: user.autoAssignEnabled,
     createdAt: user.createdAt.toISOString().slice(0, 10),
     lastLoginAt: user.lastLoginAt ? formatDateTime(user.lastLoginAt) : null,
   };

@@ -18,6 +18,7 @@ export interface CrmUserRecord {
   email: string;
   role: CrmUserRole;
   status: CrmUserStatus;
+  autoAssignEnabled: boolean;
   createdAt: string;
   lastLoginAt: string | null;
 }

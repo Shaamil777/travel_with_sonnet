@@ -162,10 +162,18 @@ export function UsersManager({
     }
   };
 
-  const toggleStatus = async (user: CrmUserRecord) => {
+  const toggleUserSetting = async (
+    user: CrmUserRecord,
+    setting: "status" | "autoAssignEnabled",
+  ) => {
     if (busyRef.current || user.id === currentUserId) return;
-    const nextStatus: CrmUserStatus =
-      user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+    const isAutoAssign = setting === "autoAssignEnabled";
+    if (isAutoAssign && (user.role !== "STAFF" || user.status !== "ACTIVE")) return;
+
+    const change = isAutoAssign
+      ? { autoAssignEnabled: !user.autoAssignEnabled }
+      : { status: user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" };
+    const label = isAutoAssign ? "auto-assign" : "user status";
 
     busyRef.current = true;
     setBusy(true);
@@ -175,18 +183,22 @@ export function UsersManager({
       const res = await fetch(`/api/users/${user.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus }),
+        body: JSON.stringify(change),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error ?? "Failed to update user status.");
+      if (!res.ok || data.user?.id !== user.id || data.user[setting] !== change[setting]) {
+        setError(data.error ?? `Failed to update ${label}.`);
         return;
       }
       setUsers((prev) => prev.map((u) => (u.id === user.id ? data.user : u)));
-      setNotice(`${data.user.name} marked as ${data.user.status}.`);
+      setNotice(
+        isAutoAssign
+          ? `Auto-assign turned ${data.user.autoAssignEnabled ? "on" : "off"} for ${data.user.name}.`
+          : `${data.user.name} marked as ${data.user.status}.`,
+      );
       router.refresh();
     } catch {
-      setError("Network error while updating user status.");
+      setError(`Network error while updating ${label}.`);
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -242,6 +254,32 @@ export function UsersManager({
     (u) => u.role === "STAFF" && u.status === "ACTIVE",
   ).length;
   const resetTarget = users.find((u) => u.id === resetUserId);
+
+  const renderAutoAssignSwitch = (user: CrmUserRecord) => (
+    <button
+      type="button"
+      role="switch"
+      aria-label={`Auto-assign leads to ${user.name}`}
+      aria-checked={user.autoAssignEnabled}
+      disabled={busy || user.status !== "ACTIVE"}
+      onClick={() => void toggleUserSetting(user, "autoAssignEnabled")}
+      className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[var(--admin-radius-sm)] text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <span
+        aria-hidden="true"
+        className={`inline-flex h-6 w-11 items-center rounded-full p-1 transition-colors ${
+          user.autoAssignEnabled ? "bg-[var(--admin-primary)]" : "bg-[var(--admin-text-muted)]"
+        }`}
+      >
+        <span
+          className={`size-4 rounded-full bg-[var(--admin-surface)] motion-safe:transition-transform ${
+            user.autoAssignEnabled ? "translate-x-5" : "translate-x-0"
+          }`}
+        />
+      </span>
+      {user.autoAssignEnabled ? "On" : "Off"}
+    </button>
+  );
 
   const renderRoleBadge = (userRole: CrmUserRole) => (
     <span
@@ -372,6 +410,7 @@ export function UsersManager({
                 <th className="px-5 py-3 font-semibold">User</th>
                 <th className="px-4 py-3 font-semibold">Role</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">Auto-assign</th>
                 <th className="px-4 py-3 font-semibold">Assigned Leads</th>
                 <th className="px-4 py-3 font-semibold">Last Login</th>
                 <th className="px-5 py-3 font-semibold">Actions</th>
@@ -381,7 +420,7 @@ export function UsersManager({
               {filteredUsers.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="px-5 py-8 text-center text-xs text-[var(--admin-text-muted)]"
                   >
                     No team accounts match your current search or filters.
@@ -412,6 +451,9 @@ export function UsersManager({
                       <td className="px-4 py-3.5">{renderRoleBadge(user.role)}</td>
                       <td className="px-4 py-3.5">
                         {renderStatusBadge(user.status)}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {user.role === "STAFF" ? renderAutoAssignSwitch(user) : "—"}
                       </td>
                       <td className="px-4 py-3.5 tabular-nums font-medium text-[var(--admin-text)]">
                         {assignedCount}
@@ -447,7 +489,7 @@ export function UsersManager({
                                 ? "You cannot deactivate your own account"
                                 : undefined
                             }
-                            onClick={() => void toggleStatus(user)}
+                            onClick={() => void toggleUserSetting(user, "status")}
                             className={`inline-flex items-center gap-1 rounded-[var(--admin-radius-sm)] border px-2.5 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-40 ${
                               user.status === "ACTIVE"
                                 ? "border-[var(--admin-danger)]/35 bg-[var(--admin-surface)] text-[var(--admin-danger)] hover:bg-[var(--admin-danger-bg)]"
@@ -524,6 +566,13 @@ export function UsersManager({
                     </div>
                   </div>
 
+                  {user.role === "STAFF" && (
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                      Auto-assign
+                      {renderAutoAssignSwitch(user)}
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -551,7 +600,7 @@ export function UsersManager({
                           ? "You cannot deactivate your own account"
                           : undefined
                       }
-                      onClick={() => void toggleStatus(user)}
+                      onClick={() => void toggleUserSetting(user, "status")}
                       className={`inline-flex w-full items-center justify-center gap-1 rounded-[var(--admin-radius-sm)] border px-3 py-2 text-[11px] font-medium transition-colors disabled:opacity-40 ${
                         user.status === "ACTIVE"
                           ? "border-[var(--admin-danger)]/35 bg-[var(--admin-surface)] text-[var(--admin-danger)] hover:bg-[var(--admin-danger-bg)]"
