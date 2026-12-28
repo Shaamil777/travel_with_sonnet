@@ -1,0 +1,124 @@
+.page {
+  --ink: #183f36;
+  --line: #e2ddd1;
+  --pad: clamp(20px, 5vw, 48px);
+  min-height: 100vh;
+  padding: clamp(12px, 4vw, 52px) 12px;
+  background: #f6f2e9;
+  color: #30443f;
+  font: 15px/1.55 var(--font-inter), sans-serif;
+  overflow-wrap: anywhere;
+}
+.sheet {
+  max-width: 820px;
+  margin: auto;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 16px 60px #40320e0d;
+}
+.brand, .place, .confirmation, .page button, .actions, .lists li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page svg { flex-shrink: 0; }
+.brand { padding: 20px var(--pad); color: var(--ink); line-height: 1.35; }
+.brand strong { font-size: 17px; letter-spacing: -.03em; }
+.brand p { font-size: 12px; color: #586d65; }
+.hero {
+  padding: 34px var(--pad);
+  background: #faead5 url("./hills.svg") right bottom / 54% auto no-repeat;
+  color: var(--ink);
+}
+.kicker, .facts dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: #8d4423;
+}
+.page h1, .page h2 { font-family: Georgia, serif; color: var(--ink); line-height: 1.12; }
+.page h1 { margin: 10px 0 14px; font-size: clamp(32px, 5vw, 48px); letter-spacing: -.035em; }
+.hero h1, .place { max-width: 64%; }
+.place { gap: 6px; font-weight: 600; }
+.page h2 { font-size: 24px; margin-bottom: 14px; }
+.body { padding: 28px var(--pad) 34px; }
+.facts, .lists { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 24px; }
+.facts dt { color: #586d65; }
+.facts dd { margin-top: 3px; font-weight: 600; color: var(--ink); }
+.pricing {
+  background: #f0f5ee;
+  margin-top: 26px;
+  padding: 22px;
+  border: 1px solid #d9e4d6;
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.pricing dl > div { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; }
+.pricing dd { text-align: right; font-weight: 600; }
+.pricing .total {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid #c9d8c7;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.lists, .notes, .confirmation, .warning, .actions { margin-top: 26px; }
+.lists li { align-items: flex-start; gap: 8px; margin-top: 7px; }
+.lists svg { margin-top: 3px; }
+.notes, .actions { padding-top: 22px; border-top: 1px solid var(--line); }
+.notes p { white-space: pre-wrap; }
+.confirmation, .warning { padding: 14px; border-radius: 10px; background: #e6f3e8; color: var(--ink); }
+.warning { color: #893d1a; background: #fff0dc; }
+.actions { justify-content: space-between; }
+.page button {
+  background: var(--ink);
+  color: white;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  padding: 12px 20px;
+  justify-content: center;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.page .print { background: transparent; color: var(--ink); border-color: #adbfb9; }
+.page button:hover:enabled { background: #276050; color: white; }
+.page button:disabled { opacity: .55; cursor: not-allowed; }
+.message { padding: 36px var(--pad); border-top: 1px solid var(--line); }
+.message button { margin-top: 18px; }
+
+@media screen and (max-width: 620px) {
+  .page { padding: 0; font-size: 14px; }
+  .sheet { border: none; border-radius: 0; min-height: 100vh; }
+  .hero { padding-block: 24px 88px; background-size: auto 112px; }
+  .hero h1, .place { max-width: none; }
+  .facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; }
+  .facts dt { letter-spacing: .05em; }
+  .pricing { padding: 16px; }
+  .pricing dd { flex-shrink: 0; max-width: 55%; }
+  .lists { grid-auto-flow: row; }
+  .actions { flex-direction: column-reverse; align-items: stretch; }
+}
+
+@media print {
+  .page { min-height: 0; padding: 0; font-size: 11pt; color: #111; }
+  .sheet { max-width: none; overflow: visible; box-shadow: none; border: none; }
+  .page, .sheet, .hero, .pricing { background: white; }
+  .page button, .actions, .page nav { display: none; }
+  .brand, .body, .hero { padding: 10pt 0; }
+  .hero { border-block: 1px solid #bbb; }
+  .hero h1, .place { max-width: none; }
+  .page h1 { font-size: 24pt; }
+  .page h2 { font-size: 16pt; margin-bottom: 6pt; break-after: avoid; }
+  .facts, .pricing, .lists li, .confirmation, .warning { break-inside: avoid; }
+  .pricing, .lists, .notes { margin-top: 14pt; }
+  .pricing { padding: 12pt; border-color: #bbb; }
+  .lists { display: block; }
+  .lists section + section { margin-top: 12pt; }
+  .lists li { margin-top: 3pt; }
+  .notes p { orphans: 3; widows: 3; }
+}

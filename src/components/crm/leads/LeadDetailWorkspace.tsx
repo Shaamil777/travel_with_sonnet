@@ -33,6 +33,7 @@ import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { LeadDetailHeader } from "@/components/crm/leads/LeadDetailHeader";
 import { LeadWhatsAppPanel } from "@/components/crm/leads/LeadWhatsAppPanel";
 import { LeadActivityCard } from "@/components/crm/leads/LeadActivityCard";
+import { QuotesSection } from "@/components/crm/quotes/QuotesSection";
 import {
   Card,
   CardAction,
@@ -83,6 +84,7 @@ export function LeadDetailWorkspace({
 }: LeadDetailWorkspaceProps) {
   const router = useRouter();
   const [lead, setLead] = useState<CrmLeadRecord>(initialLead);
+  const [savedPhone, setSavedPhone] = useState(initialLead.phone);
   const [activities, setActivities] = useState<CrmActivityRecord[]>(initialActivities);
   const [messages, setMessages] = useState<CrmWhatsAppMessageRecord[]>(initialMessages);
   const [enrollment, setEnrollment] = useState<CrmEnrollmentRecord | null>(initialEnrollment);
@@ -118,6 +120,7 @@ export function LeadDetailWorkspace({
         return;
       }
       setLead(data.lead);
+      setSavedPhone(data.lead.phone);
       if (Array.isArray(data.activities)) setActivities(data.activities);
       if ("enrollment" in data) setEnrollment(data.enrollment);
       setNotice(successMsg(data.stoppedDrips ?? 0));
@@ -394,7 +397,7 @@ export function LeadDetailWorkspace({
 
       {/* Main 2-Column Workspace */}
       <div className="grid min-w-0 gap-6 lg:grid-cols-3">
-        {/* Left 2 Columns: Details, WhatsApp */}
+        {/* Left 2 Columns: Details, Quotes, WhatsApp */}
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* 02 / Editable Customer & Trip Details */}
           <Card className="min-w-0 w-full overflow-visible">
@@ -536,6 +539,18 @@ export function LeadDetailWorkspace({
               </form>
             </CardContent>
           </Card>
+
+          <QuotesSection
+            key={lead.id}
+            leadId={lead.id}
+            phone={lead.phone}
+            phoneChanged={lead.phone !== savedPhone}
+            optedOut={lead.isOptedOut}
+            onDispatch={(message, activity) => {
+              setMessages((prev) => [message, ...prev]);
+              setActivities((prev) => [activity, ...prev]);
+            }}
+          />
 
           {/* 05 / Outbound WhatsApp Messaging Panel */}
           <LeadWhatsAppPanel

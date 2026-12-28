@@ -1,6 +1,7 @@
 import type { MessageStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { renderTemplatePreview } from "@/lib/crmConstants";
+import type { buildQuoteMessage } from "@/lib/quoteWhatsApp";
 
 export type WhatsAppMode = "LIVE" | "SANDBOX";
 
@@ -33,6 +34,7 @@ export interface DispatchTemplateResult {
 }
 
 export async function dispatchWhatsAppTemplate(params: {
+  quoteMessage?: ReturnType<typeof buildQuoteMessage>;
   phone: string;
   templateName: string;
   leadName: string;
@@ -40,6 +42,7 @@ export async function dispatchWhatsAppTemplate(params: {
 }): Promise<DispatchTemplateResult> {
   const mode = getWhatsAppMode();
   const messageContent =
+    params.quoteMessage?.content ||
     renderTemplatePreview(params.templateName, {
       name: params.leadName,
       destination: params.destination,
@@ -83,10 +86,9 @@ export async function dispatchWhatsAppTemplate(params: {
       components: [
         {
           type: "body",
-          parameters: [
-            { type: "text", text: params.leadName || "Traveller" },
-            { type: "text", text: params.destination || "your upcoming trip" },
-          ],
+          parameters: (params.quoteMessage?.parameters ?? [
+            params.leadName || "Traveller", params.destination || "your upcoming trip",
+          ]).map((text) => ({ type: "text", text })),
         },
       ],
     },
@@ -94,7 +96,9 @@ export async function dispatchWhatsAppTemplate(params: {
 
   let lastError = "Unknown Meta WhatsApp API error";
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  // A lost response may still mean the provider accepted the proposal message.
+  const attempts = params.quoteMessage ? 1 : 2;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch(endpoint, {
         method: "POST",
@@ -142,6 +146,7 @@ export async function dispatchWhatsAppTemplate(params: {
 }
 
 export async function sendAndLogWhatsAppTemplate(params: {
+  quoteMessage?: ReturnType<typeof buildQuoteMessage>;
   lead: {
     id: string;
     name: string;
@@ -159,6 +164,7 @@ export async function sendAndLogWhatsAppTemplate(params: {
   }
 
   const dispatch = await dispatchWhatsAppTemplate({
+    quoteMessage: params.quoteMessage,
     phone: params.lead.phone,
     templateName: params.templateName,
     leadName: params.lead.name,

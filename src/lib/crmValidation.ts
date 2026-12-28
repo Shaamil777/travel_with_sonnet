@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { quotePricingFields, quotePricingSchema, type QuotePricing } from "./quotes";
 
 export const leadStageEnum = z.enum([
   "NEW",
@@ -103,9 +104,55 @@ export const userUpdateSchema = z.object({
   password: z.string().min(8, "New password must be at least 8 characters").max(128).optional(),
 });
 
+// AdminDatePicker sends calendar dates. Keep the entire last day valid in India.
+const validUntil = z.iso.date()
+  .transform((day) => new Date(day + "T23:59:59.999+05:30"))
+  .refine((date) => date.getTime() >= Date.now(), "Validity date cannot be in the past");
+
+const quoteFields = z.strictObject({
+  ...quotePricingFields,
+  packageSlug: z.string().trim().min(1).nullish(),
+  title: z.string().trim().min(1, "Trip title is required"),
+  destination: z.string().trim().min(1, "Destination is required"),
+  travelDate: z.union([z.iso.date(), z.literal("")]).nullish()
+    .transform((day) => day ? new Date(day) : null),
+  validUntil,
+  inclusions: z.string().trim(),
+  exclusions: z.string().trim(),
+  notes: z.string().trim().nullish(),
+});
+
+function withQuoteTotal<T extends Partial<QuotePricing>>(
+  input: T, pricing: QuotePricing, ctx: z.RefinementCtx,
+) {
+  const result = quotePricingSchema.safeParse(pricing);
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
+    }
+    return z.NEVER;
+  }
+  return { ...input, totalAmount: result.data };
+}
+
+export const createQuoteSchema = quoteFields.extend({
+  leadId: z.string().trim().min(1, "Lead ID is required"),
+  travelersCount: quotePricingFields.travelersCount.default(1),
+  discount: quotePricingFields.discount.default(0),
+}).transform((input, ctx) => withQuoteTotal(input, input, ctx));
+
+// Validate PATCH pricing against the saved quote, without resetting omitted fields.
+export function updateQuoteSchema(existing: QuotePricing) {
+  return quoteFields.partial().extend({
+    status: z.enum(["DRAFT", "SENT", "ACCEPTED", "EXPIRED"]).optional(),
+  }).refine((patch) => Object.keys(patch).length > 0, "Provide at least one change")
+    .transform((patch, ctx) => withQuoteTotal(patch, { ...existing, ...patch }, ctx));
+}
+
 export const whatsappSendSchema = z.object({
   leadId: z.string().trim().min(1, "Lead ID is required"),
   templateName: z.string().trim().min(1, "Template name is required").max(120),
+  quoteId: z.string().trim().min(1).optional(),
 });
 
 export const sequenceTriggerEnum = z.enum(["WEB_FORM", "MANUAL", "STATUS_CHANGE"]);
