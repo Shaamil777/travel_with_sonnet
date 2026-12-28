@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { formatCrmZodErrors, publicEnquirySchema } from "@/lib/crmValidation";
 import { enrollLeadInPrimaryDrip } from "@/lib/dripHelpers";
+import { autoAssignNewLead } from "@/lib/leadAssignment";
 import { serializeLead } from "@/lib/crmSerializers";
 
 export async function POST(req: Request) {
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const lead = await prisma.lead.create({
+    const createdLead = await prisma.lead.create({
       data: {
         name: parsed.data.name,
         phone: parsed.data.phone,
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
       },
     });
 
+    const lead = (await autoAssignNewLead(createdLead.id)) ?? createdLead;
     await enrollLeadInPrimaryDrip(lead);
 
     revalidatePath("/crm");

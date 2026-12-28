@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { callOpenRouter, type OpenRouterMessage } from "@/lib/openrouter";
 import { getWhatsAppMode, normalizeWhatsAppPhone } from "@/lib/whatsapp";
 import { stopActiveEnrollmentsForLead } from "@/lib/dripHelpers";
+import { autoAssignNewLead } from "@/lib/leadAssignment";
 import { getPublicPackages } from "@/lib/cmsStore";
 
 const DEFAULT_CONFIG_ID = "default";
@@ -671,7 +672,7 @@ export async function handleIncomingWhatsAppMessage({
     const leadName = cleanProfileName || DEFAULT_LEAD_NAME;
     const leadEmail = `whatsapp-${normalizedPhone}@pending.local`;
 
-    lead = await prisma.lead.create({
+    const createdLead = await prisma.lead.create({
       data: {
         name: leadName,
         phone: normalizedPhone,
@@ -690,6 +691,7 @@ export async function handleIncomingWhatsAppMessage({
         },
       },
     });
+    lead = (await autoAssignNewLead(createdLead.id)) ?? createdLead;
   }
 
   // 4. Save inbound message with leadId.

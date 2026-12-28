@@ -19,6 +19,8 @@ model User {
   status       UserStatus @default(ACTIVE)
   createdAt    DateTime   @default(now())
   lastLoginAt  DateTime?
+  autoAssignEnabled  Boolean   @default(true)
+  lastAutoAssignedAt DateTime?
 
   leads      Lead[]
   activities LeadActivity[]

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireCrmAdmin } from "@/lib/crmAuth";
 import { formatCrmZodErrors, leadSourceEnum } from "@/lib/crmValidation";
 import { enrollLeadInPrimaryDrip } from "@/lib/dripHelpers";
+import { autoAssignNewLead } from "@/lib/leadAssignment";
 import { normalizeEmail, normalizePhone } from "@/lib/leadImport";
 
 const MAX_COMMIT_ROWS = 1000;
@@ -280,6 +281,10 @@ export async function POST(req: Request) {
           isOptedOut: true,
         },
       });
+
+      if (!assignedToUserId) {
+        await autoAssignNewLead(createdLead.id);
+      }
 
       if (enrollInDrip) {
         try {
