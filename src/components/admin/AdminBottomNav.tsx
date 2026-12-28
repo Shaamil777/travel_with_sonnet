@@ -14,6 +14,7 @@ interface AdminBottomNavProps {
 type IconName =
   | "home"
   | "leads"
+  | "bookings"
   | "drip"
   | "ai"
   | "pages"
@@ -55,6 +56,14 @@ function TabIcon({ name, active }: { name: IconName; active?: boolean }) {
           <circle cx="9" cy="7" r="4" />
           <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+    case "bookings":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cls}>
+          <rect x="3" y="4" width="18" height="17" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+          <path d="M9 15l2 2 4-4" />
         </svg>
       );
     case "drip":
@@ -163,7 +172,9 @@ export function AdminBottomNav({ workspace, role = "ADMIN" }: AdminBottomNavProp
 
   const startsOnPageTwo =
     (workspace === "CRM" &&
-      (pathname.startsWith("/crm/users") || pathname.startsWith("/crm/leads/import"))) ||
+      (pathname.startsWith("/crm/users") ||
+        pathname.startsWith("/crm/leads/import") ||
+        pathname.startsWith("/crm/whatsapp-ai"))) ||
     (workspace === "CMS" &&
       (pathname.startsWith("/cms/banners") || pathname.startsWith("/cms/media")));
 
@@ -176,12 +187,13 @@ export function AdminBottomNav({ workspace, role = "ADMIN" }: AdminBottomNavProp
         ? [
             { href: "/crm", label: "Home", exact: true, icon: "home" },
             { href: "/crm/leads", label: "Leads", icon: "leads" },
+            { href: "/crm/bookings", label: "Bookings", icon: "bookings" },
             { href: "/crm/sequences", label: "Drip", icon: "drip" },
-            { href: "/crm/whatsapp-ai", label: "AI", icon: "ai" },
           ]
         : [
             { href: "/crm", label: "Home", exact: true, icon: "home" },
             { href: "/crm/leads", label: "Leads", icon: "leads" },
+            { href: "/crm/bookings", label: "Bookings", icon: "bookings" },
             { href: "/", label: "Website", exact: true, icon: "globe" },
           ]
       : [
@@ -194,6 +206,7 @@ export function AdminBottomNav({ workspace, role = "ADMIN" }: AdminBottomNavProp
   const pageTwoTabs: NavTab[] =
     workspace === "CRM"
       ? [
+          { href: "/crm/whatsapp-ai", label: "AI", icon: "ai" },
           { href: "/crm/users", label: "Users", icon: "users" },
           { href: "/crm/leads/import", label: "Import", icon: "import" },
           { label: "CMS", icon: "switch", onClick: () => setSwitchModalOpen(true) },
@@ -251,7 +264,7 @@ export function AdminBottomNav({ workspace, role = "ADMIN" }: AdminBottomNavProp
         className="fixed inset-x-0 bottom-0 z-30 overflow-hidden border-t border-[var(--admin-sidebar-border)] bg-[var(--admin-sidebar-bg)] pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] shadow-[0_-2px_10px_rgba(31,24,41,0.18)] md:hidden"
       >
         {!hasSecondPage ? (
-          <div className="mx-auto grid max-w-md grid-cols-3 gap-1 px-2">
+          <div className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2">
             {pageOneTabs.map(renderTab)}
           </div>
         ) : (
@@ -275,8 +288,12 @@ export function AdminBottomNav({ workspace, role = "ADMIN" }: AdminBottomNavProp
                 </button>
               </div>
 
-              {/* Slide 2: Left Arrow on left + remaining 4 options */}
-              <div className="grid w-1/2 grid-cols-5 gap-1 px-2">
+              {/* Slide 2: Left Arrow on left + remaining options */}
+              <div
+                className={`grid w-1/2 gap-1 px-1.5 ${
+                  pageTwoTabs.length === 5 ? "grid-cols-6" : "grid-cols-5"
+                }`}
+              >
                 <button
                   type="button"
                   aria-label="Back to primary navigation"
